@@ -17,12 +17,14 @@ const LIGHT = { lineStrong: '#6f695f', onInk: '#ffffff', onEmber: '#ffffff', squ
 export const LOOKS: Record<LookId, Look> = {
   night: {
     id: 'night', label: 'Night', dark: true, swatch: ['#141318', '#8f7bf0'],
-    vars: { ground: '#141318', surface: '#1d1c22', sunk: '#25242b', line: '#2f2e36', lineStrong: '#8a8696', ink: '#f1eff5', ink2: '#bbb7c6', ink3: '#9a96a6', onInk: '#141318', onEmber: '#1c0c05',
+    // Batch 1 (8 Dec 2026): a lifted card and a stronger line (card 1.13:1 on the ground, line 1.61:1 on the card).
+    vars: { ground: '#141318', surface: '#201f26', sunk: '#2a2930', line: '#42404b', lineStrong: '#8a8696', ink: '#f1eff5', ink2: '#bbb7c6', ink3: '#9a96a6', onInk: '#141318', onEmber: '#1c0c05',
       squad: '#cbbfff', squadSoft: '#262140', squadLine: '#3d3561', ok: '#7fd3a0', warn: '#f0c06a', bad: '#ff9b8f', ember: '#f2643a', paper: '#fbfaf6', paperInk: '#2b2925' },
   },
   warm: {
-    id: 'warm', label: 'Warm paper', dark: false, swatch: ['#f5f3ee', '#2f2d28'],
-    vars: { ...LIGHT, ground: '#f5f3ee', surface: '#ffffff', sunk: '#efebe3', line: '#e3ded3', ink: '#161513', ink2: '#4f4a42', ink3: '#6f695f', lineStrong: '#6f695f' },
+    id: 'warm', label: 'Warm paper', dark: false, swatch: ['#ece8df', '#2f2d28'],
+    // Batch 1 (8 Dec 2026): a darker paper ground and a stronger line so white cards stand off it (card 1.22:1, line 1.79:1 on the card).
+    vars: { ...LIGHT, ground: '#ece8df', surface: '#ffffff', sunk: '#e9e4da', line: '#c9c1b2', ink: '#161513', ink2: '#4f4a42', ink3: '#645e54', lineStrong: '#645e54' },
   },
   cool: {
     id: 'cool', label: 'Cool slate', dark: false, swatch: ['#f1f3f6', '#33557a'],
