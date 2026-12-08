@@ -3,6 +3,7 @@
 // tokens.css, and the only sizes and corners squad.css and the legacy tokens may use.
 import { describe, expect, it } from 'vitest';
 import squadCss from '../squad.css?raw';
+import stylesCss from '../../styles.css?raw';
 import tokensCss from '../../design/tokens.css?raw';
 import { RADII, TYPE_SCALE } from '../looks';
 
@@ -30,6 +31,13 @@ describe('one type scale and three radii', () => {
     const types = [...root.matchAll(/--type-([a-z]+):\s*([^;]+);/g)].map((m) => [m[1]!, m[2]!.trim()] as const);
     expect(types.map(([n]) => n)).toEqual(['micro', 'caption', 'body', 'prose', 'title', 'heading', 'page', 'display']);
     for (const [name, v] of types) expect(SCALE_VARS, `--type-${name}`).toContain(v);
+  });
+
+  it('styles.css sets no font size off the scale either (review M7)', () => {
+    const LEGACY = ['micro', 'caption', 'body', 'prose', 'title', 'heading', 'page', 'display'].map((n) => `var(--type-${n})`);
+    const sizes = [...stylesCss.matchAll(/font-size:\s*([^;}]+)/g)].map((m) => m[1]!.trim());
+    expect(sizes.length).toBeGreaterThan(1);
+    expect(sizes.filter((v) => !SCALE_VARS.includes(v) && !LEGACY.includes(v))).toEqual([]);
   });
 
   it('every legacy radius token is mapped onto the three radii', () => {

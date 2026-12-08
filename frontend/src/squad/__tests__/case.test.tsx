@@ -73,6 +73,22 @@ describe('CasePanel', () => {
     expect(screen.queryByRole('button', { name: 'Record decision' })).not.toBeInTheDocument();
   });
 
+  it('send first: an unsent case tells the officer who sends it, and offers her no decision', () => {
+    const words = 'Not yet sent to you. Priya Raman, the client’s analyst, sends it with a view first';
+    state.view = { ...base, may_route: false, may_attach: false, state_words: words, route_to: [] };
+    panel();
+    expect(screen.getByText(`${words}. This case is not yours to decide.`)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Record decision' })).not.toBeInTheDocument();
+  });
+
+  it('send first’s exception: a case whose client has no analyst says it came to the officer directly', () => {
+    const direct = 'This client has no analyst, so this case came to you directly.';
+    state.view = { ...base, may_route: false, needs_you: true, direct_words: direct, decisions: base.decisions.map((d) => ({ ...d, permitted: true })) };
+    panel();
+    expect(screen.getByText(direct)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Record decision' })).toBeInTheDocument();
+  });
+
   it('lets the analyst route with her view, and only once the view is written', async () => {
     panel();
     const send = screen.getByRole('button', { name: 'Send to Helen Strand' });

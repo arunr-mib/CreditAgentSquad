@@ -75,6 +75,10 @@ DECISIONS: dict[str, tuple[str, str]] = {
     "review.commentary_approval": ("approve", "Stand-in commentary approved so the scripted cycle can run to its close."),
 }
 
+# The view the client's analyst sends a case with, before an approver decides it (send first, owner 8 Dec 2026).
+SEND_VIEW = "Sent by the client's analyst with the scripted response, so the approver can decide it."
+
+
 def _is_sheet_item(db, item) -> bool:
     """The unclassified document behind this item is a spreadsheet."""
     from app.domain.documents import Document
@@ -254,7 +258,7 @@ class LoadedBorrower:
 
     def _cycle(self, db: Session, recording: dict[str, Any], decide: bool) -> None:
         from app.core import ledger
-        from app.domain import workflow
+        from app.domain import routing, workflow
         from app.domain.agents import AgentRun
         from app.domain.credit import Borrower as BorrowerRow
         from app.domain.documents import Document
@@ -297,6 +301,12 @@ class LoadedBorrower:
                 user = _decider(db, item.required_permission, deciders, row.analyst_id)
                 entry = {"type": item.item_type, "decision": scripted[0], "by_role": user.role, "error": None}
                 try:
+                    # send first (owner, 8 Dec 2026): a case needing an approver is sent by the client's own analyst
+                    # with her view before the approver (never the sender) may decide it
+                    analyst = workflow.awaits_sending(db, item)
+                    if analyst is not None:
+                        routing.route_work_item(db, item, user=analyst, to_user_id=user.id, view=SEND_VIEW)
+                        entry["sent_by_role"] = analyst.role
                     workflow.decide_work_item(db, item, user_id=user.id, user_role=user.role, decision=scripted[0],
                                               reason=scripted[1])
                     moved = True

@@ -400,6 +400,10 @@ def assign_work_item(item_id: uuid.UUID, body: AssignIn, db: Session = Depends(g
         not_theirs = workflow.client_refusal(db, item.borrower_id, user_id=assignee.id, user_role=assignee.role)
         if not_theirs is not None:  # assignment never widens an analyst's portfolio (owner answer 9)
             raise HTTPException(422, f"{assignee.name} cannot be given this case. {not_theirs}")
+        # send first: a case waiting for its analyst is sent with a view (Route), never assigned around it
+        unsent = workflow.sender_refusal(db, item, user_id=None)
+        if unsent is not None:
+            raise HTTPException(409, str(unsent))
     payload: dict = {"assigned_to": body.assigned_to, "previous_assigned_to": item.assigned_to}
     item.assigned_to = body.assigned_to
     if "due_date" in body.model_fields_set:

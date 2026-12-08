@@ -16,7 +16,7 @@ from app.domain.org import User
 from app.domain.routing import ROUTING_ACTIONS, may_receive
 from app.domain.work_items import offered
 from app.squad import rules
-from app.squad.words import DECISION_WORDS, decision_words, subject_words
+from app.squad.words import DECISION_WORDS, NO_ANALYST_DIRECT, decision_words, subject_words
 
 CANDIDATES = 10
 SEVERITY_RANK = {"critical": 0, "high": 1, "medium": 2, "low": 3}
@@ -43,6 +43,14 @@ def _latest_route(history: list[dict[str, Any]]) -> dict[str, Any] | None:
     return next((h for h in reversed(history) if h["kind"] == "routed"), None)
 
 
+def _direct_words(db: Session, item: WorkItem, viewer: User) -> str | None:
+    """For an approver who may decide a case that came to her without a view because its client has no analyst
+    (the exception to send first): the words that say so. None otherwise."""
+    if not workflow.sent_directly(db, item) or not rules.can_act(viewer, item):
+        return None
+    return NO_ANALYST_DIRECT
+
+
 def build_case(db: Session, item: WorkItem, viewer: User) -> dict[str, Any]:
     borrower = db.get(Borrower, item.borrower_id)
     people = list(db.execute(select(User).order_by(User.name)).scalars())
@@ -63,7 +71,8 @@ def build_case(db: Session, item: WorkItem, viewer: User) -> dict[str, Any]:
     owns = workflow.owner_refusal(db, item, user_id=viewer.id, user_role=viewer.role) is None
     holds = bool(is_open and owns and item.assigned_to in (None, viewer.id))
     waiting_for_match = bool(holds and routing.open_match_questions(db, item))
-    may_route = bool(holds and manages and route_to and not waiting_for_match)
+    sends = workflow.sender_refusal(db, item, user_id=viewer.id) is None  # send first: only the analyst sends it first
+    may_route = bool(holds and manages and sends and route_to and not waiting_for_match)
     may_return = bool(is_open and route and item.assigned_to == viewer.id
                       and route["to_id"] == str(viewer.id) and route["by_id"] != str(viewer.id))
     may_attach = bool(holds and (item.assigned_to == viewer.id or manages))
@@ -87,9 +96,10 @@ def build_case(db: Session, item: WorkItem, viewer: User) -> dict[str, Any]:
         "requires_second_person": bool(item.requires_second_person),
         "with": names.get(str(item.assigned_to)) if item.assigned_to else None,
         "state_words": ("Confirm which document first" if waiting_for_match
-                        else rules.state_words(item, names, borrower) if is_open else ""),
+                        else rules.state_words(item, names, borrower, viewer) if is_open else ""),
         "needs_you": bool(is_open and rules.needs(viewer, item, borrower)),
         "view": {"text": route["text"], "by": route["by"], "at": route["at"]} if route else None,
+        "direct_words": _direct_words(db, item, viewer),
         "needs": gathering.need_states(db, item) if is_open else [],
         "history": history, "attached": attached, "candidates": candidates,
         "decisions": decisions, "route_to": route_to,
@@ -100,7 +110,9 @@ def build_case(db: Session, item: WorkItem, viewer: User) -> dict[str, Any]:
 
 def build_approvals(db: Session, user: User) -> list[dict[str, Any]]:
     """Decisions waiting for this person: open cases they may decide that were routed to them, or that need an
-    approver's permission (`APPROVER_PERMISSIONS`). Routed cases (with a view) first, then severity and due date."""
+    approver's permission (`APPROVER_PERMISSIONS`). "May decide" is the engine's, so a case its client's analyst has not
+    sent yet is not here (send first); one whose client has no analyst is, with words saying it came directly.
+    Routed cases (with a view) first, then severity and due date."""
     borrowers = {b.id: b for b in db.execute(select(Borrower)).scalars()}
     names = {str(u.id): u.name for u in db.execute(select(User)).scalars()}
     items = [w for w in db.execute(select(WorkItem).where(WorkItem.status == "open")).scalars()
@@ -119,7 +131,7 @@ def build_approvals(db: Session, user: User) -> list[dict[str, Any]]:
                      "severity": w.severity,
                      "due_date": w.due_date.isoformat() if w.due_date else None,
                      "view": route["text"] if route else None, "routed_by": route["by"] if route else None,
-                     "routed_at": route["at"] if route else None,
+                     "routed_at": route["at"] if route else None, "direct_words": _direct_words(db, w, user),
                      "returns": sum(1 for e in h if e["kind"] == "returned")})
     rows.sort(key=lambda r: (r["view"] is None, SEVERITY_RANK.get(r["severity"], 9), r["due_date"] or "9999-12-31"))
     return rows

@@ -86,7 +86,7 @@ The ledger is the model. A table has a 1 px ink rule under its header and hairli
 
 | Component | What it is for | Rule |
 |---|---|---|
-| `Button` | Actions, drawn by the `.sq-btn` classes in `squad/squad.css`. `primary` (ink), `secondary` (outline), `quiet` (text); 34 and 28 px | One primary per card or dialog. Disabled is an outline in the strong line with tertiary ink (at least 3:1), never a fade |
+| `Button` | Actions, drawn by the `.sq-btn` classes in `squad/squad.css`. `primary` (ink), `secondary` (outline), `quiet` (text); 34 and 28 px | One primary per card or dialog. Disabled is a dashed edge in the strong line with tertiary ink (both at least 3:1) and no hover change, never a fade |
 | `IconButton` | Icon-only action | `label` is required: accessible name and tooltip |
 | `Input`, `Select` | Fields | Always labelled. Validation is amber, not red |
 | `Tabs` | Switch views | Ink underline. `tabClass` gives router links the same look |

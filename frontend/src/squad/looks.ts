@@ -23,8 +23,9 @@ export const LOOKS: Record<LookId, Look> = {
   },
   warm: {
     id: 'warm', label: 'Warm paper', dark: false, swatch: ['#ece8df', '#2f2d28'],
-    // Batch 1 (8 Dec 2026): a darker paper ground and a stronger line so white cards stand off it (card 1.22:1, line 1.79:1 on the card).
-    vars: { ...LIGHT, ground: '#ece8df', surface: '#ffffff', sunk: '#e9e4da', line: '#c9c1b2', ink: '#161513', ink2: '#4f4a42', ink3: '#645e54', lineStrong: '#645e54' },
+    // Batch 1 (8 Dec 2026): a darker paper ground and a stronger line so white cards stand off it (card 1.22:1, line 1.79:1 on the card);
+    // the tint (sunk) reads on the ground too (1.11:1), and amber is a step darker so it keeps 4.5:1 on that tint.
+    vars: { ...LIGHT, ground: '#ece8df', surface: '#ffffff', sunk: '#e3ddd1', line: '#c9c1b2', ink: '#161513', ink2: '#4f4a42', ink3: '#645e54', lineStrong: '#645e54', warn: '#855400' },
   },
   cool: {
     id: 'cool', label: 'Cool slate', dark: false, swatch: ['#f1f3f6', '#33557a'],
@@ -76,7 +77,7 @@ export function legacyTokens(id: LookId): Record<string, string> {
     '--ink-900': v.ink, '--ink-700': v.ink2, '--ink-500': v.ink2, '--ink-400': v.lineStrong,
     '--hairline': v.line, '--hairline-strong': v.line,
     // Interactive is ink (owner, 8 Dec 2026): the old cobalt names read ink and neutrals; lavender stays for Squad (iris).
-    '--cobalt': v.ink, '--cobalt-strong': v.ink, '--cobalt-bg': v.sunk, '--cobalt-border': v.lineStrong, '--on-ink': v.onInk,
+    '--cobalt': v.ink, '--cobalt-strong': v.ink2, '--cobalt-bg': v.sunk, '--cobalt-border': v.lineStrong, '--on-ink': v.onInk,
     '--iris': v.squad, '--iris-mark': v.squad, '--iris-bg': v.squadSoft, '--iris-border': v.squadLine,
     '--red': v.bad, '--red-mark': v.bad, '--red-bg': v.sunk, '--red-border': v.line,
     '--amber': v.warn, '--amber-mark': v.warn, '--amber-bg': v.sunk, '--amber-border': v.line,

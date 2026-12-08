@@ -141,6 +141,10 @@ def test_work_queue_and_decision_rules(client, db, world):
     queue = client.get("/api/v1/work-items").json()
     assert [w["id"] for w in queue] == [str(crit.id), str(low.id)] and queue[0]["borrower_name"] == borrower.name
     assert client.post(f"/api/v1/work-items/{crit.id}/decide", json={"decision": "approve"}).status_code == 403
+    helen = db.query(User).filter(User.email == "helen.strand@bankofstoic.example").one()
+    # send first (owner, 8 Dec 2026): the client's analyst sends an approver's case with her view before it is decided
+    sent = client.post(f"/api/v1/work-items/{crit.id}/route", json={"to": str(helen.id), "view": "Checked; please approve."})
+    assert sent.status_code == 200, sent.text
     sign_in(client, "li.zhang")  # has the permission but prepared the terms
     assert client.post(f"/api/v1/work-items/{crit.id}/decide", json={"decision": "approve"}).status_code == 409
     sign_in(client, "helen.strand")
@@ -310,6 +314,10 @@ def test_a_breach_decision_needs_a_reason_on_the_server(client, db, world):
                         question="How should the breach be handled?",
                         allowed_decisions=["reservation_of_rights", "not_a_breach"],
                         required_permission="decide_breach")
+    sign_in(client, "priya.raman")  # send first: the client's analyst sends it with her view
+    helen = db.query(User).filter(User.email == "helen.strand@bankofstoic.example").one()
+    assert client.post(f"/api/v1/work-items/{breach.id}/route",
+                       json={"to": str(helen.id), "view": "Leverage over the limit."}).status_code == 200
     sign_in(client, "helen.strand")
     for reason in ("", "   "):
         refused = client.post(f"/api/v1/work-items/{breach.id}/decide", json={"decision": "not_a_breach", "reason": reason})
@@ -336,6 +344,19 @@ def test_an_item_is_routed_only_to_someone_who_may_decide_it_and_keeps_its_due_d
     sign_in(client, "priya.raman")
     refused = client.post(f"/api/v1/work-items/{breach.id}/assign", json={"assigned_to": str(analyst.id)})
     assert refused.status_code == 422 and "cannot decide" in refused.json()["detail"]
+    # send first (owner, 8 Dec 2026): a breach of her client goes to the officer with her view (Route), not by assignment
+    around = client.post(f"/api/v1/work-items/{breach.id}/assign", json={"assigned_to": str(officer.id)})
+    assert around.status_code == 409 and "sends this case for a decision, with a view" in around.json()["detail"]
+    # a client with no analyst has nobody to send, so its breach may be assigned to the officer directly
+    unowned = Borrower(code="NOA", name="Nobody's Analytics, Inc.")
+    db.add(unowned)
+    db.flush()
+    breach = raise_item(db, borrower_id=unowned.id, item_type="covenant.breach", severity="critical",
+                        title="Leverage breach", question="How should the breach be handled?",
+                        allowed_decisions=["reservation_of_rights"], required_permission="decide_breach")
+    breach.due_date = date(2026, 11, 20)
+    db.commit()
+    sign_in(client, "helen.strand")
     routed = client.post(f"/api/v1/work-items/{breach.id}/assign", json={"assigned_to": str(officer.id)})
     assert routed.status_code == 200 and routed.json()["assigned_to"] == str(officer.id)
     assert routed.json()["due_date"] == "2026-11-20", "routing without a due date keeps the one set"

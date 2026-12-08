@@ -19,8 +19,9 @@ describe('card surfaces and lines in the shipped looks', () => {
     expect(contrast(LOOKS.night.vars.surface, LOOKS.night.vars.ground)).toBeGreaterThanOrEqual(1.12);
   });
 
-  it.each(SHIPPED)('%s: a hover or selected tint (sunk) is visible on the card', (id) => {
+  it.each(SHIPPED)('%s: a hover or selected tint (sunk) is visible on the card and on the ground (review M2)', (id) => {
     expect(contrast(LOOKS[id].vars.sunk, LOOKS[id].vars.surface)).toBeGreaterThanOrEqual(1.1);
+    expect(contrast(LOOKS[id].vars.sunk, LOOKS[id].vars.ground)).toBeGreaterThanOrEqual(1.1);
   });
 
   it.each(SHIPPED)('%s: every text colour still reads at 4.5:1 on the darker grounds, and the needs-you ember at 3:1', (id) => {

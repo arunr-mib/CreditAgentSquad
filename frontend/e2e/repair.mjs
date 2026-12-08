@@ -26,6 +26,8 @@ const ANALYST = 'priya.raman@bankofstoic.example';
 const HARROWGATE_ANALYST = 'jules.hartmann@bankofstoic.example';
 // An analyst acts only on her own clients (owner answer 9): Halvorsen Plastics is Naomi Castellano's.
 const HALVORSEN_ANALYST = 'naomi.castellano@bankofstoic.example';
+// Send first (owner, 8 Dec 2026): Larkspur's commentary approval reaches a portfolio manager only when its analyst sends it.
+const LARKSPUR_ANALYST = 'naomi.castellano@bankofstoic.example';
 const MANAGER = 'dana.whitfield@bankofstoic.example';
 const here = dirname(fileURLToPath(import.meta.url));
 const shotsDir = resolve(here, '..', 'screenshots');
@@ -426,6 +428,21 @@ const journeys = [
       await signIn(priya, ANALYST);
       assert((await write(priya, 'The quarter was steady; the outlook is unchanged.')).ok(), 'the analyst’s summary was not saved');
       await other.close();
+      // Send first: until Larkspur's own analyst sends the approval with her view, Dana is refused and offered nothing.
+      await page.reload();
+      await page.getByRole('button', { name: /Larkspur Environmental Services/ }).first().click();
+      await approval.locator('[data-case]').waitFor();
+      assert((await approval.getByRole('radio', { name: /^Approve/ }).count()) === 0, 'Approve was offered before the analyst sent the case');
+      const unsent = await page.request.post(`${BASE}/api/v1/work-items/${itemId}/decide`, { data: { decision: 'approve', reason: '' } });
+      assert(unsent.status() === 403 && /Not yet sent to you/.test(await unsent.text()), 'the server did not refuse an unsent approval');
+      const naomiCtx = await page.context().browser().newContext();
+      const naomi = await naomiCtx.newPage();
+      await signIn(naomi, LARKSPUR_ANALYST);
+      const dana = (await (await naomi.request.get(`${BASE}/api/v1/cases/${itemId}`)).json()).route_to.find((p) => p.name === 'Dana Whitfield');
+      assert(dana, 'the analyst cannot send the approval to the portfolio manager');
+      const sent = await naomi.request.post(`${BASE}/api/v1/work-items/${itemId}/route`, { data: { to: dana.id, view: 'Summary rewritten by a second person; ready to approve.' } });
+      assert(sent.ok(), `the analyst could not send the approval: ${sent.status()}`);
+      await naomiCtx.close();
       await page.reload();
       await page.getByRole('button', { name: /Larkspur Environmental Services/ }).first().click();
       await approval.getByRole('radio', { name: /^Approve/ }).check();

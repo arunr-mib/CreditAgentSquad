@@ -61,6 +61,16 @@ describe('squad.css buttons', () => {
     expect(css).not.toMatch(/\.sq-btn[^{]*\{[^}]*opacity/);
   });
 
+  it('disabled differs from an enabled secondary button in its edge, not only its label colour (review I1)', () => {
+    const d = rule(".sq-btn:disabled, .sq-btn[aria-disabled='true']");
+    const base = rule('.sq-btn');
+    expect(d).toMatch(/border-style:\s*dashed/);
+    expect(base).not.toMatch(/dashed/);
+    expect(d).toMatch(/cursor:\s*not-allowed/);
+    // no hover or press change on a disabled button: every hover rule excludes it
+    for (const m of css.matchAll(/(\.sq-btn[^{,]*):(hover|active)\b/g)) expect(m[1], m[0]).toMatch(/:not\(:disabled\):not\(\[aria-disabled='true'\]\)/);
+  });
+
   it.each(SHIPPED)('%s: the disabled label is at least 4.5:1 and its outline at least 3:1 on every surface it sits on', (id) => {
     const v = LOOKS[id].vars;
     for (const s of ['ground', 'surface', 'sunk', 'squadSoft'] as const) {
@@ -79,7 +89,11 @@ describe('squad.css buttons', () => {
 describe('interactive is ink; lavender only for Squad', () => {
   it('links and focus rings are ink in the Squad classes', () => {
     expect(rule('.sq-link')).toMatch(/color:\s*var\(--sq-ink\)/);
-    for (const m of css.matchAll(/outline:\s*2px solid var\((--sq-[a-z-]+)\)/g)) expect(m[1]).toBe('--sq-ink');
+    // every focus ring is ink; the focused case (a selection, not focus) is the quieter strong line (review M4)
+    for (const m of css.matchAll(/([^{}\n]+)\{[^}]*outline:\s*2px solid var\((--sq-[a-z-]+)\)/g)) {
+      expect(m[2], m[1]).toBe(m[1]!.includes('[data-focused') ? '--sq-line-strong' : '--sq-ink');
+    }
+    expect(css).toMatch(/\.sq-msg\[data-focused='true'\]\s*\{[^}]*outline:\s*2px solid var\(--sq-line-strong\)/);
   });
 
   it('only Squad\'s own marks use the lavender tokens', () => {
@@ -91,7 +105,7 @@ describe('interactive is ink; lavender only for Squad', () => {
     const t = legacyTokens(id);
     const v = LOOKS[id].vars;
     expect(t['--cobalt']).toBe(v.ink);
-    expect(t['--cobalt-strong']).toBe(v.ink);
+    expect(t['--cobalt-strong']).toBe(v.ink2); // hover is visible inside a look (review M5), as on the ink button
     for (const name of ['--cobalt', '--cobalt-strong', '--cobalt-bg', '--cobalt-border']) {
       expect([v.squad, v.squadSoft, v.squadLine], name).not.toContain(t[name]);
     }

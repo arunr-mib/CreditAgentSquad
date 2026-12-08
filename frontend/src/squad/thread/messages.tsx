@@ -25,7 +25,7 @@ export function caseState(message: Extract<ThreadMessage, { type: 'case' }>, all
   if (decision) return { text: `${decision.decision_words ?? decided(decision.decision)} by ${decision.by}`, needsYou: false };
   if (message.status !== 'open') return { text: word('case_statuses', message.status), needsYou: false };
   const last = [...mine].reverse().find((m) => m.type === 'handoff' || m.type === 'returned');
-  if (message.needs_you) return { text: last?.type === 'returned' ? 'Returned to you' : 'Needs your call', needsYou: true };
+  if (message.needs_you) return { text: message.needs_words ?? (last?.type === 'returned' ? 'Returned to you' : 'Needs your call'), needsYou: true };
   if (last?.type === 'returned') return { text: `Returned to ${last.to ?? 'the analyst'}`, needsYou: false };
   if (last?.type === 'handoff') return { text: `With ${last.assigned_to ?? 'no one in particular'}`, needsYou: false };
   return { text: message.state_words || 'Open', needsYou: false };

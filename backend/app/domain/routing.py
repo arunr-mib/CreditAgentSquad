@@ -4,6 +4,7 @@ was asked for. Engine rules, beside `decide_work_item`:
 - who may route a case or attach to it follows the engine's ownership rule (`workflow.owner_refusal`): an analyst
   acts only on her own clients' cases or a case with her;
 - a person who routes a case is refused as its decider by the engine (`workflow.routed_by`), whoever prepared it;
+- a case that needs an approver is first sent by the client's own analyst (`workflow.sender_refusal`, send first);
 - a return is not a decision: the case stays open and goes back to the person who routed it;
 - the ledger is the only record of routes, returns and attachments."""
 import uuid
@@ -19,7 +20,15 @@ from app.core.roles import Permission, can
 from app.domain.documents import DOCUMENT_TYPES, Document
 from app.domain.monitoring import WorkItem
 from app.domain.org import User
-from app.domain.workflow import ATTACHED, RETURNED, ROUTED, client_refusal, decision_refusal, owner_refusal
+from app.domain.workflow import (
+    ATTACHED,
+    RETURNED,
+    ROUTED,
+    client_refusal,
+    decision_refusal,
+    owner_refusal,
+    sender_refusal,
+)
 
 ROUTING_ACTIONS = (ROUTED, RETURNED, ATTACHED)
 MAX_TEXT = 4000
@@ -89,6 +98,9 @@ def route_work_item(db: Session, item: WorkItem, *, user: User, to_user_id: uuid
     owned = owner_refusal(db, item, user_id=user.id, user_role=user.role)
     if owned is not None:
         raise owned
+    unsent = sender_refusal(db, item, user_id=user.id)  # send first: only the client's analyst sends it the first time
+    if unsent is not None:
+        raise unsent
     view = (view or "").strip()
     if not view:
         raise ValueError("Routing a case needs your view: what you found and what you recommend.")

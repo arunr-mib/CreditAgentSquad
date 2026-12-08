@@ -20,7 +20,14 @@ from app.squad.cases import build_approvals
 from app.squad.oversight import OVERSIGHT_ROLES
 from app.squad.portfolio import open_work_item_counts
 from app.squad.threads import REPORT_TEXT_KEYS
-from app.squad.words import agent_words, decision_words, document_type_words, question_choice, subject_words
+from app.squad.words import (
+    YOURS_TO_SEND,
+    agent_words,
+    decision_words,
+    document_type_words,
+    question_choice,
+    subject_words,
+)
 
 BREACH_TYPES = frozenset({"covenant.breach", "covenant.reported_breach_unconfirmed", "bb.over_advance"})
 KIND_RANK = {"breach": 0, "overdue_report": 1, "signal": 2, "question": 3, "review": 4, "funding": 5, "decided": 6}
@@ -73,6 +80,9 @@ def build_briefing(db: Session, user: User) -> dict[str, Any]:
                               "_due": w.due_date})
             elif rules.awaits_reroute(user, w):
                 items.append({**base, "key": f"item:{w.id}", "kind": kind, "state": "returned to you",
+                              "needs_you": True, "_due": w.due_date})
+            elif rules.yours_to_send(user, w):  # send first: the client's analyst sends it with her view
+                items.append({**base, "key": f"item:{w.id}", "kind": kind, "state": YOURS_TO_SEND.lower(),
                               "needs_you": True, "_due": w.due_date})
             elif (rules.holds_permission(user, w) and not second_person_blocked and w.assigned_to is None
                   and borrowers[w.borrower_id].analyst_id is not None):  # the client's analyst's: listed, not counted

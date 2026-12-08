@@ -94,6 +94,12 @@ describe('decision words', () => {
     const decision = { ...base, id: 'decision:1', type: 'decision', work_item_id: 'w1', decision: 'not_a_breach', reason: '', by: 'Helen Strand', by_id: 'u2' } as ThreadMessage;
     expect(caseState(kase, [kase, decision]).text).toBe('marked not a breach by Helen Strand');
   });
+
+  it('says an unsent case is the analyst’s to send, in the server’s words (send first)', () => {
+    const open = { ...kase, status: 'open', needs_you: true, state_words: 'Yours to send', needs_words: 'Yours to send' };
+    expect(caseState(open, [open])).toEqual({ text: 'Yours to send', needsYou: true });
+    expect(caseState({ ...open, needs_words: null }, [open])).toEqual({ text: 'Needs your call', needsYou: true });
+  });
 });
 
 describe('Trail', () => {
