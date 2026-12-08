@@ -9,6 +9,7 @@ import { applyLook, contrast, defaultLookFor, LOOK_IDS, LOOKS, OFFERED_LOOKS } f
 import { buildCommands } from '../shell/commands';
 import { LookProvider, useLook } from '../useLook';
 import tokensCss from '../../design/tokens.css?raw';
+import stylesCss from '../../styles.css?raw';
 
 const TEXT = ['ink', 'ink2', 'ink3', 'squad', 'ok', 'warn', 'bad'] as const;
 const SURFACES = ['ground', 'surface', 'sunk', 'squadSoft'] as const;
@@ -55,6 +56,13 @@ describe('looks', () => {
       const name = `--sq-${token.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`;
       expect(new RegExp(`${name}:\\s*([^;]+);`).exec(root)?.[1]?.trim(), name).toBe(value);
     }
+  });
+
+  it('outside a look (sign-in), the page ground and the legacy hairlines are Warm paper too (review M1)', () => {
+    const root = tokensCss.slice(tokensCss.indexOf(':root {'), tokensCss.indexOf('@theme'));
+    expect(/--hairline:\s*(#[0-9a-f]{6})/.exec(root)?.[1]).toBe(LOOKS.warm.vars.line);
+    expect(/--hairline-strong:\s*(#[0-9a-f]{6})/.exec(root)?.[1]).toBe(LOOKS.warm.vars.line);
+    expect(stylesCss).toMatch(/html\s*\{[^}]*background:\s*var\(--sq-ground\)/);
   });
 
   it('defaults to Warm paper for credit officers and Night for everyone else', () => {

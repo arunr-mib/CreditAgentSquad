@@ -15,14 +15,14 @@
   --ink-700: #45423b; /* secondary text */
   --ink-500: #5a564e; /* tertiary text, labels, glyphs (6.5:1 or better on every surface) */
   --ink-400: #8c877c; /* control borders, neutral dots (3:1 non-text only) */
-  --hairline: #e3dfd5; /* row and card rules */
-  --hairline-strong: #cfc9bc; /* dividers that must hold against sunken surfaces */
+  --hairline: #c9c1b2; /* row and card rules: the Warm paper line */
+  --hairline-strong: #c9c1b2; /* dividers that must hold against sunken surfaces (as in a look, the same line) */
 
   /* ── Squad look defaults: Warm paper, for what renders outside a look (sign-in, the session check). ──
    * applyLook() in src/squad/looks.ts sets the chosen look on .sq-root; looks.test.ts keeps these equal to LOOKS.warm. */
   --sq-ground: #ece8df;
   --sq-surface: #ffffff;
-  --sq-sunk: #e9e4da;
+  --sq-sunk: #e3ddd1;
   --sq-line: #c9c1b2;
   --sq-line-strong: #645e54;
   --sq-ink: #161513;
@@ -34,7 +34,7 @@
   --sq-squad-soft: #f2efff;
   --sq-squad-line: #ddd5ff;
   --sq-ok: #1c6e42;
-  --sq-warn: #8f5a00;
+  --sq-warn: #855400;
   --sq-bad: #a8261c;
   --sq-ember: #c4421a;
   --sq-paper: #fbfaf6;

@@ -10,14 +10,15 @@
 .sq-menuitem[data-state='checked'] { font-weight: 600; }
 .sq-swatch { width: 14px; height: 14px; border-radius: var(--sq-radius-capsule); border: 1px solid var(--sq-line); }
 /* The one button style set (design/Button.tsx renders these): primary ink, secondary outline, quiet text; 34 px and 28 px.
- * Disabled is an outline in the strong line with tertiary ink, at least 3:1 in every shipped look; never a fade. */
+ * Disabled is a dashed edge in the strong line with tertiary ink (label and edge at least 3:1 in every shipped look) and no
+ * hover change, so it reads as unavailable beside an outlined secondary button; never a fade. */
 .sq-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex-shrink: 0; height: 34px; padding: 0 14px; border-radius: var(--sq-radius-control); border: 1px solid var(--sq-line-strong); background: var(--sq-surface); color: var(--sq-ink); font: inherit; font-size: var(--sq-text-15); font-weight: 500; line-height: 1; white-space: nowrap; text-decoration: none; cursor: pointer; transition: background-color 80ms ease-out, border-color 80ms ease-out, color 80ms ease-out; }
 .sq-btn:not(:disabled):not([aria-disabled='true']):hover { background: var(--sq-sunk); }
 .sq-btn-primary { background: var(--sq-ink); color: var(--sq-on-ink); border-color: var(--sq-ink); }
 .sq-btn-primary:not(:disabled):not([aria-disabled='true']):hover { background: var(--sq-ink2); border-color: var(--sq-ink2); }
 .sq-btn-quiet { background: transparent; border-color: transparent; padding: 0 8px; }
 .sq-btn-sm { height: 28px; padding: 0 10px; font-size: var(--sq-text-13); }
-.sq-btn:disabled, .sq-btn[aria-disabled='true'] { background: transparent; border-color: var(--sq-line-strong); color: var(--sq-ink3); cursor: not-allowed; }
+.sq-btn:disabled, .sq-btn[aria-disabled='true'] { background: transparent; border-color: var(--sq-line-strong); border-style: dashed; color: var(--sq-ink3); cursor: not-allowed; }
 .sq-btn-quiet:disabled, .sq-btn-quiet[aria-disabled='true'] { border-color: transparent; }
 .sq-card { background: var(--sq-surface); border: 1px solid var(--sq-line); border-radius: var(--sq-radius-card); padding: 14px 16px; }
 .sq-squad { background: var(--sq-squad-soft); border: 1px solid var(--sq-squad-line); }
@@ -89,7 +90,7 @@
 .sq-messages { display: flex; flex-direction: column; gap: 12px; margin: 14px 0 24px; }
 .sq-msg { margin: 0; }
 .sq-msghead { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 6px; }
-.sq-msg[data-focused='true'] { outline: 2px solid var(--sq-ink); outline-offset: 3px; }
+.sq-msg[data-focused='true'] { outline: 2px solid var(--sq-line-strong); outline-offset: 3px; }
 .sq-link { background: none; border: none; padding: 0; font: inherit; color: var(--sq-ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .sq-tag { display: inline-flex; align-items: center; white-space: nowrap; flex-shrink: 0; font-size: var(--sq-text-12); padding: 1px 8px; border-radius: var(--sq-radius-capsule); border: 1px solid var(--sq-line); color: var(--sq-ink2); }
 .sq-quote { margin: 6px 0 0; padding-left: 10px; border-left: 3px solid var(--sq-line-strong); color: var(--sq-ink2); }

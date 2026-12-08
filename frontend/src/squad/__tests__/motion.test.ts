@@ -37,13 +37,18 @@ describe('motion', () => {
   it('outside the presence mark, nothing in squad.css or styles.css moves for longer than 240 ms', () => {
     const over = [...moving(squadCss), ...moving(stylesCss)]
       .filter((r) => !MARK.includes(r.selector) && !r.selector.startsWith('@media'))
-      .filter((r) => r.durations.some((d) => d > 240) && !/1ms !important/.test(r.selector));
+      .filter((r) => r.durations.some((d) => d > 240));
     expect(over).toEqual([]);
   });
 
   it('the presence mark stops under prefers-reduced-motion, every one of its moving classes', () => {
-    const block = squadCss.slice(squadCss.indexOf('@media (prefers-reduced-motion: reduce)'));
-    const reduced = /\{\s*([^{}]+)\{\s*animation:\s*none;?\s*\}/.exec(block)?.[1]!.split(',').map((s) => s.trim()) ?? [];
+    // every rule inside every reduced-motion block (review M8), not only the first rule of the first block
+    const reduced: string[] = [];
+    for (const block of squadCss.matchAll(/@media \(prefers-reduced-motion: reduce\)\s*\{((?:[^{}]*\{[^}]*\})*)\s*\}/g)) {
+      for (const r of block[1]!.matchAll(/([^{}]+)\{([^}]*)\}/g)) {
+        if (/animation:\s*none/.test(r[2]!)) reduced.push(...r[1]!.split(',').map((x) => x.trim()));
+      }
+    }
     for (const selector of MARK) expect(reduced, selector).toContain(selector);
   });
 

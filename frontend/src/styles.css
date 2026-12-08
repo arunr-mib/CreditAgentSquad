@@ -14,8 +14,9 @@
     font-family: var(--font-ui);
     font-size: var(--type-body);
     line-height: var(--type-body-lh);
-    color: var(--ink-900);
-    background: var(--canvas);
+    /* Outside a look (sign-in, the session check) the page is Warm paper; inside, .sq-root paints the chosen look. */
+    color: var(--sq-ink);
+    background: var(--sq-ground);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
     font-feature-settings: 'calt', 'cv05', 'cv08'; /* Inter: disambiguated l and upper-case I */
@@ -33,7 +34,7 @@
     max-width: calc(100vw - 2 * var(--space-3));
   }
 
-  /* One focus treatment everywhere: a 2 px cobalt ring, offset 2 px from the control. */
+  /* One focus treatment everywhere: a 2 px ink ring (the --cobalt token now reads ink), offset 2 px from the control. */
   :focus-visible {
     outline: var(--focus-ring-width) solid var(--cobalt);
     outline-offset: var(--focus-ring-offset);
@@ -72,7 +73,7 @@
   /* Identifiers (fact ids, calculation ids, record references): the only use of the mono face. */
   .ident {
     font-family: var(--font-id);
-    font-size: 0.92em;
+    font-size: var(--sq-text-12);
     font-variant-ligatures: none;
     letter-spacing: -0.01em;
   }
