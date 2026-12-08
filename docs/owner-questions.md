@@ -152,3 +152,11 @@ The one-table sign-off (91 unsigned rows, 28 of them signals, 22 of those low se
 - **Document references in agent text:** a reference to a place the document has may pass the number guardrail (page ranges; a Section or Schedule after a capitalised opener).
 - **Merges:** the owner approved merging the walk-through fix pull requests once CI is green (24 Nov, "go ahead and merge once ready").
 - **`main`:** `slice-1/monitoring-cycle` was merged into `main` on 24 Nov with a merge commit (pull request 7), after the frozen v1 Vercel project was disconnected from GitHub on the owner's instruction.
+
+
+## The clickable demo for a showing (8 Dec)
+
+- **Freeze on `c-squad.vercel.app` lifted once (owner, 8 Dec)** for a showing to the owner's organisation the next day. Record and how to put the reference copy back: `docs/DEPLOY.md`, "Frozen: the clickable demo".
+- **Asked for and deployed:** the v2 names for the three story clients; "How I got here" open on arrival; purple replaced by blue (owner gave the navy values for the light looks and chose sky blue for Night from four shown).
+- **Discussed and not done (owner's decision):** a four-stop guide in place of eight steps (liked, not asked for); "Open in Command Centre" opening the v1 site; moving the story to v1 borrowers (Kestrel Bay, Eastmere, Wrenfield); renaming Carly Reyes to Priya Raman.
+- **Left as they are:** Quillon AI, Halcyon Grid and Tessaract Labs on the demo's My Portfolio page still carry their pre-rename names; the owner asked for three.
