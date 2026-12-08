@@ -28,15 +28,16 @@ export function ChoiceCards({ label, value, onValueChange, choices, disabled, na
           className={cx(
             'group flex w-full items-start gap-3 rounded-md border border-hairline-strong bg-surface px-3 py-2.5 text-left t-colors',
             'hover:border-ink-400 hover:bg-hover',
-            'data-[state=checked]:border-cobalt data-[state=checked]:bg-cobalt-bg',
+            // selected: a 2 px ink outline and the sunken tint (look audit, Approvals); ink is the interactive colour
+            'data-[state=checked]:border-ink data-[state=checked]:bg-sunken data-[state=checked]:outline-2 data-[state=checked]:-outline-offset-1 data-[state=checked]:outline-ink',
             'disabled:opacity-60 disabled:hover:border-hairline-strong disabled:hover:bg-surface',
           )}
         >
           <span
             aria-hidden
-            className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border-[1.5px] border-ink-400 bg-surface group-data-[state=checked]:border-cobalt"
+            className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border-[1.5px] border-ink-400 bg-surface group-data-[state=checked]:border-ink"
           >
-            <RadioGroup.Indicator className="size-2 rounded-full bg-cobalt" />
+            <RadioGroup.Indicator className="size-2 rounded-full bg-ink" />
           </span>
           <span className="min-w-0">
             <span className="block text-body font-medium text-ink">{choice.label}</span>
