@@ -9,6 +9,7 @@ import { useSource } from '@/source/context';
 import { useAttachEvidence, useCase, useDecideCase, useDocumentTypeWords, useReturnCase, useRouteCase, type CopilotReply } from '../api/hooks';
 import type { CaseNeed, CaseView, NeedInput } from '../api/types';
 import { usePresence } from '../presence/Presence';
+import { useAgentsOff } from '../shell/AgentsOff';
 import { AskReply } from '../thread/AskReply';
 import { Composer } from '../thread/Composer';
 import { Time } from '../thread/Time';
@@ -228,7 +229,7 @@ function Attachments({ c }: { c: CaseView }) {
       ) : null}
       {c.may_attach && c.status === 'open' && c.candidates.length > 0 ? (
         <details className="sq-candidates">
-          <summary>Squad found {c.candidates.length === 1 ? '1 document' : `${c.candidates.length} documents`} on file you can attach</summary>
+          <summary className="sq-btn sq-btn-sm">Attach a document from the client file</summary>
           <ul className="sq-plainlist">
             {c.candidates.map((d) => (
               <li key={d.document_id}>
@@ -263,6 +264,8 @@ export function CasePanel({ workItemId, onOpenCase }: { workItemId: string; onOp
   const q = useCase(workItemId);
   const detail = useWorkItem(workItemId);
   const [answer, setAnswer] = useState<CopilotReply | null>(null);
+  // agents off: the thread already says so once; a case offers no Ask that cannot answer
+  const agentsOff = useAgentsOff() !== null;
   if (q.isPending) return <p role="status" className="sq-muted">Loading the case.</p>;
   if (q.error || !q.data)
     return (
@@ -286,11 +289,11 @@ export function CasePanel({ workItemId, onOpenCase }: { workItemId: string; onOp
       <History c={c} />
       <NeedsList needs={c.needs} label="What was asked for" />
       {detail.data ? <KeyFigures item={detail.data} /> : null}
-      {detail.data ? <ItemEvidence item={detail.data} code={c.borrower.code} headingLevel="h4" /> : null}
+      {detail.data ? <ItemEvidence item={detail.data} code={c.borrower.code} headingLevel="h4" omitKeyFigures /> : null}
       {detail.data && HELD.has(c.item_type) ? <HeldFigures item={detail.data} code={c.borrower.code} headingLevel="h4" mayRepair={c.may_repair} /> : null}
       {detail.data?.recommendation ? (
         <Recommendation recommendation={detail.data.recommendation} item={detail.data} headingLevel="h4" code={c.borrower.code} />
-      ) : c.status === 'open' && detail.data ? (
+      ) : c.status === 'open' && detail.data && c.recommendation_expected ? (
         <p className="sq-muted">No agent recommendation is attached. The evidence above was produced by code.{decides ? ' The decision is yours.' : ''}</p>
       ) : null}
       {detail.data && c.status === 'open' ? (
@@ -301,16 +304,30 @@ export function CasePanel({ workItemId, onOpenCase }: { workItemId: string; onOp
         <p><b>{c.decided_by ?? 'A person'}: {c.decision_words}</b>{c.decision_reason ? ` · “${c.decision_reason}”` : ''}</p>
       ) : (
         <>
-          {decides ? <DecideForm c={c} /> : null}
-          {c.may_return ? <ReturnForm c={c} /> : null}
-          {c.may_route ? <RouteForm c={c} /> : null}
+          {/* one primary action: the decision when it is this person's, else sending it to who decides; the other
+              thing they may do waits behind a quiet disclosure (look audit, case panel) */}
+          {decides ? <DecideForm c={c} /> : c.may_route ? <RouteForm c={c} /> : null}
+          {decides && c.may_return ? (
+            <details className="sq-altaction">
+              <summary>Return it to {c.return_to ?? c.view?.by ?? 'the person who sent it'} instead</summary>
+              <ReturnForm c={c} />
+            </details>
+          ) : c.may_return ? <ReturnForm c={c} /> : null}
+          {decides && c.may_route ? (
+            <details className="sq-altaction">
+              <summary>Send it to someone else to decide instead</summary>
+              <RouteForm c={c} />
+            </details>
+          ) : null}
           {!c.may_route && c.route_blocked_words ? <p className="sq-muted">{c.route_blocked_words} before the case is sent.</p> : null}
           {!decides && !c.may_route && !c.may_return ? <p className="sq-muted">{c.not_yours_words}</p> : null}
-          <details className="sq-group">
-            <summary>Ask Squad about this case</summary>
-            <Composer borrowerId={c.borrower.id} workItemId={c.work_item_id} label="Ask Squad about this case" onReply={setAnswer} />
-            {answer ? <AskReply reply={answer} /> : null}
-          </details>
+          {agentsOff ? null : (
+            <details className="sq-group">
+              <summary>Ask Squad about this case</summary>
+              <Composer borrowerId={c.borrower.id} workItemId={c.work_item_id} label="Ask Squad about this case" onReply={setAnswer} />
+              {answer ? <AskReply reply={answer} /> : null}
+            </details>
+          )}
         </>
       )}
     </section>

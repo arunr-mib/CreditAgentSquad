@@ -5,7 +5,7 @@ import { ApiError } from '@/api/client';
 import type { CaseView } from '../api/types';
 import { CasePanel, refusal } from '../case/CasePanel';
 
-const state = vi.hoisted(() => ({ view: undefined as unknown, detail: undefined as unknown, decide: vi.fn(), route: vi.fn(), ret: vi.fn(), attach: vi.fn(), say: vi.fn(), open: vi.fn(), openCase: vi.fn(), error: null as unknown }));
+const state = vi.hoisted(() => ({ agents: undefined as unknown, view: undefined as unknown, detail: undefined as unknown, decide: vi.fn(), route: vi.fn(), ret: vi.fn(), attach: vi.fn(), say: vi.fn(), open: vi.fn(), openCase: vi.fn(), error: null as unknown }));
 const write = (fn: (i: unknown) => void) => ({ mutateAsync: async (i: unknown) => { fn(i); if (state.error) throw state.error; }, isPending: false, error: state.error, reset: () => {} });
 vi.mock('../api/hooks', () => ({
   useCase: () => ({ data: state.view, isPending: false, error: null, refetch: vi.fn() }),
@@ -15,7 +15,7 @@ vi.mock('../api/hooks', () => ({
   useAttachEvidence: () => write(state.attach),
   useDocumentTypeWords: () => ({ data: { types: { bank_statement: 'Bank statement', bank_statements: 'Bank statement', mrr_report: 'MRR report' }, unclassified: 'Not yet classified', notes: {}, needable: ['bank_statement', 'mrr_report'] } }),
 }));
-vi.mock('@/api/hooks', () => ({ useWorkItem: () => ({ data: state.detail }) }));
+vi.mock('@/api/hooks', () => ({ useWorkItem: () => ({ data: state.detail }), useAgentsStatus: () => ({ data: state.agents }) }));
 vi.mock('../presence/Presence', () => ({ usePresence: () => ({ say: state.say }) }));
 // The real evidence rows, recommendation and related items are tested where they live (src/squad/case/parts.test.tsx);
 // here only that the case panel shows them, in order.
@@ -39,11 +39,13 @@ const base: CaseView = {
   state_words: 'With the credit officer', not_yours_words: 'With the credit officer. This case is not yours to decide.', needs_you: false, view: null, needs: [], history: [], attached: [], candidates: [],
   decisions: [{ id: 'reservation_of_rights', label: 'Reserve rights', hint: 'Send a reservation of rights letter.', needs_reason: true, permitted: false }, { id: 'not_a_breach', label: 'Not a breach', hint: '', needs_reason: true, permitted: false }],
   route_to: [{ id: 'u2', name: 'Helen Strand', title: 'Senior Credit Officer' }], may_route: true, may_return: false, may_attach: true, may_repair: true, route_blocked_words: null,
+  recommendation_expected: true,
 };
 
 beforeEach(() => {
   state.view = base;
   state.detail = undefined;
+  state.agents = undefined;
   state.error = null;
   [state.decide, state.route, state.ret, state.attach, state.say, state.openCase].forEach((f) => f.mockClear());
 });
@@ -123,6 +125,8 @@ describe('CasePanel', () => {
     await userEvent.type(screen.getByLabelText('Reason (required)'), 'Pending the close.');
     await userEvent.click(record);
     expect(state.decide).toHaveBeenCalledWith({ decision: 'reservation_of_rights', reason: 'Pending the close.' });
+    // one primary action (look audit): Return waits behind a disclosure when the decision is hers
+    await userEvent.click(screen.getByText('Return it to Priya Raman instead'));
     await userEvent.type(screen.getByLabelText(/what is missing/i), 'Attach the signed term sheet.');
     await userEvent.click(screen.getByRole('button', { name: 'Return to Priya Raman' }));
     expect(state.ret).toHaveBeenCalledWith({ reason: 'Attach the signed term sheet.' });
@@ -146,7 +150,7 @@ describe('CasePanel', () => {
       candidates: [{ document_id: 'd9', title: 'Board plan', doc_type: 'other', pages: 2 }] };
     panel();
     expect(screen.queryByRole('form', { name: 'Send for a decision' })).not.toBeInTheDocument();
-    expect(screen.queryByText(/on file you can attach/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Attach a document from the client file')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Attach/ })).not.toBeInTheDocument();
     expect(screen.getByText(/With Priya Raman\. This case is not yours to decide/)).toBeInTheDocument();
   });
@@ -170,7 +174,7 @@ describe('CasePanel', () => {
     state.view = { ...base, candidates: [{ document_id: 'd9', title: 'Signed term sheet', doc_type: 'term_sheet', pages: 2 }] };
     panel();
     expect(state.attach).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByText(/on file you can attach/));
+    await userEvent.click(screen.getByText('Attach a document from the client file'));
     await userEvent.click(screen.getByRole('button', { name: 'Attach Signed term sheet' }));
     expect(state.attach).toHaveBeenCalledWith({ document_id: 'd9' });
   });
@@ -205,6 +209,36 @@ describe('CasePanel', () => {
     expect(screen.getByText('agent recommendation')).toBeInTheDocument();
     expect(screen.queryByText(/No agent recommendation is attached/)).not.toBeInTheDocument();
     expect(screen.getByText('Send a reservation of rights letter.')).toBeInTheDocument();
+  });
+
+  it('one primary action: a person who may decide and also send sees the decision, with sending folded away', () => {
+    state.view = { ...base, needs_you: true, may_route: true, decisions: base.decisions.map((d) => ({ ...d, permitted: true })) };
+    const { container } = panel();
+    expect(screen.getByRole('button', { name: 'Record decision' })).toBeInTheDocument();
+    const alt = screen.getByText('Send it to someone else to decide instead').closest('details')!;
+    expect(alt.open).toBe(false);
+    expect(alt).toContainElement(container.querySelector('form[aria-label="Send for a decision"]') as HTMLElement);
+    expect(container.querySelectorAll('.sq-case > form')).toHaveLength(1);
+  });
+
+  it('an analyst who may only send sees sending as the one action, not folded', () => {
+    panel();
+    const form = screen.getByRole('form', { name: 'Send for a decision' });
+    expect(form.closest('details')).toBeNull();
+  });
+
+  it('says "no agent recommendation" only where one was expected', () => {
+    state.detail = { id: 'w1', item_type: 'funding_slipped', status: 'open', evidence: {}, recommendation: null, guardrail_notes: [], related_items: [] };
+    state.view = { ...base, item_type: 'funding_slipped', recommendation_expected: false };
+    panel();
+    expect(screen.queryByText(/No agent recommendation/)).not.toBeInTheDocument();
+  });
+
+  it('with agents off, a case offers no Ask Squad that cannot answer', () => {
+    state.agents = { model_connected: false, reason: 'Agents are off on this site.' };
+    panel();
+    expect(screen.queryByText('Ask Squad about this case')).not.toBeInTheDocument();
+    expect(screen.queryByText(/case composer/)).not.toBeInTheDocument();
   });
 
   it('names each refusal by what it means', () => {

@@ -47,7 +47,9 @@ function EvidenceRow({
 
 const openClass = 'link inline-flex items-center gap-0.5 font-medium';
 
-export function Evidence({ item, code, headingLevel: Heading }: { item: WorkItemDetail; code: string | undefined; headingLevel: 'h3' | 'h4' }) {
+/** `omitKeyFigures`: the case panel already sets out the covenant test's calculated and reported figures in KeyFigures,
+ * so Evidence lists the sources only and does not repeat those values (look audit, case panel). */
+export function Evidence({ item, code, headingLevel: Heading, omitKeyFigures = false }: { item: WorkItemDetail; code: string | undefined; headingLevel: 'h3' | 'h4'; omitKeyFigures?: boolean }) {
   const source = useSource();
   const words = useDocWords();
   const signals = useSignalWords();
@@ -67,19 +69,20 @@ export function Evidence({ item, code, headingLevel: Heading }: { item: WorkItem
     : [];
   const basis = evidence.basis && typeof evidence.basis === 'object' ? (evidence.basis as Record<string, unknown>) : null;
 
-  const facts = useFactsById([valueId, reportedId]);
+  const shown = omitKeyFigures && testId !== null; // KeyFigures shows the test's value and what was reported
+  const facts = useFactsById(shown ? [] : [valueId, reportedId]);
   const documents = useDocuments(documentId || subjectDocument ? item.borrower_id : undefined);
   const filed = documents.data?.find((doc) => doc.id === documentId || (subjectDocument && doc.meta?.external_id === subjectDocument));
 
   const rows: ReactNode[] = [];
-  if (valueId) {
+  if (valueId && !shown) {
     rows.push(
       <EvidenceRow key="value" kind="calculated" label="Calculated by code" detail={facts.data?.[valueId]?.label}>
         {facts.data ? <FactFigure fact={facts.data[valueId]} weight="semibold" /> : <Skeleton className="h-3 w-12" />}
       </EvidenceRow>,
     );
   }
-  if (reportedId) {
+  if (reportedId && !shown) {
     rows.push(
       <EvidenceRow key="reported" kind={facts.data?.[reportedId]?.kind ?? 'extracted'} label="Reported on the certificate">
         {facts.data ? <FactFigure fact={facts.data[reportedId]} /> : <Skeleton className="h-3 w-12" />}

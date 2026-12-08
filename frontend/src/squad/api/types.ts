@@ -139,6 +139,8 @@ export interface CaseView {
   may_repair: boolean;
   /** Why Route is not offered yet (Squad waits for a person to confirm a document), or null. */
   route_blocked_words: string | null;
+  /** True where an agent investigates this kind of case, so its absence is worth saying (look batch 2). */
+  recommendation_expected?: boolean;
 }
 export interface ApprovalRow {
   work_item_id: string;

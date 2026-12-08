@@ -128,6 +128,36 @@ describe('a slipped funding round (final review I3)', () => {
   });
 });
 
+describe('evidence beside the key figures (look audit, case panel)', () => {
+  function renderEvidence(omitKeyFigures: boolean) {
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, text: async () => '[]' }) as Response));
+    const root = createRootRoute();
+    const evidence = { covenant_test_id: 't-1', value_fact_id: 'f-v', reported_fact_id: 'f-r', calc_run_id: 'c-12345678' };
+    const page = createRoute({ getParentRoute: () => root, path: '/', component: () => <Evidence item={item({ evidence })} code="KBP" headingLevel="h3" omitKeyFigures={omitKeyFigures} /> });
+    const router = createRouter({ routeTree: root.addChildren([page]), history: createMemoryHistory({ initialEntries: ['/'] }) });
+    return render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <RouterProvider router={router as never} />
+      </QueryClientProvider>,
+    );
+  }
+
+  it('lists the sources, not the figures the key figures already show', async () => {
+    renderEvidence(true);
+    await screen.findByText('Covenant test');
+    expect(screen.getByText('The calculation')).toBeInTheDocument();
+    expect(screen.queryByText('Calculated by code')).toBeNull();
+    expect(screen.queryByText('Reported on the certificate')).toBeNull();
+  });
+
+  it('still shows them where no key figures are drawn', async () => {
+    renderEvidence(false);
+    await screen.findByText('Covenant test');
+    expect(screen.getByText('Calculated by code')).toBeInTheDocument();
+    expect(screen.getByText('Reported on the certificate')).toBeInTheDocument();
+  });
+});
+
 describe('severity', () => {
   it('is a tag where it calls for action and plain text where it does not', () => {
     const { container, rerender } = render(<SeverityTag severity="critical" />);

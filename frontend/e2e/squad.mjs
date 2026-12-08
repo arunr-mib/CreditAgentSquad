@@ -278,7 +278,12 @@ journey('evidence: a document opens beside the thread and pushes it aside, at ev
     assert(withDoc, 'no client with a document to open as evidence');
     await page.goto(`${BASE}/clients/${withDoc.code}`);
     const before = (await page.locator('.sq-main').boundingBox()).width;
-    await page.getByRole('button', { name: new RegExp(`^Open ${docs[0].title}`) }).first().click();
+    // look batch 2: history folds by month, so the document may sit in a folded month; open that month first, as a person would
+    const doc = page.getByRole('button', { name: new RegExp(`^Open ${docs[0].title}`), includeHidden: true }).first();
+    await doc.waitFor({ state: 'attached' });
+    const month = doc.locator('xpath=ancestor::details[1]');
+    if ((await month.count()) && !(await month.evaluate((d) => d.open))) await month.locator('summary').first().click();
+    await doc.click();
     await page.locator('[data-source-drawer]').waitFor();
     const after = (await page.locator('.sq-main').boundingBox()).width;
     assert(after <= before, `the drawer did not push the thread aside at ${width}px`);
@@ -374,6 +379,8 @@ journey('hand-off: the analyst routes a breach with her view, the officer return
   await signIn(o, OFFICER);
   await o.goto(`${BASE}/approvals?case=${open.id}`);
   await o.getByText('Cash under the floor two months running; recommend reserving rights.').first().waitFor();
+  // one primary action (look audit batch 2): the decision is hers, so Return waits behind a disclosure
+  await o.getByText('Return it to Priya Raman instead').click();
   await o.getByLabel(/what is missing/i).fill('Attach the signed term sheet for the new round.');
   // Task 5c: the officer says what is needed. One need the seeded book holds exactly once (Squad attaches it), one it does not (Squad drafts the request).
   const docs = await api(o, `/borrowers/${open.borrower_id}/documents`);
@@ -403,7 +410,7 @@ journey('hand-off: the analyst routes a breach with her view, the officer return
   await a.getByText(asked).first().waitFor(); // the draft request to the client is in the thread
   const states = (await api(a, `/cases/${open.id}`)).needs.map((n) => n.state_words);
   assert(states[0].startsWith('Attached: ') && states[1] === 'Asked the client', `the needs read ${JSON.stringify(states)}`);
-  await card.getByText(/on file you can attach$/).click(); // the seeded client has documents on file: none here is a defect
+  await card.getByText('Attach a document from the client file').click(); // the seeded client has documents on file: none here is a defect (look batch 2: the count line is now the attach control)
   await card.getByRole('button', { name: /^Attach / }).first().click();
   await a.getByText(/attached · recorded$/).waitFor();
   await chooseOfficer(card);

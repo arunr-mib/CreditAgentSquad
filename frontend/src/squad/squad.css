@@ -222,3 +222,14 @@ ul.sq-sr { list-style: none; margin: 0; padding: 0; }
 .sq-monthbody { display: flex; flex-direction: column; gap: 12px; padding: 6px 0 12px; }
 .sq-msg { scroll-margin-top: 16px; scroll-margin-bottom: 96px; }
 .sq-squadword { color: var(--sq-squad); font-weight: 600; }
+
+/* Case panel (look audit batch 2): one primary action, right-aligned and sized to its label; the other thing this
+   person may do waits behind a quiet disclosure; the attach control is a small button that opens the file's list. */
+.sq-caseform > .sq-btn-primary { align-self: flex-end; }
+.sq-needs > .sq-btn { align-self: flex-start; }
+.sq-altaction > summary { cursor: pointer; color: var(--sq-ink); text-decoration: underline; text-underline-offset: 3px; width: fit-content; }
+.sq-altaction[open] > summary { margin-bottom: 8px; }
+.sq-candidates > summary { list-style: none; width: fit-content; }
+.sq-candidates > summary::-webkit-details-marker { display: none; }
+.sq-candidates[open] > summary { margin-bottom: 8px; }
+.sq-case { margin-bottom: 8px; }

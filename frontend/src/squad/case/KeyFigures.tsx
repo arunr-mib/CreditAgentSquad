@@ -6,19 +6,27 @@ import { FactFigure, SourcedFigure } from '@/source/figures';
 import type { ReactNode } from 'react';
 
 /**
- * Tiles on a grid: they line up and wrap together. Each tile draws its own right and bottom rule just
- * outside itself, and the frame clips the rules that would fall on its edge, so no rule is left loose.
+ * The figures sit in a container that measures itself, not the window, so they hold their shape when the evidence
+ * drawer pushes the conversation aside (look audit, evidence drawer). From 480 px of panel width they are tiles on a
+ * grid that line up and wrap together; below it each figure is a row, label left and value right. A value never
+ * wraps. Each tile draws its own right and bottom rule just outside itself, and the frame clips the rules that would
+ * fall on its edge, so no rule is left loose.
  */
-const GRID = 'grid grid-cols-[repeat(auto-fit,minmax(124px,1fr))] border-t border-hairline';
+const GRID = 'grid grid-cols-1 @min-[480px]:grid-cols-[repeat(auto-fit,minmax(124px,1fr))] border-t border-hairline';
 
 const text = (value: unknown): string | null => (typeof value === 'string' && value ? value : null);
 
 function Tile({ label, note, children }: { label: string; note?: ReactNode; children: ReactNode }) {
   return (
-    <div className="min-w-0 px-3 py-2.5 shadow-[1px_0_0_var(--hairline),0_1px_0_var(--hairline)]">
-      <p className="eyebrow">{label}</p>
-      <p className="mt-0.5 text-heading leading-tight font-semibold text-ink">{children}</p>
-      {note ? <p className="mt-0.5 text-caption text-ink-700">{note}</p> : null}
+    <div
+      data-figure-tile
+      className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 px-3 py-2 shadow-[1px_0_0_var(--hairline),0_1px_0_var(--hairline)] @min-[480px]:block @min-[480px]:py-2.5"
+    >
+      <p className="eyebrow col-start-1 row-start-1">{label}</p>
+      <p className="col-start-2 row-span-2 row-start-1 mt-0.5 text-right text-heading leading-tight font-semibold whitespace-nowrap text-ink @min-[480px]:text-left">
+        {children}
+      </p>
+      {note ? <p className="col-start-1 row-start-2 mt-0.5 text-caption text-ink-700">{note}</p> : null}
     </div>
   );
 }
@@ -45,7 +53,7 @@ export function KeyFigures({ item }: { item: WorkItemDetail }) {
     const headroom = fact(test.headroom_fact_id);
     const headroomValue = headroom ? Number(headroom.value) : null;
     return (
-      <section aria-label="Key figures" data-key-figures="covenant" className="overflow-hidden rounded-md border border-hairline-strong bg-canvas">
+      <section aria-label="Key figures" data-key-figures="covenant" className="@container overflow-hidden rounded-md border border-hairline-strong bg-canvas">
         <p className="px-3 pt-2.5 pb-1 text-caption text-ink-700">
           <span className="font-medium text-ink">{test.covenant_name}</span>
           {test.operator ? ` · must be ${test.operator === '>=' ? 'at least' : 'at most'} the threshold` : ''}
@@ -118,7 +126,7 @@ export function KeyFigures({ item }: { item: WorkItemDetail }) {
     const overValue = out('over_advance');
     if (!base && !drawn) return null;
     return (
-      <section aria-label="Key figures" data-key-figures="borrowing-base" className="overflow-hidden rounded-md border border-hairline-strong bg-canvas">
+      <section aria-label="Key figures" data-key-figures="borrowing-base" className="@container overflow-hidden rounded-md border border-hairline-strong bg-canvas">
         <p className="px-3 pt-2.5 pb-1 text-caption text-ink-700">
           <span className="font-medium text-ink">Borrowing base, recalculated by code</span> · USD thousands
         </p>

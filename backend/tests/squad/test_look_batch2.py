@@ -7,7 +7,8 @@ from app.core import clock
 from app.domain.routing import route_work_item
 from app.domain.work_items import raise_item
 from app.squad.briefing import build_briefing
-from app.squad.cases import build_approvals
+from app.agents.covenant import ITEM_TYPES as COVENANT_AGENT_ITEMS
+from app.squad.cases import build_approvals, build_case
 from app.squad.threads import build_thread
 
 VIEW = "Cash is under the minimum; recommend reserving rights."
@@ -145,3 +146,13 @@ def test_a_document_belongs_to_the_month_the_client_sent_it_not_the_day_it_was_p
 def test_a_quiet_client_has_nothing_pinned(db, world):
     t = build_thread(db, world["other"].id, world["analyst"])
     assert t["open"] == [] and t["months"] == []
+
+
+def test_a_case_says_whether_an_agent_recommendation_was_expected(db, world):
+    """The case panel says "No agent recommendation" only where an agent investigates that kind of case (the Covenant
+    Agent's item types); a review or a signal never gets one, so saying so there is noise."""
+    breach = _breach(db, world["borrower"])
+    review = _review(db, world["other"])
+    assert "covenant.breach" in COVENANT_AGENT_ITEMS
+    assert build_case(db, breach, world["analyst"])["recommendation_expected"] is True
+    assert build_case(db, review, world["analyst"])["recommendation_expected"] is False

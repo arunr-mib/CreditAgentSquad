@@ -75,29 +75,40 @@ async function open(page, path) {
   await page.waitForLoadState('networkidle', { timeout: 30_000 }).catch(() => {}); // the heartbeat may keep it busy
 }
 
-/** Every composer (home, a client thread, a case) says the server's reason and offers no Ask, before anyone types. */
+/** Every composer (home, a client thread, a case) says the server's reason and offers nothing to type into or press,
+ * before anyone types. Look audit batch 2: with agents off the composer is one note (data-agents-off) in place of a
+ * read-only box and a disabled Ask, and a case drops its "Ask Squad about this case" disclosure. With agents on, each
+ * box is there. */
 async function composersSayOff(page, reason, borrowers) {
   await open(page, '/');
-  await checkComposer(page, 'home', page.getByRole('textbox', { name: 'Ask Squad about the whole portfolio' }), reason);
+  await checkComposer(page, 'home', page.locator('.sq-main').first(), 'Ask Squad about the whole portfolio', reason);
   const id = borrowers.find((b) => b.code === CLIENTS[0]);
   await open(page, `/clients/${id.code}`);
-  await checkComposer(page, 'thread', page.getByRole('textbox', { name: `Ask Squad about ${id.name}` }), reason);
+  await checkComposer(page, 'thread', page.locator('.sq-main').first(), `Ask Squad about ${id.name}`, reason);
   const item = (await api(page, '/me/briefing')).body.items.find((i) => i.needs_you && i.work_item_id && i.kind !== 'question');
   if (!item) { check(false, 'case composer', 'no open case needs the analyst'); return; }
   await open(page, `/clients/${item.borrower_code}?case=${item.work_item_id}`);
   const card = page.locator(`[data-work-item="${item.work_item_id}"][data-focused="true"]`);
-  await card.locator('summary', { hasText: 'Ask Squad about this case' }).click();
-  await checkComposer(page, 'case', card.getByRole('textbox', { name: 'Ask Squad about this case' }), reason);
+  await card.locator('[data-case]').waitFor({ timeout: 30_000 });
+  if (EXPECT_MODEL) {
+    await card.locator('summary', { hasText: 'Ask Squad about this case' }).click();
+    await checkComposer(page, 'case', card, 'Ask Squad about this case', reason);
+  } else {
+    const asks = await card.locator('summary', { hasText: 'Ask Squad about this case' }).count();
+    check(asks === 0, 'case offers no Ask Squad while agents are off', JSON.stringify({ asks }));
+  }
 }
-async function checkComposer(page, where, box, reason) {
-  await box.waitFor({ timeout: 30_000 });
-  const form = box.locator('xpath=ancestor::form[1]');
-  // off: the box stays in the tab order (read-only, aria-disabled) so its reason is announced; Ask is disabled
-  const disabled = (await box.getAttribute('aria-disabled')) === 'true' && (await box.getAttribute('readonly')) !== null;
-  const askOff = await form.getByRole('button', { name: 'Ask' }).isDisabled();
-  const says = (await form.innerText()).includes(reason);
-  check(EXPECT_MODEL ? !disabled : disabled && askOff && says, `${where} composer ${EXPECT_MODEL ? 'is open' : 'says agents are off before anyone types'}`,
-    JSON.stringify({ disabled, askOff, says }));
+async function checkComposer(page, where, scope, name, reason) {
+  if (EXPECT_MODEL) {
+    const open = await scope.getByRole('textbox', { name }).waitFor({ timeout: 30_000 }).then(() => true, () => false);
+    check(open, `${where} composer is open`, JSON.stringify({ open }));
+    return;
+  }
+  const note = scope.locator('[data-agents-off]').first();
+  const says = await note.waitFor({ timeout: 30_000 }).then(async () => (await note.innerText()).includes(reason), () => false);
+  const boxes = await scope.getByRole('textbox', { name }).count();
+  const asks = await scope.getByRole('button', { name: 'Ask' }).count();
+  check(says && boxes === 0 && asks === 0, `${where} composer says agents are off before anyone types`, JSON.stringify({ says, boxes, asks }));
 }
 
 const browser = await chromium.launch({ headless: true });

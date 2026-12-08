@@ -7,6 +7,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.agents.covenant import ITEM_TYPES as COVENANT_AGENT_ITEMS
 from app.core.ledger import LedgerEvent
 from app.core.roles import Permission, can
 from app.domain import gathering, routing, workflow
@@ -122,6 +123,8 @@ def build_case(db: Session, item: WorkItem, viewer: User) -> dict[str, Any]:
         "decisions": decisions, "route_to": route_to,
         "may_route": may_route, "may_return": may_return, "may_attach": may_attach, "may_repair": may_repair,
         "route_blocked_words": "Confirm which document first" if waiting_for_match else None,
+        # an agent investigates only these kinds of case; elsewhere "no recommendation" is not news
+        "recommendation_expected": item.item_type in COVENANT_AGENT_ITEMS,
     }
 
 
