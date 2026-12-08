@@ -69,7 +69,8 @@ export function legacyTokens(id: LookId): Record<string, string> {
     '--canvas': v.ground, '--surface': v.surface, '--surface-sunken': v.sunk, '--surface-hover': v.sunk,
     '--ink-900': v.ink, '--ink-700': v.ink2, '--ink-500': v.ink2, '--ink-400': v.lineStrong,
     '--hairline': v.line, '--hairline-strong': v.line,
-    '--cobalt': v.squad, '--cobalt-strong': v.squad, '--cobalt-bg': v.squadSoft, '--cobalt-border': v.squadLine,
+    // Interactive is ink (owner, 8 Dec 2026): the old cobalt names read ink and neutrals; lavender stays for Squad (iris).
+    '--cobalt': v.ink, '--cobalt-strong': v.ink, '--cobalt-bg': v.sunk, '--cobalt-border': v.lineStrong, '--on-ink': v.onInk,
     '--iris': v.squad, '--iris-mark': v.squad, '--iris-bg': v.squadSoft, '--iris-border': v.squadLine,
     '--red': v.bad, '--red-mark': v.bad, '--red-bg': v.sunk, '--red-border': v.line,
     '--amber': v.warn, '--amber-mark': v.warn, '--amber-bg': v.sunk, '--amber-border': v.line,

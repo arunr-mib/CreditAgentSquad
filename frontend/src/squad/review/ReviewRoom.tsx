@@ -374,7 +374,7 @@ function Actions({ meetingId }: { meetingId: string | undefined }) {
                         <Button type="submit" variant="primary" disabled={setStatus.isPending || !closing.note.trim()}>
                           Record as done
                         </Button>
-                        <Button variant="ghost" onClick={() => setClosing(null)}>
+                        <Button variant="quiet" onClick={() => setClosing(null)}>
                           Cancel
                         </Button>
                       </form>

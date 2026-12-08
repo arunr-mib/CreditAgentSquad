@@ -7,6 +7,7 @@ import { AuthContext, type AuthValue } from '@/auth/context';
 import { LookMenu } from '../LookMenu';
 import { applyLook, contrast, defaultLookFor, LOOK_IDS, LOOKS } from '../looks';
 import { LookProvider, useLook } from '../useLook';
+import tokensCss from '../../design/tokens.css?raw';
 
 const TEXT = ['ink', 'ink2', 'ink3', 'squad', 'ok', 'warn', 'bad'] as const;
 const SURFACES = ['ground', 'surface', 'sunk', 'squadSoft'] as const;
@@ -39,6 +40,14 @@ describe('looks', () => {
     const v = LOOKS[id].vars;
     expect(contrast(v.lineStrong, v.ground)).toBeGreaterThanOrEqual(3);
     expect(contrast(v.lineStrong, v.surface)).toBeGreaterThanOrEqual(3);
+  });
+
+  it('outside a look (sign-in), the Squad variables in tokens.css are the Warm paper look exactly', () => {
+    const root = tokensCss.slice(tokensCss.indexOf(':root {'), tokensCss.indexOf('@theme'));
+    for (const [token, value] of Object.entries(LOOKS.warm.vars)) {
+      const name = `--sq-${token.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`;
+      expect(new RegExp(`${name}:\\s*([^;]+);`).exec(root)?.[1]?.trim(), name).toBe(value);
+    }
   });
 
   it('defaults to Warm paper for credit officers and Night for everyone else', () => {

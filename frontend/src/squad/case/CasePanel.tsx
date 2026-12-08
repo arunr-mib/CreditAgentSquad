@@ -135,7 +135,7 @@ function RouteForm({ c }: { c: CaseView }) {
       <NeedsList needs={c.needs} label="Still asked of the client" only={(n) => n.state !== 'attached'} />
       <Field label="Your view (required): what you found and what you recommend" value={view} onChange={setView} />
       <Refused error={error} />
-      <button type="submit" className="sq-btn sq-btn-strong" disabled={!view.trim() || !person || route.isPending}>{person ? `Send to ${person.name}` : 'Choose who decides'}</button>
+      <button type="submit" className="sq-btn sq-btn-primary" disabled={!view.trim() || !person || route.isPending}>{person ? `Send to ${person.name}` : 'Choose who decides'}</button>
     </form>
   );
 }
@@ -202,7 +202,7 @@ function ReturnForm({ c }: { c: CaseView }) {
         <button type="button" className="sq-btn" disabled={rows.length >= MAX_NEEDS} onClick={() => setRows((all) => [...all, { doc_type: '', month: '' }])}>Add something that is needed</button>
       </fieldset>
       <Refused error={error} />
-      <button type="submit" className="sq-btn sq-btn-strong" disabled={!reason.trim() || !complete || ret.isPending}>Return to {who}</button>
+      <button type="submit" className="sq-btn sq-btn-primary" disabled={!reason.trim() || !complete || ret.isPending}>Return to {who}</button>
       {!reason.trim() ? <p className="sq-faint">Write what is missing to return the case.</p> : !complete ? <p className="sq-faint">Choose a document type, a month and a year for each thing needed, or remove it.</p> : null}
     </form>
   );

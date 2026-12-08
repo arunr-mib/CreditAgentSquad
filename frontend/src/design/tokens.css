@@ -18,6 +18,28 @@
   --hairline: #e3dfd5; /* row and card rules */
   --hairline-strong: #cfc9bc; /* dividers that must hold against sunken surfaces */
 
+  /* ── Squad look defaults: Warm paper, for what renders outside a look (sign-in, the session check). ──
+   * applyLook() in src/squad/looks.ts sets the chosen look on .sq-root; looks.test.ts keeps these equal to LOOKS.warm. */
+  --sq-ground: #f5f3ee;
+  --sq-surface: #ffffff;
+  --sq-sunk: #efebe3;
+  --sq-line: #e3ded3;
+  --sq-line-strong: #6f695f;
+  --sq-ink: #161513;
+  --sq-ink2: #4f4a42;
+  --sq-ink3: #6f695f;
+  --sq-on-ink: #ffffff;
+  --sq-on-ember: #ffffff;
+  --sq-squad: #3d2a9e;
+  --sq-squad-soft: #f2efff;
+  --sq-squad-line: #ddd5ff;
+  --sq-ok: #1c6e42;
+  --sq-warn: #8f5a00;
+  --sq-bad: #a8261c;
+  --sq-ember: #c4421a;
+  --sq-paper: #fbfaf6;
+  --sq-paper-ink: #2b2925;
+
   /* ── Ink ramp: neutral quantity and progress in bars (1 light, 6 dark). Never a status. ── */
   --ramp-1: #ddd8cb;
   --ramp-2: #c2bcae;
@@ -26,11 +48,12 @@
   --ramp-5: #5a564e;
   --ramp-6: #2f2d28;
 
-  /* ── Cobalt: interactive, and nothing else ────────────────────────────── */
-  --cobalt: #1f47c4; /* links, primary button, focus ring, selected cell */
-  --cobalt-strong: #183aa6; /* hover and pressed */
-  --cobalt-bg: #edf1fc; /* selected row, active option */
-  --cobalt-border: #b7c6f2;
+  /* ── Interactive: ink (owner, 8 Dec 2026). The cobalt names are kept for the components that read them. ── */
+  --cobalt: #1b1a17; /* links, primary button, focus ring, selected cell: ink */
+  --cobalt-strong: #45423b; /* hover and pressed */
+  --cobalt-bg: #efece4; /* selected row, active option: a neutral tint */
+  --cobalt-border: #8c877c; /* link underline, chosen-option edge */
+  --on-ink: #ffffff; /* text on an ink fill */
 
   /* ── Iris: written by an agent ────────────────────────────────────────── */
   --iris: #5a3fa6; /* agent names and labels */
@@ -154,6 +177,7 @@
   --color-cobalt-strong: var(--cobalt-strong);
   --color-cobalt-bg: var(--cobalt-bg);
   --color-cobalt-border: var(--cobalt-border);
+  --color-on-ink: var(--on-ink);
   --color-iris: var(--iris);
   --color-iris-mark: var(--iris-mark);
   --color-iris-bg: var(--iris-bg);

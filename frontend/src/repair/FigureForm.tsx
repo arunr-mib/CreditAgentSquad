@@ -137,7 +137,7 @@ export function FigureForm({ title, withValue = true, unit = 'usd', initialValue
         <Button type="submit" variant="primary" size="sm" disabled={pending}>
           {pending ? pendingLabel : submitLabel}
         </Button>
-        <Button variant="ghost" size="sm" onClick={onCancel} disabled={pending}>
+        <Button variant="quiet" size="sm" onClick={onCancel} disabled={pending}>
           Cancel
         </Button>
       </div>

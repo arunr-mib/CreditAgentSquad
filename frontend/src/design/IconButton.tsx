@@ -18,7 +18,7 @@ export function IconButton({ label, icon, size = 'md', tooltipSide, className, t
         type={type ?? 'button'}
         aria-label={label}
         className={cx(
-          'inline-flex shrink-0 items-center justify-center rounded-sm text-ink-700 t-colors hover:bg-hover hover:text-ink disabled:opacity-50',
+          'inline-flex shrink-0 items-center justify-center rounded-sm text-ink-700 t-colors hover:bg-hover hover:text-ink disabled:text-ink-400 disabled:hover:bg-transparent',
           size === 'md' ? 'size-8' : 'size-7',
           className,
         )}
