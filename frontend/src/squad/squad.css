@@ -78,8 +78,10 @@
 .sq-row:hover { border-color: var(--sq-ink3); }
 .sq-row:focus-visible { outline: 2px solid var(--sq-ink); outline-offset: 2px; }
 .sq-dotmark { width: 10px; height: 10px; border-radius: var(--sq-radius-capsule); background: var(--sq-ink3); flex-shrink: 0; }
-.sq-sev-critical, .sq-sev-high { background: var(--sq-warn); }
-.sq-row-needs .sq-sev-critical, .sq-row-needs .sq-sev-high { background: var(--sq-ember); }
+/* Severity is the same colour in every context (a "needs you" row included): critical red, high amber, medium ink, low hollow. */
+.sq-sev-critical { background: var(--sq-bad); }
+.sq-sev-high { background: var(--sq-warn); }
+.sq-sev-low { background: transparent; border: 1.5px solid var(--sq-line-strong); }
 .sq-state { font-size: var(--sq-text-13); color: var(--sq-ink2); white-space: nowrap; }
 .sq-state-needs { color: var(--sq-ink); font-weight: 600; }
 
@@ -167,8 +169,8 @@
 .sq-bar { width: 8px; background: var(--sq-ink3); border-radius: 0; }
 .sq-bar-none { height: 100%; background: transparent; border: 1px dashed var(--sq-line-strong); }
 .sq-bar-low { height: 4px; background: var(--sq-bad); }
-.sq-tag-breach { border-color: var(--sq-bad); color: var(--sq-ink); font-weight: 600; }
-.sq-tag-attention { border-color: var(--sq-warn); color: var(--sq-ink); }
+.sq-tag-breach { border-color: var(--sq-bad); color: var(--sq-bad); font-weight: 600; }
+.sq-tag-attention { border-color: var(--sq-warn); color: var(--sq-warn); font-weight: 600; }
 .sq-filegrid .sq-h2 { margin-top: 0; }
 ul.sq-sr { list-style: none; margin: 0; padding: 0; }
 
