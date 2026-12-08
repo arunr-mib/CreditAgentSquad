@@ -98,7 +98,9 @@ describe('interactive is ink; lavender only for Squad', () => {
 
   it('only Squad\'s own marks use the lavender tokens', () => {
     const lavender = css.split('\n').filter((l) => /var\(--sq-squad(-soft|-line)?\)/.test(l)).map((l) => l.split('{')[0]!.trim());
-    expect(lavender).toEqual(['.sq-squad', '.sq-presence-id']);
+    // Batch 2 (look audit) adds three marks that say "Squad did this": the "Squad asks" state on home,
+    // the Squad dot in the thread's open strip, and the "drafted by Squad" label. None is a control.
+    expect(lavender).toEqual(['.sq-squad', '.sq-presence-id', '.sq-state-squad', '.sq-dot-squad', '.sq-squadword']);
   });
 
   it.each(SHIPPED)('%s: the legacy interactive tokens (cobalt) are ink and neutrals, not lavender', (id) => {

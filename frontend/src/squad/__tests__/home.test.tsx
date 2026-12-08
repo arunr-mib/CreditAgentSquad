@@ -11,7 +11,8 @@ import { SquadHome } from '../home/SquadHome';
 const mockBriefing = vi.hoisted(() => ({ data: undefined as unknown, isPending: false, error: null as unknown, refetch: vi.fn() }));
 const ask = vi.hoisted(() => vi.fn());
 vi.mock('../api/hooks', () => ({ useBriefing: () => mockBriefing, useAskCopilot: () => ({ mutateAsync: ask, isPending: false }) }));
-vi.mock('../presence/Presence', () => ({ usePresence: () => ({ beginWork: () => () => {}, pulse: () => {}, say: () => {} }) }));
+const working = vi.hoisted(() => vi.fn(() => () => {}));
+vi.mock('../presence/Presence', () => ({ usePresence: () => ({ beginWork: working, pulse: () => {}, say: () => {} }) }));
 vi.mock('@/source/AgentBody', () => ({ AgentBody: ({ text }: { text: string }) => <p>{text}</p> }));
 
 const priya: ApiUser = { id: 'u1', email: 'p@x', name: 'Priya Raman', title: '', role: 'analyst', permissions: [] };
@@ -114,32 +115,28 @@ describe('SquadHome', () => {
     expect(await screen.findByRole('link', { name: /signal/i })).toHaveAttribute('href', '/clients/QFL');
   });
 
-  it('lists signals under Watching, grouped by client, and never counts them', async () => {
+  // Look batch 2 (audit 03): Watching was one disclosure per client with rows inside; it is now one folded list with one
+  // line per client, so it no longer weighs as much as what needs her.
+  it('lists signals under Watching, folded, one line per client, and never counts them', async () => {
     mount(briefing([
       item({ key: 'a', needs_you: true }),
-      item({ key: 's1', kind: 'signal', needs_you: false, state: 'watching', title: 'Signals: runway falling, burn rising', work_item_id: null }),
-      item({ key: 'f1', kind: 'funding', needs_you: false, state: 'expected', title: 'Expected equity round closes 30 November', work_item_id: null }),
-      item({ key: 's2', kind: 'signal', needs_you: false, state: 'watching', title: 'Signal: revenue below plan', work_item_id: null, borrower_id: 'b2', borrower_code: 'ZZZ', borrower_name: 'Zephyr Zinc Works, Inc.' }),
+      item({ key: 's1', kind: 'signal', needs_you: false, group: 'watching', state: 'watching', title: 'Signals: runway falling, burn rising', work_item_id: null }),
+      item({ key: 'f1', kind: 'funding', needs_you: false, group: 'watching', state: 'expected', title: 'Expected equity round closes 30 November', work_item_id: null }),
+      item({ key: 's2', kind: 'signal', needs_you: false, group: 'watching', state: 'watching', title: 'Signal: revenue below plan', work_item_id: null, borrower_id: 'b2', borrower_code: 'ZZZ', borrower_name: 'Zephyr Zinc Works, Inc.' }),
     ]));
     expect(await screen.findByText('1 needs you')).toBeInTheDocument();
-    const watching = screen.getByRole('region', { name: 'Watching' });
-    const groups = within(watching).getAllByRole('group');
-    expect(groups.map((g) => within(g).getAllByText(/Inc\./)[0]!.textContent)).toEqual(['Quillfeather Labs, Inc.', 'Zephyr Zinc Works, Inc.']);
-    expect(within(groups[0]!).getByText(/runway falling, burn rising/)).toBeInTheDocument();
+    const list = screen.getByRole('list', { name: 'Watching', hidden: true });
+    expect(list.closest('details')).not.toHaveAttribute('open');
+    const lines = within(list).getAllByRole('listitem', { hidden: true });
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toHaveTextContent('Quillfeather Labs, Inc. · Signals: runway falling, burn rising; Expected equity round closes 30 November');
+    expect(within(lines[1]!).getByRole('link', { hidden: true })).toHaveAttribute('href', '/clients/ZZZ');
   });
 
-  it('shows a one-row group\u2019s state in its summary, and repeats no client name inside an expanded group', async () => {
-    mount(briefing([
-      item({ key: 's2', kind: 'signal', needs_you: false, state: 'watching \u00b7 October 2026', title: 'Signal: Revenue below plan', work_item_id: null, borrower_id: 'b2', borrower_code: 'ZZZ', borrower_name: 'Zephyr Zinc Works, Inc.' }),
-      item({ key: 'o1', kind: 'overdue_report', needs_you: false, state: '5 days overdue', title: 'MRR report for October 2026 is overdue', work_item_id: null }),
-      item({ key: 'f1', kind: 'funding', needs_you: false, state: 'expected', title: 'Expected equity round closes 30 November', work_item_id: null }),
-    ]));
-    const watching = await screen.findByRole('region', { name: 'Watching' });
-    const single = within(watching).getByRole('group', { name: 'Zephyr Zinc Works, Inc.' });
-    expect(within(single.querySelector('summary')!).getByText(/watching \u00b7 October 2026/)).toBeInTheDocument();
-    const several = within(watching).getByRole('group', { name: 'Quillfeather Labs, Inc.' });
-    expect(within(several).getAllByText(/Quillfeather Labs, Inc\./)).toHaveLength(1); // the summary only, not each row
-    expect(within(several).getByText('5 days overdue')).toBeInTheDocument();
+  it('heads Watching with the number of clients the server counted', async () => {
+    const b = briefing([item({ key: 's2', kind: 'signal', needs_you: false, group: 'watching', state: 'watching', title: 'Signal: Revenue below plan', work_item_id: null })]);
+    mount({ ...b, counts: { needs_you: 0, waiting: 0, watching: 1, decided: 0 } });
+    expect(await screen.findByText('Watching · 1 client')).toBeInTheDocument();
   });
 
   it('lists what agents did overnight with the client named', async () => {
@@ -147,5 +144,86 @@ describe('SquadHome', () => {
     await userEvent.click(await screen.findByText(/what squad did overnight/i));
     expect(await screen.findByText('Read the October package.')).toBeInTheDocument();
     expect(screen.getByText(/statement reader agent/i)).toBeInTheDocument();
+  });
+
+  it('splits Needs you from Waiting on others by the server’s group, with the server’s counts in the headings', async () => {
+    const b = briefing([
+      item({ key: 'a', group: 'needs_you', row_state: null }),
+      item({ key: 'w', work_item_id: 'w5', needs_you: false, group: 'waiting', severity: 'critical', title: 'Cash below minimum', state: 'Not yet sent to you. Priya Raman, the client’s analyst, sends it with a view first' }),
+    ]);
+    mount({ ...b, counts: { needs_you: 1, waiting: 1, watching: 0, decided: 0 } });
+    expect(await screen.findByRole('heading', { name: 'Needs you · 1' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Waiting on others · 1' })).toBeInTheDocument();
+    const waiting = screen.getByRole('list', { name: 'Waiting on others' });
+    expect(within(waiting).getByRole('link')).toHaveTextContent('Not yet sent to you. Priya Raman');
+    expect(within(screen.getByRole('list', { name: 'Needs you' })).getAllByRole('listitem')).toHaveLength(1);
+  });
+
+  it('says "waiting for you" once, in the heading, and keeps a row state only where the server says it differs', async () => {
+    mount(briefing([item({ key: 'a', row_state: null }), item({ key: 'b', work_item_id: 'w2', title: 'Send this', state: 'yours to send', row_state: 'yours to send' })]));
+    await screen.findByText('2 need you');
+    expect(screen.queryByText('waiting for you')).toBeNull();
+    expect(screen.getByText('yours to send')).toBeInTheDocument();
+  });
+
+  it('shows the severity word as a capsule on critical and high only', async () => {
+    mount(briefing([
+      item({ key: 'c', severity: 'critical', title: 'Critical thing' }),
+      item({ key: 'h', work_item_id: 'w2', severity: 'high', title: 'High thing' }),
+      item({ key: 'm', work_item_id: 'w3', severity: 'medium', title: 'Medium thing' }),
+    ]));
+    expect((await screen.findByText('Critical')).className).toContain('sq-tag-breach');
+    expect(screen.getByText('High').className).toContain('sq-tag-attention');
+    expect(screen.getByText('Medium:').className).toContain('sq-sr');
+  });
+
+  it('sets the server’s lead out as a larger card first in Needs you: title, one line of why, due date, the action', async () => {
+    const b = briefing([
+      item({ key: 'h', work_item_id: 'w2', severity: 'high', title: 'High thing' }),
+      item({ key: 'c', severity: 'critical', borrower_name: 'Datamarrow Inc', title: 'Cash fails', why: 'The calculated covenant fails. How should the bank respond?', due_date: '2026-12-12' }),
+    ]);
+    mount({ ...b, lead: 'c' });
+    const list = await screen.findByRole('list', { name: 'Needs you' });
+    const [first] = within(list).getAllByRole('listitem');
+    const card = within(first!).getByRole('link', { name: /Datamarrow Inc · Cash fails/ });
+    expect(card).toHaveAttribute('data-lead');
+    expect(card).toHaveTextContent('The calculated covenant fails. How should the bank respond?');
+    expect(card).toHaveTextContent('Due 12 Dec 2026');
+    expect(card).toHaveTextContent('Open the case');
+    expect(within(list).getAllByRole('listitem')).toHaveLength(2);
+  });
+
+  it('draws no lead card when the server names none', async () => {
+    mount(briefing([item({ key: 'c', severity: 'critical' })]));
+    await screen.findByText('1 needs you');
+    expect(document.querySelector('[data-lead]')).toBeNull();
+  });
+
+  it('marks Squad’s own question with Squad’s colour and its mark', async () => {
+    mount(briefing([item({ key: 'q', kind: 'question', state: 'Squad asks', row_state: 'Squad asks', title: 'How should I map this line?' })]));
+    const state = await screen.findByText('Squad asks');
+    expect(state.className).toContain('sq-state-squad');
+    expect(state.querySelector('svg.sq-mk')).not.toBeNull();
+  });
+
+  it('while loading, shows three placeholder rows and puts the mark to work', async () => {
+    mockBriefing.data = undefined;
+    mockBriefing.isPending = true;
+    try {
+      const root = createRootRoute({ component: SquadHome });
+      const router = createRouter({ routeTree: root.addChildren([]), history: createMemoryHistory({ initialEntries: ['/'] }) });
+      render(
+        <QueryClientProvider client={new QueryClient()}>
+          <AuthContext.Provider value={{ user: priya, status: 'signed-in', can: () => true, signIn: async () => priya, signOut: async () => {}, retry: () => {} }}>
+            <RouterProvider router={router} />
+          </AuthContext.Provider>
+        </QueryClientProvider>,
+      );
+      expect(await screen.findByRole('status')).toHaveTextContent('Squad is reading the overnight record.');
+      expect(document.querySelectorAll('[data-skeleton] li')).toHaveLength(3);
+      expect(working).toHaveBeenCalled();
+    } finally {
+      mockBriefing.isPending = false;
+    }
   });
 });
