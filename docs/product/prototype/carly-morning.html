@@ -206,6 +206,9 @@ label.lbl { font-size: 13px; font-weight: 600; }
 .drawer.on { transform: none; }
 .drawer header { display: flex; align-items: center; gap: 10px; padding: 16px 20px; border-bottom: 1px solid var(--line); }
 .drawer header b { flex: 1; }
+.drawclose { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px 0 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.drawclose:hover { background: var(--hover); }
+body.noguide .drawer header { padding-right: 156px; }   /* keep Close clear of the floating Look and Show guide buttons */
 .grip { position: absolute; left: -5px; top: 0; bottom: 0; width: 10px; cursor: col-resize; z-index: 2; }
 .grip::after { content: ""; position: absolute; left: 3px; top: 50%; width: 4px; height: 40px; margin-top: -20px; border-radius: 2px; background: var(--line-strong); }
 .drawer .body { padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
@@ -396,10 +399,18 @@ button.chip.cite { color: var(--squad-ink); border-color: var(--squad-line); }
 .sumgrid section { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
 .sumgrid h3 { margin: 0; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-3); }
 .sumgrid ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+.sumgrid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); } .sumgrid.one { grid-template-columns: 1fr; }
+.sumline { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 15px; padding-bottom: 6px; } .sumline .links { margin-left: auto; display: inline-flex; align-items: center; gap: 18px; }
+.tl { list-style: none; margin: 4px 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); position: relative; }
+.tl::before { content: ""; position: absolute; left: 8.33%; right: 8.33%; top: 6px; height: 2px; background: var(--line-strong); }
+.tl li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; font-size: 14px; }
+.tl i { width: 14px; height: 14px; border-radius: 50%; background: var(--ground); border: 2px solid var(--ink-3); margin-bottom: 6px; }
+.tl li.sq i { border-color: var(--squad); } .tl li.ok i { background: var(--ok); border-color: var(--ok); }
+.tl .mono { font-size: 12px; color: var(--ink-3); } .tl small { font-size: 12px; color: var(--ink-3); }
 .proto { font-size: 12px; color: var(--ink-3); font-style: italic; }
 :root[data-look="night"] .proto { color: var(--ink-2); }
 .trailnote { margin: 0 14px 12px; padding: 10px 12px; border-radius: 10px; background: var(--squad-soft); color: var(--squad-ink); font-size: 13px; }
-@media (max-width: 760px) { .sumgrid { grid-template-columns: 1fr; } .ledger li { grid-template-columns: 56px minmax(0, 1fr); } .ledger li span:last-child { grid-column: 2; } }
+@media (max-width: 760px) { .sumgrid, .sumgrid.three { grid-template-columns: 1fr; } .tl { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 14px; } .tl::before { display: none; } .sumline .links { margin-left: 0; } .ledger li { grid-template-columns: 56px minmax(0, 1fr); } .ledger li span:last-child { grid-column: 2; } }
 
 @media (max-width: 900px) {
   .app { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
@@ -564,7 +575,7 @@ button.chip.cite { color: var(--squad-ink); border-color: var(--squad-line); }
     collapse: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>',
     expand: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
   };
-  let lookOpen = false; let tempRail = false; let userDw = 0; let speakUntil = 0;
+  let lookOpen = false; let tempRail = false; let userDw = 0; let dragAt = 0; let speakUntil = 0;
   // A new Squad message refreshes the header mark (it used to turn the old dot mark one step).
   const speak = () => { speakUntil = Date.now() + 950; presence(); setTimeout(() => { if (Date.now() >= speakUntil) presence(); }, 1000); };
   // What still needs Carly at this point in the morning: Cindrel's figure and the Datamarrow case. Calvere's late package is a line in the briefing, not a case.
@@ -675,7 +686,7 @@ Quick one on the October certificate: it counts the $0.7M held for the letter of
 
 Best,
 Carly, Credit Analyst</textarea></div>
-       <div class="row"><button class="btn primary" type="button" data-act="certsend">Send as Carly</button><button class="btn" type="button" data-act="certundo">Change my mind</button></div>`;
+       <div class="row" data-show><button class="btn primary" type="button" data-act="certsend">Send as Carly</button><button class="btn" type="button" data-act="certundo">Change my mind</button></div>`;
     return `<div class="askcard"><div class="row"><span class="squadmark">${mark(16, "rest")}Squad asks</span></div>
       <div class="q">The certificate counted the $0.7M pledged cash, and Datamarrow hasn't said why. Should I draft the waiver case now, or wait until you've asked them?</div>
       <div class="row"><button class="btn primary" type="button" data-act="certemail">Draft the case now</button><button class="btn" type="button" data-act="certfirst">Ask Datamarrow first</button></div>
@@ -774,15 +785,36 @@ Carly, Credit Analyst</textarea></div>
 
   // ---------- end of the walk-through ----------
   function summary() {
-    const cindrel = run.reqSent ? "MRR request to Cindrel Tech: <b>sent</b>" : run.typo ? "MRR report filed as October 2026 on your word; no request sent" : "MRR request to Cindrel Tech: not sent in this run";
+    const done = run.asks.filter((a) => a.status === "done");
+    const traced = done.reduce((n, a) => n + (a.answerable === false ? 0 : a.traced || 0), 0);
+    const sent = [run.mailSent && "the CFO email", run.reqSent && "the MRR request", run.calvereSent && "the Calvere reminder", run.certAsked && "the pledged-cash question"].filter(Boolean);
+    const cindrel = s.uploaded || run.fixed;
+    const li = (a) => a.filter(Boolean).map((x) => `<li>${x}</li>`).join("");
+    const TL = [["7:02", "Briefing", "Squad", "sq"], ["9:14", "Miss found", "Squad and code", "sq"], ["9:52", "Routed", "Carly (CA)", "", "Carly Reyes, credit analyst"], ["10:31", "Returned", "Helen (SCO)", "", "Helen Strand, senior credit officer"], ["10:40", "Term sheet in", "Datamarrow's CFO", ""], ["11:02", "Approved", "Helen (SCO)", "ok", "Helen Strand, senior credit officer"]];
     return `<div class="summary anim" id="summary">
       <div class="row">${mark(40, "rest")}<h2>That's Carly's morning.</h2></div>
-      <div class="sumgrid">
-        <section><h3>Decided</h3><div>Helen Strand approved a one-time waiver for <b>Datamarrow Inc</b>, conditioned on the <b class="num">$8M</b> Series B extension arriving by December 15, on her second pass, after seeing the signed term sheet.</div><div>${dive("case:datamarrow")}</div></section>
-        <section><h3>The evidence Helen asked for</h3><div>The signed term sheet: <b class="num">$8M</b> from Datamarrow's two existing investors, closing December 12, three days before the waiver deadline. <button class="btn ghost" type="button" data-act="termsheet" style="padding:0;height:auto">See the term sheet</button></div></section>
-        <section><h3>Sent</h3><ul><li>Email to Datamarrow's CFO: ${run.mailSent ? "<b>sent</b>" : "drafted, not sent in this run"}</li><li>${cindrel}</li><li>Reminder to Calvere Health: ${run.calvereSent ? "<b>sent</b>" : "drafted, not sent in this run"}</li>${run.certAsked ? "<li>Question to Datamarrow about the pledged cash: <b>sent</b></li>" : ""}</ul><div class="proto">prototype: nothing was really sent</div></section>
-        <section><h3>What Carly taught Squad</h3><ul><li>${run.fixed ? 'Cindrel Tech\'s capitalized software corrected from <b class="num">1,200</b> to <b class="num">4,850</b>: the balance is on page 3, not in the cash flow note' : "Capitalized software: not corrected in this run"}</li>${run.fixed ? "<li>The old figure, 1,200, stays in the history with Carly's reason; the ratios that used it were re-run</li>" : ""}<li>Track record on Cindrel Tech: <b class="num">${run.fixed ? "196 of 199" : "196 of 198"}</b> figures right${run.fixed ? ", corrected 3 times (once today)" : ", corrected twice"}</li></ul></section>
-        ${run.asks.some((a) => a.status === "done") ? `<section style="grid-column:1/-1"><h3>What Carly asked</h3><ul>${run.asks.filter((a) => a.status === "done").map((a) => `<li>“${esc(a.q)}” · ${a.answerable === false ? "Squad said it couldn't answer from the evidence" : `answered with ${a.traced} figure${a.traced === 1 ? "" : "s"} traced`}</li>`).join("")}</ul></section>` : ""}
+      <div class="sumline"><span class="tag ok">Approved</span><span>One-time waiver for <b>Datamarrow Inc</b></span><span class="links">${dive("case:datamarrow")}<button class="btn ghost" type="button" data-act="termsheet" style="padding:0;height:auto">See the term sheet</button></span></div>
+      <ol class="tl" aria-label="The morning, in order">${TL.map((x) => `<li class="${x[3]}"><i></i><span class="mono">${x[0]}</span><b>${x[1]}</b><small${x[4] ? ` title="${x[4]}"` : ""}>${x[2]}</small></li>`).join("")}</ol>
+      <div class="sumgrid three">
+        <section><h3>Agents reasoned</h3><ul>${li([
+          'Tested covenants for <b class="num">11 of 12</b> clients',
+          'Found Datamarrow\'s miss and the <b class="num">$0.7M</b> pledged cash',
+          cindrel && 'Read <b class="num">199</b> Cindrel Tech figures',
+          "Drafted the case and the emails; sent none itself"])}</ul></section>
+        <section><h3>Code checked</h3><ul>${li([
+          'Tested <b class="num">$4.6M</b> against the <b class="num">$5.0M</b> minimum',
+          '<b class="num">5</b> checks passed on Datamarrow',
+          cindrel && 'Checked <b class="num">198 of 199</b> Cindrel figures; sent <b class="num">1</b> to Carly',
+          traced > 0 && `Checked <b class="num">${traced}</b> figure${traced === 1 ? "" : "s"} in Squad's answers`])}</ul></section>
+        <section><h3>People decided</h3><ul>${li([
+          "Carly recommended the one-time waiver",
+          "Helen returned it once, then approved",
+          run.fixed && 'Carly corrected <b class="num">1</b> Cindrel figure',
+          sent.length > 0 && `Carly sent ${sent.join(", ")} <span class="proto">prototype: nothing was really sent</span>`])}</ul></section>
+      </div>
+      <div class="sumgrid${done.length ? "" : " one"}">
+        <section><h3>What Carly taught Squad</h3>${run.fixed ? "<div>Cindrel Tech's capitalized software is on page 3, not in the cash flow note. Squad reads it there now.</div>" : ""}<div>Track record on Cindrel Tech: <b class="num">${run.fixed ? "196 of 199" : "196 of 198"}</b> figures right${run.fixed ? ", corrected 3 times (once today)" : ", corrected twice"}.</div></section>
+        ${done.length ? `<section><h3>What Carly asked</h3><ul>${done.map((a) => `<li>“${esc(a.q)}” · ${a.answerable === false ? "Squad said it couldn't answer from the evidence" : `answered with ${a.traced} figure${a.traced === 1 ? "" : "s"} traced`}</li>`).join("")}</ul></section>` : ""}
       </div>
       <div class="row"><button class="btn primary" type="button" data-act="restart">Run it again from step 1</button></div>
     </div>`;
@@ -1115,10 +1147,10 @@ Carly's question: ${q}`;
           <div style="font-size:14px;color:var(--ink-2)">If it's last year's, the ARR-against-plan test would use stale numbers. I won't file it until you say.</div>
           ${run.typo ? `<div class="trust">Filed as October 2026 with your note: “the date is a typo”. No request sent to Cindrel Tech. · <i>you can change this later in the file history</i></div>` :
             run.reqSent ? `<div class="trust">Sent by Carly at 8:41 · “Could you send the October 2026 MRR report? The file we received reads October 2025.” · <i>prototype: nothing was really sent</i></div>` :
-            s.reqDraft ? `<div class="email"><div class="hd"><span>To: finance@cindrel.example</span><span>From: Carly Reyes</span><span class="squadmark">drafted by Squad</span></div><label for="req" style="position:absolute;left:-9999px">Message</label><textarea id="req">Hi Priya,\n\nThanks for the October package. The MRR export we received reads October 2025. Could you send the October 2026 MRR report when you have a moment?\n\nThanks,\nCarly</textarea></div><div class="row"><button class="btn primary" type="button" data-act="reqsend">Send as Carly</button><button class="btn" type="button" data-act="reqcancel">Cancel</button></div>` :
+            s.reqDraft ? `<div class="email"><div class="hd"><span>To: finance@cindrel.example</span><span>From: Carly Reyes</span><span class="squadmark">drafted by Squad</span></div><label for="req" style="position:absolute;left:-9999px">Message</label><textarea id="req">Hi Priya,\n\nThanks for the October package. The MRR export we received reads October 2025. Could you send the October 2026 MRR report when you have a moment?\n\nThanks,\nCarly</textarea></div><div class="row" data-show><button class="btn primary" type="button" data-act="reqsend">Send as Carly</button><button class="btn" type="button" data-act="reqcancel">Cancel</button></div>` :
             `<div class="row"><button class="btn primary" type="button" data-act="reqdraft">Draft a request to Cindrel Tech</button><button class="btn" type="button" data-act="typo">It's a typo, file it</button></div>`}
         </div>`, "Squad · Intake agent", true);
-        h += run.fixed ? correctionDone() : squadMsg(`<p class="text">The Spreading agent picked up the October financials: 198 of 199 figures checked on their pages. One needs your eye.${run.typo ? " The MRR report feeds the ARR-against-plan test, not the spread, so this count doesn't change." : ""}</p>
+        h += run.fixed ? `<div data-land>${correctionDone()}</div>` : squadMsg(`<p class="text">The Spreading agent picked up the October financials: 198 of 199 figures checked on their pages. One needs your eye.${run.typo ? " The MRR report feeds the ARR-against-plan test, not the spread, so this count doesn't change." : ""}</p>
           <div class="row"><button class="btn dark" type="button" data-act="review">Review the figure</button></div>`, "Squad · Spreading agent", true);
       }
     }
@@ -1208,7 +1240,7 @@ Carly's question: ${q}`;
   }
 
   function termSheet() {
-    return `<div class="grip" title="Drag to resize" aria-hidden="true"></div><header><b>Series B extension · term sheet · page 1 of 3</b><button class="iconbtn" type="button" data-act="closedrawer" aria-label="Close">${ico.x}</button></header>
+    return `<div class="grip" title="Drag to resize" aria-hidden="true"></div><header><b>Series B extension · term sheet · page 1 of 3</b><button class="drawclose" type="button" data-act="closedrawer">Close ${ico.x}</button></header>
       <div class="body">
         <div class="clause">
           <div style="text-align:center;font-weight:600">SUMMARY OF TERMS · SERIES B-2 PREFERRED</div>
@@ -1225,7 +1257,7 @@ Carly's question: ${q}`;
   }
   function drawer() {
     const d = $("drawer");
-    if (s.drawerDoc === "ts") d.innerHTML = termSheet(); else d.innerHTML = `<div class="grip" title="Drag to resize" aria-hidden="true"></div><header><b>Loan agreement · §1.1 Definitions · page 4</b><button class="iconbtn" type="button" data-act="closedrawer" aria-label="Close">${ico.x}</button></header>
+    if (s.drawerDoc === "ts") d.innerHTML = termSheet(); else d.innerHTML = `<div class="grip" title="Drag to resize" aria-hidden="true"></div><header><b>Loan agreement · §1.1 Definitions · page 4</b><button class="drawclose" type="button" data-act="closedrawer">Close ${ico.x}</button></header>
       <div class="body">
         <div class="clause">
           <div style="text-align:center;font-weight:600">LOAN AND SECURITY AGREEMENT</div>
@@ -1278,25 +1310,40 @@ Carly's question: ${q}`;
     else if (helenView()) html = viewHelen();
     else html = viewThread();
     const typed = {}; $("pane").querySelectorAll("textarea[id]").forEach((t) => { if (!t.readOnly) typed[t.id] = t.value; });
-    $("pane").innerHTML = html;
+    const pane = $("pane"), keep = pane.scrollTop;
+    pane.innerHTML = html;
+    // Which screen this is, and the blocks on it. The same screen drawn again means an action happened on it.
+    const key = [step, v, helenView(), !!s.summary].join("|");
+    const kids = [...(pane.firstElementChild ? pane.firstElementChild.children : [])], now = kids.map((k) => k.outerHTML);
+    const same = key === lastKey, was = new Set(lastKids), grew = now.length > lastKids.length;
+    lastKey = key; lastKids = now;
     $("pane").querySelectorAll("textarea[id]").forEach((t) => { if (!t.readOnly && t.id in typed) t.value = typed[t.id]; });
     composer();
     drawer();
     $("pane").querySelectorAll("textarea").forEach(autosize);
     const thread = !v.includes(":") && v !== "portfolio";
-    if (thread && step === 7 && s.summary) requestAnimationFrame(() => {
-      // the audit summary opens at the top of the pane, with the morning's thread scrolled out of view above it
-      const p = $("pane"), el = $("summary"); if (!el) return;
-      const want = el.offsetTop - 2, short = want + p.clientHeight - p.scrollHeight;
-      if (short > 0) el.style.marginBottom = short + "px";
-      p.scrollTop = want;
+    if (thread && step === 7 && s.summary) requestAnimationFrame(placeSummary);
+    else if (same) requestAnimationFrame(() => {
+      // An action on this screen: show the block it added (Squad's reply). If it only changed a block in place, stay where the
+      // reader was, unless the change opened a draft to send: then make sure its buttons are on screen.
+      const added = kids.filter((k, i) => !was.has(now[i])), last = added[added.length - 1];
+      pane.scrollTop = keep;
+      if (grew && last) reveal(last);
+      else if (last && last.querySelector("[data-show]")) reveal(last.querySelector("[data-show]"));
     });
     else if (thread && (step === 2 || step === 5 || step === 6 || (step === 7 && s.helenDone))) requestAnimationFrame(() => {
-      // Bring the start of what's new to the top (e.g. Carly's attachments at step 3), not the bottom of the thread.
-      const p = $("pane"), first = p.querySelector(".anim");
+      // Arriving on a screen: bring the result of the last action to the top if there is one, else the start of what's new.
+      const p = $("pane"), first = p.querySelector("[data-land]") || p.querySelector(".anim");
       if (first) p.scrollTop += first.getBoundingClientRect().top - p.getBoundingClientRect().top - 20; else p.scrollTop = p.scrollHeight;
     });
     else $("pane").scrollTop = 0;
+  }
+  let lastKey = "", lastKids = [];
+  // Bring a block into view with the least movement: its top if it is taller than the pane, otherwise just enough to show all of it.
+  function reveal(el) {
+    const p = $("pane"), r = el.getBoundingClientRect(), pr = p.getBoundingClientRect();
+    if (r.height > pr.height - 44 || r.top < pr.top + 20) p.scrollTop += r.top - pr.top - 20;
+    else if (r.bottom > pr.bottom - 24) p.scrollTop += r.bottom - pr.bottom + 24;
   }
   function autosize(el) { el.style.height = "auto"; el.style.height = el.scrollHeight + 2 + "px"; }
   document.addEventListener("input", (e) => { if (e.target.tagName === "TEXTAREA") autosize(e.target); });
@@ -1332,6 +1379,8 @@ Carly's question: ${q}`;
   // ---------- actions ----------
   document.addEventListener("click", (e) => {
     if (lookOpen && !e.target.closest("#lookpop, [data-act=lookmenu]")) { lookOpen = false; lookMenu(); }
+    // A click beside the open evidence closes it. Buttons, links and fields still work with it open, and so does selecting text.
+    if (s.drawer && Date.now() - dragAt > 300 && !e.target.closest("#drawer, button, a, input, textarea, label, [data-act], [data-phase]") && !String(getSelection()).trim()) { s.drawer = false; drawer(); }
     const t = e.target.closest("[data-act],[data-phase]");
     if (!t) return;
     if (t.dataset.phase) { const ph = PHASES[+t.dataset.phase]; return ph.at === "audit" ? finish() : go(ph.at); }
@@ -1360,8 +1409,8 @@ Carly's question: ${q}`;
       case "toDatamarrow": return go(5);
       case "reviewfix": return go(4);
       case "trail": s.trail = !s.trail; return render();
-      case "drawer": s.drawer = true; s.drawerDoc = ""; return drawer();
-      case "termsheet": s.drawer = true; s.drawerDoc = "ts"; return drawer();
+      case "drawer": s.drawer = !(s.drawer && s.drawerDoc !== "ts"); s.drawerDoc = ""; return drawer();   // the same link again closes it
+      case "termsheet": s.drawer = !(s.drawer && s.drawerDoc === "ts"); s.drawerDoc = "ts"; return drawer();
       case "closedrawer": s.drawer = false; return drawer();
       case "prep": return go(6);
       case "skiplive": s.live = false; s.trail = true; render(); return speak();
@@ -1411,7 +1460,7 @@ Carly's question: ${q}`;
     if (!e.target.classList?.contains("grip")) return;
     e.preventDefault();
     const move = (ev) => { userDw = innerWidth - ev.clientX; drawer(); };
-    const up = () => { removeEventListener("pointermove", move); removeEventListener("pointerup", up); };
+    const up = () => { dragAt = Date.now(); removeEventListener("pointermove", move); removeEventListener("pointerup", up); };
     addEventListener("pointermove", move); addEventListener("pointerup", up);
   });
   $("scrim").addEventListener("click", () => { s.drawer = false; drawer(); });
@@ -1434,6 +1483,16 @@ Carly's question: ${q}`;
   $("hideguide").addEventListener("click", () => setGuide(false));
   $("showguide").addEventListener("click", () => setGuide(true));
   addEventListener("resize", setStripH);
+  // The audit summary opens at the top of the pane, with the morning's thread scrolled out of view above it.
+  // It is placed again whenever the pane changes height (the guide bar showing or hiding).
+  function placeSummary() {
+    const p = $("pane"), el = $("summary"); if (!el) return;
+    el.style.marginBottom = "";
+    const want = el.offsetTop - p.offsetTop - 18, short = want + p.clientHeight - p.scrollHeight;
+    if (short > 0) el.style.marginBottom = short + "px";
+    p.scrollTop = want;
+  }
+  if (window.ResizeObserver) new ResizeObserver(() => { if (step === 7 && s.summary) placeSummary(); }).observe($("pane"));
   render(); speak();
   setGuide(pref("squad-guide2", "off") === "on");
   setStripH();
