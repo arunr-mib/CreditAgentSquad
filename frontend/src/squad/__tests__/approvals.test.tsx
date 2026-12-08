@@ -2,9 +2,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import type { ApprovalRow } from '../api/types';
 import { Approvals } from '../approvals/Approvals';
 
-const rows = [{ work_item_id: 'w1', borrower_id: 'b1', borrower_code: 'QFL', borrower_name: 'Quillfeather Labs, Inc.', title: 'Quillfeather Labs, Inc.: cash below minimum', subject: 'Cash below minimum', severity: 'high', due_date: null, view: 'Recommend reserving rights.', routed_by: 'Priya Raman', routed_at: '2026-11-21T09:00:00Z', returns: 0 }];
+const rows: ApprovalRow[] = [{ work_item_id: 'w1', borrower_id: 'b1', borrower_code: 'QFL', borrower_name: 'Quillfeather Labs, Inc.', title: 'Quillfeather Labs, Inc.: cash below minimum', subject: 'Cash below minimum', severity: 'high', due_date: null, view: 'Recommend reserving rights.', routed_by: 'Priya Raman', routed_at: '2026-11-21T09:00:00Z', returns: 0 }];
 vi.mock('../api/hooks', () => ({ useApprovals: () => ({ data: rows, isPending: false, error: null, refetch: vi.fn() }) }));
 vi.mock('../case/CasePanel', () => ({ CasePanel: ({ workItemId }: { workItemId: string }) => <p>case {workItemId}</p> }));
 vi.mock('../thread/Trail', () => ({ Trail: ({ workItemId }: { workItemId: string }) => <p>how Squad got here for {workItemId}</p> }));
@@ -34,5 +35,17 @@ describe('Approvals', () => {
     expect(row.querySelector('.sq-rowtitle')).toHaveTextContent('Quillfeather Labs, Inc. · Cash below minimum');
     expect(row.querySelector('.sq-rowtext')).not.toBeNull();
     expect(row.querySelector('.sq-block')).toHaveTextContent('Priya Raman: Recommend reserving rights.');
+  });
+
+  it('says a case whose client has no analyst came directly, in the server’s words (send first)', async () => {
+    rows.push({ ...rows[0]!, work_item_id: 'w2', borrower_name: 'Nobody’s Analytics, Inc.', view: null, routed_by: null, routed_at: null,
+      direct_words: 'This client has no analyst, so this case came to you directly.' });
+    try {
+      mount('/approvals');
+      const row = await screen.findByRole('link', { name: /Nobody’s Analytics/ });
+      expect(row.querySelector('.sq-block')).toHaveTextContent('This client has no analyst, so this case came to you directly.');
+    } finally {
+      rows.pop();
+    }
   });
 });

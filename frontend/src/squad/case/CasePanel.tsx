@@ -280,6 +280,8 @@ export function CasePanel({ workItemId, onOpenCase }: { workItemId: string; onOp
           <figcaption className="sq-faint">{c.view.by}’s view · <Time ts={c.view.at} /></figcaption>
           <blockquote className="sq-quote">{c.view.text}</blockquote>
         </figure>
+      ) : c.direct_words ? (
+        <p className="sq-muted">{c.direct_words}</p>
       ) : null}
       <History c={c} />
       <NeedsList needs={c.needs} label="What was asked for" />

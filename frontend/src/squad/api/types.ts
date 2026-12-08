@@ -28,7 +28,7 @@ interface MessageBase { id: string; ts: string }
 export type ThreadMessage = MessageBase &
   (
     | { type: 'report'; agent_name: string; agent_label: string; task: string; text: string; run_id: string }
-    | { type: 'case'; work_item_id: string; item_type: string; title: string; subject?: string; question: string; severity: string; status: string; allowed_decisions: string[]; needs_you: boolean; state_words: string }
+    | { type: 'case'; work_item_id: string; item_type: string; title: string; subject?: string; question: string; severity: string; status: string; allowed_decisions: string[]; needs_you: boolean; state_words: string; needs_words?: string | null }
     | { type: 'ask'; work_item_id: string; title: string; question: string; options: AskOption[]; status: string; choice: string | null; chosen_by: string | null; needs_you: boolean; state_words: string; habits: Habit[] }
     | { type: 'document'; document_id: string; title: string; doc_type: string | null; doc_type_words: string; pages: number; period_end: string | null; received_date?: string | null }
     | { type: 'arrivals'; title: string; period_end: string; documents: Array<MessageBase & { type: 'document'; document_id: string; title: string; doc_type: string | null; doc_type_words: string; pages: number; period_end: string | null; received_date?: string | null }> }
@@ -102,6 +102,8 @@ export interface CaseView {
   state_words: string;
   needs_you: boolean;
   view: { text: string; by: string; at: string } | null;
+  /** Send first's exception: the client has no analyst, so the case came to this approver without a view. */
+  direct_words?: string | null;
   needs: CaseNeed[];
   history: CaseHistoryEntry[];
   attached: Array<{ document_id: string; title: string; by: string; note: string }>;
@@ -129,6 +131,8 @@ export interface ApprovalRow {
   view: string | null;
   routed_by: string | null;
   routed_at: string | null;
+  /** Send first's exception: the client has no analyst, so the case came here without a view. */
+  direct_words?: string | null;
   returns: number;
 }
 
