@@ -52,7 +52,8 @@ export function DraftMessage({ message }: { message: Draft }) {
     <article className="sq-msg sq-card sq-email">
       <header className="sq-msghead">
         <SquadMark size={22} /> <b>Draft to {message.to}</b>
-        <span className="sq-faint">drafted by {message.created_by}</span>
+        {/* Squad's own work is Squad's colour; a person's draft is plain. The kind decides, never the name. */}
+        <span className={message.created_by_kind === 'squad' ? 'sq-squadword' : 'sq-faint'}>drafted by {message.created_by}</span>
         {message.edited_by ? <span className="sq-faint">edited by {message.edited_by}</span> : null}
         {sent ? <span className="sq-tag">Sent</span> : null}
         {withdrawn ? <span className="sq-faint">No longer needed</span> : null}

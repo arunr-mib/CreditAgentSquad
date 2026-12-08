@@ -87,6 +87,7 @@
 .sq-state-needs { color: var(--sq-ink); font-weight: 600; }
 
 .sq-threadhead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.sq-threadhead > .sq-link { white-space: nowrap; flex-shrink: 0; }
 .sq-messages { display: flex; flex-direction: column; gap: 12px; margin: 14px 0 24px; }
 .sq-msg { margin: 0; }
 .sq-msghead { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 6px; }
@@ -179,3 +180,45 @@ ul.sq-sr { list-style: none; margin: 0; padding: 0; }
 .sq-group { margin-top: 8px; }
 .sq-group > summary { cursor: pointer; padding: 6px 2px; }
 .sq-navbtn { background: none; border: 0; font: inherit; cursor: pointer; width: 100%; }
+
+/* Look batch 2: the home groups, the lead card, Watching folded, the loading skeleton and the agents-off line. */
+.sq-state-squad { display: inline-flex; align-items: center; gap: 4px; color: var(--sq-squad); font-weight: 600; }
+.sq-lead { display: flex; flex-direction: column; gap: 6px; padding: 16px 18px; border-radius: var(--sq-radius-card); background: var(--sq-surface); border: 1px solid var(--sq-line-strong); color: var(--sq-ink); text-decoration: none; }
+.sq-lead:hover { border-color: var(--sq-ink3); }
+.sq-lead:focus-visible { outline: 2px solid var(--sq-ink); outline-offset: 2px; }
+.sq-leadtop { display: flex; align-items: center; gap: 8px; }
+.sq-leadtitle { font-size: var(--sq-text-17); font-weight: 600; line-height: 1.35; }
+.sq-leadtitle b { font-weight: 700; }
+.sq-leadwhy { color: var(--sq-ink2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sq-leadfoot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 4px; }
+.sq-watching > summary { margin: 26px 0 8px; }
+.sq-watchlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.sq-watchrow { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: var(--sq-radius-control); font-size: var(--sq-text-13); color: var(--sq-ink2); text-decoration: none; }
+.sq-watchrow b { color: var(--sq-ink); font-weight: 600; }
+.sq-watchrow:hover { background: var(--sq-sunk); }
+.sq-watchrow:focus-visible { outline: 2px solid var(--sq-ink); outline-offset: 1px; }
+.sq-skel { display: inline-block; background: var(--sq-sunk); border-radius: var(--sq-radius-control); }
+.sq-skel-row { pointer-events: none; }
+.sq-skel-dot { width: 10px; height: 10px; border-radius: var(--sq-radius-capsule); }
+.sq-skel-line { flex: 1; height: 14px; }
+.sq-skel-tag { width: 96px; height: 14px; }
+.sq-agentsoff { display: flex; align-items: center; gap: 8px; min-height: 40px; margin: 0; padding: 8px 12px; width: 100%; border: 1px solid var(--sq-line); border-radius: var(--sq-radius-control); background: var(--sq-surface); color: var(--sq-ink2); font-size: var(--sq-text-13); }
+.sq-agentsoff-glyph { flex-shrink: 0; color: var(--sq-ink3); }
+.sq-composer-off { padding: 8px 0; }
+/* The thread: what is open, pinned first; history folded by month (owner, 8 Dec 2026). */
+.sq-openstrip { margin: 16px 0 4px; }
+.sq-openstrip > .sq-h2 { margin-top: 0; }
+.sq-openlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border: 1px solid var(--sq-line); border-radius: var(--sq-radius-card); background: var(--sq-surface); }
+.sq-openlist > li + li { border-top: 1px solid var(--sq-line); }
+.sq-openrow { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 8px 14px; background: none; border: 0; font: inherit; text-align: left; color: var(--sq-ink); text-decoration: none; cursor: pointer; }
+.sq-openrow:hover { background: var(--sq-sunk); }
+.sq-openrow:focus-visible { outline: 2px solid var(--sq-ink); outline-offset: -2px; }
+.sq-openttl { white-space: normal; overflow: visible; }
+.sq-openstate { font-size: var(--sq-text-13); max-width: 45%; text-align: right; }
+.sq-dot-squad { background: var(--sq-squad); }
+.sq-historyh { margin: 8px 0 0; }
+.sq-month > summary { cursor: pointer; padding: 6px 2px; list-style-position: inside; }
+.sq-month > summary:focus-visible { outline: 2px solid var(--sq-ink); outline-offset: 2px; }
+.sq-monthbody { display: flex; flex-direction: column; gap: 12px; padding: 6px 0 12px; }
+.sq-msg { scroll-margin-top: 16px; scroll-margin-bottom: 96px; }
+.sq-squadword { color: var(--sq-squad); font-weight: 600; }

@@ -1,7 +1,7 @@
 // frontend/src/squad/__tests__/thread.test.tsx
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router';
-import { act, render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Thread, ThreadMessage } from '../api/types';
@@ -217,10 +217,12 @@ describe('ClientThread', () => {
     state.thread = thread(messages);
     view.update();
     await screen.findByText('Cash below minimum');
-    expect(scroll).toHaveBeenCalledTimes(1);
+    // the scroll waits for the drawn frame, so the router's own scroll on navigation cannot undo it (look audit 10a)
+    await waitFor(() => expect(scroll).toHaveBeenCalledTimes(1));
     state.thread = thread([...messages, { ...base, id: 'held:9', type: 'held', document_id: 'd9', title: 'Another scan', reason: 'x' }]);
     view.update();
     await screen.findByText('Another scan');
+    await new Promise((r) => setTimeout(r, 50));
     expect(scroll).toHaveBeenCalledTimes(1);
   });
 
@@ -265,7 +267,7 @@ describe('ClientThread', () => {
       mount();
       expect(await screen.findByText('2 documents arrived for October 2026')).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Open MRR report, October 2026' })).toBeInTheDocument();
-      expect(scrolled).toEqual(['arrivals:2026-10']);
+      await waitFor(() => expect(scrolled).toEqual(['arrivals:2026-10']));
     });
 
     it('lets ?case= win over the opening position', async () => {
@@ -273,7 +275,71 @@ describe('ClientThread', () => {
       state.thread = { ...thread([older, arrivals, newCase, later]), opening_id: 'arrivals:2026-10' };
       mount('?case=w9');
       await screen.findByText('2 documents arrived for October 2026');
-      expect(scrolled).toEqual(['case:9']);
+      await waitFor(() => expect(scrolled).toEqual(['case:9']));
+    });
+  });
+
+  describe('open on this client, and history by month (owner, 8 Dec 2026)', () => {
+    const old: ThreadMessage & { month: string } = { ts: '2024-09-03T09:00:00Z', month: '2024-09', id: 'doc:old', type: 'document', document_id: 'd0', title: 'September 2024 statement', doc_type: 'bank_statement', doc_type_words: 'Bank statement', pages: 1, period_end: '2024-09-30' };
+    const now = messages.map((m) => ({ ...m, month: '2026-11' }));
+    const folded = (): Thread => ({
+      ...thread([old, ...now]),
+      open: [
+        { message_id: 'case:1', work_item_id: 'w1', kind: 'case', title: 'Cash below minimum', severity: 'critical', needs_you: true, state: 'Yours to send', month: '2026-11' },
+        { message_id: 'draft:d1', work_item_id: null, kind: 'draft', title: 'Draft to cfo@x.example: October MRR', severity: null, needs_you: true, state: 'Not sent', month: '2026-11' },
+      ],
+      months: [
+        { month: '2024-09', label: 'September 2024', summary: '1 document arrived', count: 1, expanded: false },
+        { month: '2026-11', label: 'November 2026', summary: '1 document arrived · 2 cases raised', count: 7, expanded: true },
+      ],
+    });
+
+    it('pins what is open first, one line each, with severity and whose it is, each opening its case', async () => {
+      state.thread = folded();
+      mount();
+      const strip = await screen.findByRole('region', { name: 'Open on this client' });
+      const link = within(strip).getByRole('link', { name: /Cash below minimum/ });
+      expect(link).toHaveAttribute('href', '/clients/QFL?case=w1');
+      expect(within(link).getByText('Critical')).toHaveClass('sq-tag-breach');
+      expect(within(link).getByText('Yours to send')).toHaveClass('sq-tag-needs');
+      expect(within(strip).getByRole('button', { name: /Draft to cfo@x\.example/ })).toBeInTheDocument();
+    });
+
+    it('folds older months to one counted line and opens only the newest', async () => {
+      state.thread = folded();
+      mount();
+      await screen.findByText('November 2026');
+      const sept = document.querySelector('details[data-month="2024-09"]')!;
+      expect(sept).not.toHaveAttribute('open');
+      expect(sept.querySelector('summary')).toHaveTextContent('September 2024 · 1 document arrived');
+      expect(document.querySelector('details[data-month="2026-11"]')).toHaveAttribute('open');
+    });
+
+    it('opens the month that holds the case named in the address', async () => {
+      const t = folded();
+      t.messages = [{ ...now[2]!, month: '2024-09', ts: '2024-09-04T09:00:00Z' }, old, ...now.filter((m) => m.id !== 'case:1')];
+      state.thread = t;
+      mount('?case=w1');
+      await screen.findByText('November 2026');
+      const sept = document.querySelector('details[data-month="2024-09"]')!;
+      expect(sept).toHaveAttribute('open');
+      expect(sept.querySelector('[data-focused="true"]')).not.toBeNull();
+    });
+
+    it('stays on the open strip at arrival instead of scrolling down to the newest entry', async () => {
+      const scroll = vi.fn();
+      Element.prototype.scrollIntoView = scroll;
+      state.thread = { ...folded(), opening_id: 'run:1' };
+      mount();
+      await screen.findByRole('region', { name: 'Open on this client' });
+      await new Promise((r) => setTimeout(r, 50));
+      expect(scroll).not.toHaveBeenCalled();
+    });
+
+    it('says plainly when nothing is open', async () => {
+      state.thread = { ...folded(), open: [] };
+      mount();
+      expect(await screen.findByText('Nothing is open on this client.')).toBeInTheDocument();
     });
   });
 });

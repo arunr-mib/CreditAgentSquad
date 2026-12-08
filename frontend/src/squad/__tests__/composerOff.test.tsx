@@ -19,28 +19,24 @@ vi.mock('../presence/Presence', () => ({ usePresence: () => ({ beginWork: () => 
 const OFF = { model_connected: false, reason: 'Agents are off on this site: no model is connected. Squad cannot answer questions or run a stage here.' };
 
 describe('Composer when the deployment has no model', () => {
+  // Look batch 2 (audit 04, 14): was a read-only box with a dead Ask beside the sentence, which squeezed the layout.
+  // Now one line in the server's words and no box or button at all.
   it.each([
-    ['the client thread', { borrowerId: 'b1', borrowerName: 'Cindrel Tech' }, /Ask Squad about Cindrel Tech/],
-    ['a case', { borrowerId: 'b1', workItemId: 'w1', label: 'Ask Squad about this case' }, /Ask Squad about this case/],
-  ])('on %s says why in the server words and offers no Ask, before anyone types', (_where, props, name) => {
+    ['the client thread', { borrowerId: 'b1', borrowerName: 'Cindrel Tech' }],
+    ['a case', { borrowerId: 'b1', workItemId: 'w1', label: 'Ask Squad about this case' }],
+  ])('on %s says why in the server words and draws no box and no Ask, before anyone types', (_where, props) => {
     status.data = OFF;
     render(<Composer {...props} />);
-    expect(screen.getByText('Agents are off on this site: no model is connected. Squad cannot answer questions or run a stage here.')).toBeInTheDocument();
-    const box = screen.getByRole('textbox', { name });
-    expect(box).toHaveAttribute('aria-disabled', 'true');
-    expect(box).toHaveAttribute('readonly');
-    expect(screen.getByRole('button', { name: 'Ask' })).toBeDisabled();
+    expect(screen.getByRole('note')).toHaveTextContent('Agents are off on this site: no model is connected. Squad cannot answer questions or run a stage here.');
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
   });
 
-  it('keeps the box in the tab order so a keyboard user hears the reason, and types nothing into it', async () => {
+  it('leaves nothing dead in the tab order: a keyboard user reaches no control that cannot work', async () => {
     status.data = OFF;
-    render(<Composer borrowerId="b1" borrowerName="Cindrel Tech" />);
+    render(<><Composer borrowerId="b1" borrowerName="Cindrel Tech" /><button type="button">after</button></>);
     await userEvent.tab();
-    const box = screen.getByRole('textbox', { name: /Ask Squad about Cindrel Tech/ });
-    expect(box).toHaveFocus();
-    expect(box).toHaveAccessibleDescription('Agents are off on this site: no model is connected. Squad cannot answer questions or run a stage here.');
-    await userEvent.keyboard('Which covenants fail?');
-    expect(box).toHaveValue('');
+    expect(screen.getByRole('button', { name: 'after' })).toHaveFocus();
   });
 
   it('falls back to the usual hint when the server gives no reason', () => {
@@ -63,8 +59,9 @@ describe('Composer when the deployment has no model', () => {
         </AuthContext.Provider>
       </QueryClientProvider>,
     );
-    expect(await screen.findByRole('textbox', { name: 'Ask Squad about the whole portfolio' })).toHaveAttribute('aria-disabled', 'true');
-    expect(screen.getByText('Agents are off on this site: no model is connected. Squad cannot answer questions or run a stage here.')).toBeInTheDocument();
+    expect(await screen.findByRole('note')).toHaveTextContent('Agents are off on this site: no model is connected. Squad cannot answer questions or run a stage here.');
+    expect(screen.queryByRole('textbox', { name: 'Ask Squad about the whole portfolio' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ask' })).toBeNull();
   });
 
   it('is unchanged while the status loads or when the model is connected', () => {

@@ -30,8 +30,9 @@ beforeEach(() => Object.values(calls).forEach((c) => c.mockReset()));
 
 describe('DraftMessage', () => {
   it('shows who drafted it and offers to send as the signed-in person', () => {
-    mount(draft());
+    mount(draft({ created_by_kind: 'squad' }));
     expect(screen.getByText(/drafted by squad/i)).toBeInTheDocument();
+    expect(screen.getByText(/drafted by squad/i)).toHaveClass('sq-squadword'); // Squad's work in Squad's colour (look audit 15)
     expect(screen.getByRole('button', { name: 'Send as Priya' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /save changes/i })).not.toBeInTheDocument();
   });
@@ -52,8 +53,9 @@ describe('DraftMessage', () => {
   });
 
   it('says who drafted it, and who edited it, from the record', () => {
-    mount(draft({ created_by: 'Helen Strand', edited_by: 'Priya Raman' }));
+    mount(draft({ created_by: 'Helen Strand', created_by_kind: 'user', edited_by: 'Priya Raman' }));
     expect(screen.getByText('drafted by Helen Strand')).toBeInTheDocument();
+    expect(screen.getByText('drafted by Helen Strand')).not.toHaveClass('sq-squadword');
     expect(screen.getByText('edited by Priya Raman')).toBeInTheDocument();
     expect(screen.queryByText(/drafted by squad/i)).not.toBeInTheDocument();
   });

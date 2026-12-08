@@ -3,6 +3,7 @@ import { errorMessage } from '@/api/client';
 import { useAgentsStatus } from '@/api/hooks';
 import { useAskCopilot, type CopilotReply } from '../api/hooks';
 import { usePresence } from '../presence/Presence';
+import { AgentsOff } from '../shell/AgentsOff';
 
 /** A free question, answered by the engine's Copilot under its own guarantees (spec 7). */
 export function Composer({ borrowerId, borrowerName, workItemId, label, onReply }: {
@@ -41,11 +42,13 @@ export function Composer({ borrowerId, borrowerName, workItemId, label, onReply 
       done();
     }
   }
+  // Agents off: one line in the server's words instead of a read-only box and a dead button (look audit 04, 14).
+  if (off && model?.reason) return <div className="sq-composer sq-composer-off"><AgentsOff reason={model.reason} /></div>;
   return (
     <form onSubmit={(e) => void submit(e)} className="sq-composer">
       <label htmlFor={id} className="sq-sr">{name}</label>
       <textarea id={id} value={text} onChange={(e) => setText(e.target.value)} aria-describedby={`${id}-hint`} onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} rows={2} placeholder={name} readOnly={off} aria-disabled={off || undefined} />
-      <small id={`${id}-hint`} className="sq-faint">{(off && model?.reason) || 'Ctrl or Cmd + Enter to send'}</small>
+      <small id={`${id}-hint`} className="sq-faint">Ctrl or Cmd + Enter to send</small>
       <button type="submit" className="sq-btn sq-btn-primary" disabled={off || !text.trim() || ask.isPending}>Ask</button>
       {error ? <p role="alert" className="sq-error">{error}</p> : null}
     </form>
