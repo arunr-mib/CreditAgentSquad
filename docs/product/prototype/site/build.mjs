@@ -15,6 +15,6 @@ const parts = [
 ];
 fs.mkdirSync(`${OUT}/api`, { recursive: true });
 fs.writeFileSync(`${OUT}/api/_evidence.mjs`, `// GENERATED from the demo page by build.mjs. Do not edit by hand.\n${parts.join("\n")}\nexport { PACKS, prompt };\n`);
-fs.writeFileSync(`${OUT}/index.html`, `<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<meta name="robots" content="noindex, nofollow">\n</head>\n<body>\n${html}\n</body>\n</html>\n`);
+fs.writeFileSync(`${OUT}/index.html`, `<!doctype html>\n<html lang="en" data-look="night">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<meta name="robots" content="noindex, nofollow">\n</head>\n<body>\n${html}\n</body>\n</html>\n`);
 fs.writeFileSync(`${OUT}/robots.txt`, "User-agent: *\nDisallow: /\n");
 console.log("built", OUT);
