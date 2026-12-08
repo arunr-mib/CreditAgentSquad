@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useAuth } from '@/auth/context';
-import { applyLook, clearLook, defaultLookFor, LOOK_IDS, type LookId } from './looks';
+import { applyLook, clearLook, defaultLookFor, isOffered, LOOK_IDS, type LookId } from './looks';
 
 interface LookValue {
   look: LookId;
@@ -17,7 +17,9 @@ function remembered(userId: string | undefined): LookId | null {
   if (!userId) return null;
   try {
     const value = localStorage.getItem(storageKey(userId));
-    return LOOK_IDS.includes(value as LookId) ? (value as LookId) : null;
+    if (!LOOK_IDS.includes(value as LookId)) return null;
+    // a look hidden from the picker (it has not passed a contrast scan) falls back to Night
+    return isOffered(value as LookId) ? (value as LookId) : 'night';
   } catch {
     return null;
   }
@@ -40,7 +42,8 @@ export function LookProvider({ children }: { children: ReactNode }) {
   }, [look, root]);
 
   const setLook = useCallback(
-    (id: LookId) => {
+    (wanted: LookId) => {
+      const id = isOffered(wanted) ? wanted : 'night';
       setPicked({ userId, id });
       try {
         if (userId) localStorage.setItem(storageKey(userId), id);

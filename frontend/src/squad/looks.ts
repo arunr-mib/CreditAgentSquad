@@ -1,5 +1,5 @@
 // frontend/src/squad/looks.ts
-/** The five looks. Source of truth for colour in the Squad experience; applied as --sq-* variables. */
+/** The five looks (two offered: OFFERED_LOOKS). Source of truth for colour in the Squad experience; applied as --sq-* variables. */
 export type LookId = 'night' | 'warm' | 'cool' | 'lavender' | 'sage';
 export type TokenName =
   | 'ground' | 'surface' | 'sunk' | 'line' | 'lineStrong' | 'ink' | 'ink2' | 'ink3' | 'onInk' | 'onEmber'
@@ -41,6 +41,10 @@ export const LOOKS: Record<LookId, Look> = {
 };
 
 export const LOOK_IDS = Object.keys(LOOKS) as LookId[];
+/** The looks a person can choose (owner, 8 Dec 2026): Night and Warm paper. Cool slate, Lavender mist and Sage keep
+ * their tokens but are hidden until they pass a contrast scan; a remembered choice of one falls back to Night. */
+export const OFFERED_LOOKS: LookId[] = ['night', 'warm'];
+export const isOffered = (id: LookId) => OFFERED_LOOKS.includes(id);
 
 /** The one type scale, in px, for every screen (written as `--sq-text-<n>` in design/tokens.css, which maps the legacy
  * `--type-*` tokens onto it). The same in every look. */

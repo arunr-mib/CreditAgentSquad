@@ -18,7 +18,8 @@ const PASSWORD = process.env.SQUAD_DEMO_PASSWORD ?? 'squad-demo';
 const ANALYST = 'priya.raman@bankofstoic.example';
 const OFFICER = 'helen.strand@bankofstoic.example';
 const MANAGER = 'dana.whitfield@bankofstoic.example';
-const LOOKS = ['Night', 'Warm paper', 'Cool slate', 'Lavender mist', 'Sage'];
+// The looks a person can choose (owner, 8 Dec 2026); Cool slate, Lavender mist and Sage are hidden until they pass a contrast scan.
+const LOOKS = ['Night', 'Warm paper'];
 const WIDTHS = [1000, 1100, 1280, 1440, 1600, 1920];
 const failuresDir = resolve(dirname(fileURLToPath(import.meta.url)), 'failures');
 
@@ -266,7 +267,7 @@ journey('evidence: a document opens beside the thread and pushes it aside, at ev
   }
 });
 
-journey('looks: every look keeps text readable and the officer starts in Warm paper', async ({ browser }) => {
+journey('looks: the picker offers Night and Warm paper, each keeps text readable, and the officer starts in Warm paper', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await context.newPage();
   await signIn(page, OFFICER);
@@ -276,6 +277,10 @@ journey('looks: every look keeps text readable and the officer starts in Warm pa
   const p = await analyst.newPage();
   await signIn(p, ANALYST);
   assert((await p.evaluate(() => document.querySelector('.sq-root').dataset.look)) === 'night', 'the analyst did not start in Night');
+  await p.getByRole('button', { name: /^look:/i }).click();
+  const offered = await p.getByRole('menuitemradio').allInnerTexts();
+  assert(JSON.stringify(offered.map((t) => t.trim())) === JSON.stringify(LOOKS), `the look picker offers ${offered.join(', ')}`);
+  await p.keyboard.press('Escape');
   for (const look of LOOKS) {
     await p.getByRole('button', { name: /^look:/i }).click();
     await p.getByRole('menuitemradio', { name: look }).click();

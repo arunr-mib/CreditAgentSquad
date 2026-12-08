@@ -1,6 +1,6 @@
 // frontend/src/squad/shell/commands.ts
 import type { Command } from '@/design';
-import { LOOK_IDS, LOOKS, type LookId } from '../looks';
+import { LOOKS, OFFERED_LOOKS, type LookId } from '../looks';
 
 export interface CommandInput {
   clients: Array<{ code: string; name: string }>;
@@ -25,6 +25,6 @@ export function buildCommands({ clients, go, setLook, oversight, approvals }: Co
     );
   }
   for (const c of clients) commands.push({ id: `client-${c.code}`, group: 'Clients', label: c.name, hint: c.code, searchOnly: true, run: () => go(`/clients/${c.code}`) });
-  for (const id of LOOK_IDS) commands.push({ id: `look-${id}`, group: 'Look', label: LOOKS[id].label, hint: 'Change the look', keywords: 'theme colour', run: () => setLook(id) });
+  for (const id of OFFERED_LOOKS) commands.push({ id: `look-${id}`, group: 'Look', label: LOOKS[id].label, hint: 'Change the look', keywords: 'theme colour', run: () => setLook(id) });
   return commands;
 }
