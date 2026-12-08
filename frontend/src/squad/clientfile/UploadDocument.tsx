@@ -50,7 +50,7 @@ export function UploadDocument({ borrowerId, code, onClose }: { borrowerId: stri
         meta="A PDF, an Excel workbook (.xlsx) or a CSV file. It is filed as unclassified; the Intake Agent classifies and dates it when the borrower’s monitoring cycle next runs intake."
         actions={
           onClose ? (
-            <Button variant="ghost" size="sm" onClick={onClose}>
+            <Button variant="quiet" size="sm" onClick={onClose}>
               Close
             </Button>
           ) : undefined

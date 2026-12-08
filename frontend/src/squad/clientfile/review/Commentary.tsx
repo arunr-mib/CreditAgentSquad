@@ -20,7 +20,7 @@ function Saved({ section, warnings, onDismiss }: { section: string; warnings: st
         tone={warnings.length > 0 ? 'attention' : 'neutral'}
         title={warnings.length > 0 ? `${humanize(section)} saved as a draft, with ${warnings.length} ${warnings.length === 1 ? 'warning' : 'warnings'} from the server` : `${humanize(section)} saved as a draft`}
         action={
-          <Button size="sm" variant="ghost" onClick={onDismiss}>
+          <Button size="sm" variant="quiet" onClick={onDismiss}>
             Dismiss
           </Button>
         }

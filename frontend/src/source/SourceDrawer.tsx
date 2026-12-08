@@ -827,7 +827,7 @@ export function SourceProvider({ children }: { children: ReactNode }) {
               <div className="flex items-center gap-1">
                 {stack.length > 1 ? (
                   <Button
-                    variant="ghost"
+                    variant="quiet"
                     size="sm"
                     iconLeft={<ArrowLeft size={13} aria-hidden />}
                     onClick={() => setStack((existing) => existing.slice(0, -1))}

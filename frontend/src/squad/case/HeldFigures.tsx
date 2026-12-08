@@ -238,17 +238,17 @@ function Repair({ borrowerId, line, held, heldId, current, context, canAct, tota
             </Button>
           ) : null}
           {heldOpen && primary !== 'keep' ? (
-            <Button variant="ghost" size="sm" aria-label={`Keep as read: ${name}`} disabled={busy} onClick={keep}>
+            <Button variant="quiet" size="sm" aria-label={`Keep as read: ${name}`} disabled={busy} onClick={keep}>
               {confirm.isPending ? 'Keeping' : 'Keep as read'}
             </Button>
           ) : null}
           {replaceable ? (
-            <Button variant={quiet ? 'secondary' : 'ghost'} size="sm" aria-label={`Enter a different figure for ${name}`} disabled={busy} onClick={() => (correct.reset(), setMode('different'))}>
+            <Button variant={quiet ? 'secondary' : 'quiet'} size="sm" aria-label={`Enter a different figure for ${name}`} disabled={busy} onClick={() => (correct.reset(), setMode('different'))}>
               Enter a different figure
             </Button>
           ) : null}
           {heldOpen && primary !== 'reject' ? (
-            <Button variant="ghost" size="sm" aria-label={`Reject this reading of ${name}`} disabled={busy} onClick={() => (reject.reset(), setMode('reject'))}>
+            <Button variant="quiet" size="sm" aria-label={`Reject this reading of ${name}`} disabled={busy} onClick={() => (reject.reset(), setMode('reject'))}>
               Reject this reading
             </Button>
           ) : null}

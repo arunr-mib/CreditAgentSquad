@@ -18,6 +18,28 @@
   --hairline: #e3dfd5; /* row and card rules */
   --hairline-strong: #cfc9bc; /* dividers that must hold against sunken surfaces */
 
+  /* ── Squad look defaults: Warm paper, for what renders outside a look (sign-in, the session check). ──
+   * applyLook() in src/squad/looks.ts sets the chosen look on .sq-root; looks.test.ts keeps these equal to LOOKS.warm. */
+  --sq-ground: #ece8df;
+  --sq-surface: #ffffff;
+  --sq-sunk: #e9e4da;
+  --sq-line: #c9c1b2;
+  --sq-line-strong: #645e54;
+  --sq-ink: #161513;
+  --sq-ink2: #4f4a42;
+  --sq-ink3: #645e54;
+  --sq-on-ink: #ffffff;
+  --sq-on-ember: #ffffff;
+  --sq-squad: #3d2a9e;
+  --sq-squad-soft: #f2efff;
+  --sq-squad-line: #ddd5ff;
+  --sq-ok: #1c6e42;
+  --sq-warn: #8f5a00;
+  --sq-bad: #a8261c;
+  --sq-ember: #c4421a;
+  --sq-paper: #fbfaf6;
+  --sq-paper-ink: #2b2925;
+
   /* ── Ink ramp: neutral quantity and progress in bars (1 light, 6 dark). Never a status. ── */
   --ramp-1: #ddd8cb;
   --ramp-2: #c2bcae;
@@ -26,11 +48,12 @@
   --ramp-5: #5a564e;
   --ramp-6: #2f2d28;
 
-  /* ── Cobalt: interactive, and nothing else ────────────────────────────── */
-  --cobalt: #1f47c4; /* links, primary button, focus ring, selected cell */
-  --cobalt-strong: #183aa6; /* hover and pressed */
-  --cobalt-bg: #edf1fc; /* selected row, active option */
-  --cobalt-border: #b7c6f2;
+  /* ── Interactive: ink (owner, 8 Dec 2026). The cobalt names are kept for the components that read them. ── */
+  --cobalt: #1b1a17; /* links, primary button, focus ring, selected cell: ink */
+  --cobalt-strong: #45423b; /* hover and pressed */
+  --cobalt-bg: #efece4; /* selected row, active option: a neutral tint */
+  --cobalt-border: #8c877c; /* link underline, chosen-option edge */
+  --on-ink: #ffffff; /* text on an ink fill */
 
   /* ── Iris: written by an agent ────────────────────────────────────────── */
   --iris: #5a3fa6; /* agent names and labels */
@@ -60,22 +83,31 @@
   --font-ui: 'Inter Variable', 'Inter', system-ui, sans-serif;
   --font-id: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, monospace;
 
-  --type-micro: 11px; /* eyebrow labels, column heads; uppercase, +0.06em */
+  /* The one type scale (TYPE_SCALE in src/squad/looks.ts; scale.test.ts keeps the two equal). */
+  --sq-text-12: 12px;
+  --sq-text-13: 13px;
+  --sq-text-15: 15px;
+  --sq-text-17: 17px;
+  --sq-text-20: 20px;
+  --sq-text-26: 26px;
+
+  /* The older type tokens, mapped onto the scale so the case panel and the client file match the Squad screens. */
+  --type-micro: var(--sq-text-12); /* eyebrow labels, column heads; uppercase, +0.06em */
   --type-micro-lh: 16px;
-  --type-caption: 12px; /* meta lines, identifiers, hints */
+  --type-caption: var(--sq-text-12); /* meta lines, identifiers, hints */
   --type-caption-lh: 16px;
-  --type-body: 13px; /* tables and controls: the working size */
+  --type-body: var(--sq-text-13); /* tables and controls: the working size */
   --type-body-lh: 20px;
-  --type-prose: 14px; /* running text, agent notes, questions */
+  --type-prose: var(--sq-text-15); /* running text, agent notes, questions */
   --type-prose-lh: 22px;
-  --type-title: 16px; /* card and section titles */
+  --type-title: var(--sq-text-17); /* card and section titles */
   --type-title-lh: 24px;
-  --type-heading: 20px; /* panel headings, large figures */
+  --type-heading: var(--sq-text-20); /* panel headings, large figures */
   --type-heading-lh: 28px;
-  --type-page: 26px; /* page title */
+  --type-page: var(--sq-text-26); /* page title */
   --type-page-lh: 32px;
-  --type-display: 34px; /* one headline figure per view at most */
-  --type-display-lh: 40px;
+  --type-display: var(--sq-text-26); /* one headline figure per view at most */
+  --type-display-lh: 32px;
 
   --weight-regular: 400;
   --weight-medium: 500;
@@ -104,10 +136,13 @@
   --drawer-w: 520px; /* the workspace drawer */
   --source-w: 590px; /* the source drawer */
 
-  /* ── Radius: small and square-shouldered; capsules only for Tag ───────── */
-  --radius-xs: 2px; /* marks, kbd, highlighted quote */
-  --radius-sm: 4px; /* controls */
-  --radius-md: 6px; /* cards, popovers, dialogs */
+  /* ── Radius: three corners (RADII in src/squad/looks.ts); capsules only for Tag, dots and avatars ── */
+  --sq-radius-control: 6px; /* inputs, buttons and small controls */
+  --sq-radius-card: 10px; /* cards, popovers, dialogs */
+  --sq-radius-capsule: 999px; /* capsule tags, badges, avatars */
+  --radius-xs: var(--sq-radius-control); /* marks, kbd, highlighted quote */
+  --radius-sm: var(--sq-radius-control); /* controls */
+  --radius-md: var(--sq-radius-card); /* cards, popovers, dialogs */
 
   /* ── Shadow: two steps only ───────────────────────────────────────────── */
   --shadow-raised: 0 1px 2px rgb(27 26 23 / 0.06), 0 4px 12px rgb(27 26 23 / 0.08); /* popover, menu, toast */
@@ -142,6 +177,7 @@
   --color-cobalt-strong: var(--cobalt-strong);
   --color-cobalt-bg: var(--cobalt-bg);
   --color-cobalt-border: var(--cobalt-border);
+  --color-on-ink: var(--on-ink);
   --color-iris: var(--iris);
   --color-iris-mark: var(--iris-mark);
   --color-iris-bg: var(--iris-bg);

@@ -236,7 +236,7 @@ export function CommentaryEditor({ sheet, section, version, initialBody, onSaved
         <Button type="submit" variant="primary" size="sm" disabled={write.isPending}>
           {write.isPending ? 'Saving' : 'Save as a draft'}
         </Button>
-        <Button variant="ghost" size="sm" onClick={onCancel} disabled={write.isPending}>
+        <Button variant="quiet" size="sm" onClick={onCancel} disabled={write.isPending}>
           Cancel
         </Button>
         <span className="text-caption text-ink-500">Saving does not approve it: approval stays a separate decision.</span>

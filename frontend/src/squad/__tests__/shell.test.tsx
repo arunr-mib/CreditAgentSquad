@@ -75,9 +75,9 @@ describe('palette commands', () => {
   const run = vi.fn();
   beforeEach(() => run.mockClear());
 
-  it('offers navigation, every client by name (search only), and the five looks', () => {
+  it('offers navigation, every client by name (search only), and the two offered looks (Night, Warm paper)', () => {
     const commands = buildCommands({ clients, go: run, setLook: run, oversight: false, approvals: false });
-    expect(commands.filter((c) => c.group === 'Look')).toHaveLength(5);
+    expect(commands.filter((c) => c.group === 'Look')).toHaveLength(2);
     const client = commands.find((c) => c.label === 'Quillfeather Labs, Inc.')!;
     expect(client.searchOnly).toBe(true);
     client.run();

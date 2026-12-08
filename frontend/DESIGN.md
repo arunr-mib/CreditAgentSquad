@@ -8,10 +8,10 @@ The visual identity and component vocabulary of the workspace. Tokens live in `s
 
 - **One typeface.** Inter for everything. JetBrains Mono only for identifiers (fact ids, calculation ids, record references), through the `.ident` class.
 - **Figures** use tabular lining numerals (`.tnum`) and are never monospace. A quoted clause is prose.
-- **Colour carries meaning only.** Red = covenant breach or a critical item. Amber = needs attention: a high item, overdue, variance. Green = a pass that code verified, or a recorded resolution, never a screen state. Iris = written by an agent, and nothing else: an approval a person must give is never iris. Cobalt = interactive, and the bar on the selected row. The ink ramp (`--ramp-1` to `--ramp-6`) = neutral quantity and progress in bars, never a status. Everything else is ink and neutrals. A colour with none of these meanings is a defect.
+- **Colour carries meaning only.** Red = covenant breach or a critical item. Amber = needs attention: a high item, overdue, variance. Green = a pass that code verified, or a recorded resolution, never a screen state. Iris = written by an agent, and nothing else: an approval a person must give is never iris. Ink = interactive: links, primary buttons, focus rings and the bar on the selected row (owner, 8 December 2026; the cockpit used cobalt, and lavender for it made Squad's colour mean nothing). The ink ramp (`--ramp-1` to `--ramp-6`) = neutral quantity and progress in bars, never a status. Everything else is ink and neutrals. A colour with none of these meanings is a defect.
 - **Capsule tags (`Tag`) are for severity and actionable status only**: Critical, Breach, Overdue, a failed run, a gate that blocks the reader. Dates, identifiers, periods and routine roles are plain text or small mono. At most one coloured tag in a table cell and two in a row. A state that asks nothing of the reader is a `StatusDot`: a dot and a word.
 - **A check mark is never decorative.** It appears only for a check that ran, with the result that check recorded. A grant in the permission matrix is a dot, not a check.
-- **The selected row** carries a 3 px cobalt bar on its left edge and a soft warm tint. It is the one coloured edge in the system.
+- **The selected row** carries a 3 px ink bar on its left edge and a soft warm tint. It is the one coloured edge in the system.
 - **Bars and meters show plot positions only** (`StackedBar`, `Meter`). Every number beside one is a stored figure or a count from the API.
 - **Provenance is a glyph, not a colour.** Document, calculation, system of record, person. A fifth glyph, a seedling, marks a fact loaded from the synthetic book (demonstration data only): it is never shown as read from a document.
 - **Every figure reaches its source.** A number is rendered by `Figure` and nothing else, and in the product a figure opens the source drawer. Counts of records (queue sizes) are not facts; they link to the list they count.
@@ -35,8 +35,8 @@ The visual identity and component vocabulary of the workspace. Tokens live in `s
 | | `--hairline` | `#e3dfd5` | Row rules |
 | | `--hairline-strong` | `#cfc9bc` | Card borders, dividers |
 | Ink ramp | `--ramp-1` to `--ramp-6` | `#ddd8cb`, `#c2bcae`, `#a39d90`, `#827c71`, `#5a564e`, `#2f2d28` | Neutral quantity and progress in bars, light to dark; `--ramp-4` is the neutral meter. Never a status |
-| Cobalt | `--cobalt` / `-strong` | `#1f47c4` / `#183aa6` | Links, primary button, focus ring, the selected-row bar; hover |
-| | `--cobalt-bg` / `-border` | `#edf1fc` / `#b7c6f2` | Chosen option (`ChoiceCards`), selected cell, highlighted quote |
+| Interactive (ink) | `--cobalt` / `-strong` | `#1b1a17` / `#45423b` | Links, primary button, focus ring, the selected-row bar; hover. The names are historical; in a look they read the look's ink |
+| | `--cobalt-bg` / `-border` | `#efece4` / `#8c877c` | Chosen option (`ChoiceCards`), selected cell, highlighted quote: a neutral tint and the strong line |
 | Iris | `--iris` / `-mark` | `#5a3fa6` / `#6b4fc0` | Agent name; agent mark |
 | | `--iris-bg` / `-border` | `#f3f0fa` / `#cfc5ec` | Agent note and agent tag ground and border |
 | Red | `--red` / `-mark` | `#ae2018` / `#c8281e` | Breach or critical text; dot, bar fill |
@@ -54,16 +54,18 @@ Text tokens meet 4.5:1 on canvas, surface, sunken and hover; marks and control b
 
 ## Type
 
+One scale for every screen: 12, 13, 15, 17, 20 and 26 px (`TYPE_SCALE` in `src/squad/looks.ts`, written as `--sq-text-<n>` in `tokens.css`). The Squad classes use the scale directly; the older tokens below are mapped onto it (look and feel batch 1, 8 December 2026), so the case panel and the client file match the Squad screens.
+
 | Token | Size / line | Weight | Use |
 |---|---|---|---|
-| `display` | 34 / 40 | 600 | One headline count per block |
+| `display` | 26 / 32 | 600 | One headline count per block |
 | `page` | 26 / 32 | 600, tracking -0.018em | Page title |
 | `heading` | 20 / 28 | 600 | Section headings, the figure in a source panel |
-| `title` | 16 / 24 | 600 | Card titles, the question on a work item |
-| `prose` | 14 / 22 | 400 | Agent notes, running text |
+| `title` | 17 / 24 | 600 | Card titles, the question on a work item |
+| `prose` | 15 / 22 | 400 | Agent notes, running text |
 | `body` | 13 / 20 | 400 to 600 | Tables and controls: the working size |
 | `caption` | 12 / 16 | 400 to 500 | Meta lines, hints, identifiers |
-| `micro` | 11 / 16 | 600, caps, +0.06em | Eyebrows and column heads (`.eyebrow`) |
+| `micro` | 12 / 16 | 600, caps, +0.06em | Eyebrows and column heads (`.eyebrow`) |
 
 Weights: 400, 500, 600. Hierarchy comes from size and weight, not colour. Inter features `calt`, `cv05`, `cv08` are on. Fonts are self-hosted from `@fontsource-variable/*`; there are no external requests.
 
@@ -71,10 +73,10 @@ Weights: 400, 500, 600. Hierarchy comes from size and weight, not colour. Inter 
 
 - **Space:** 4 px scale. `--space-1` to `--space-16` = 4, 8, 12, 16, 20, 24, 32, 40, 48, 64. Tailwind spacing is set to 4 px per unit.
 - **Layout:** top bar 48 px; navigation 208 px, a 56 px icon rail below 1200 px, a bottom bar below 640 px; page gutter 24 px, smaller on a phone. Two-column work layouts from 1400 px; one column below. No minimum width: the page never scrolls sideways (checked from 360 px). Below 1024 px wide tables scroll inside their own frame with the name column pinned, or set each row out as a labelled list on a phone. Text that carries a decision (borrower, question, covenant, outcome) wraps and is never cut with an ellipsis.
-- **Radius:** `--radius-xs` 2 px (marks, keys, highlighted quote, bars), `--radius-sm` 4 px (controls), `--radius-md` 6 px (cards, overlays). Fully round is for status dots, stage markers and the capsule tag only.
+- **Radius:** three corners (`RADII` in `src/squad/looks.ts`): `--sq-radius-control` 6 px (inputs, buttons, small controls), `--sq-radius-card` 10 px (cards, overlays), `--sq-radius-capsule` 999 px (capsule tags, badges, dots, avatars). The older `--radius-xs` and `--radius-sm` map to 6 px, `--radius-md` to 10 px. Bars in a plot are square.
 - **Shadow:** `--shadow-raised` (popover, menu, toast) and `--shadow-overlay` (dialog, command palette). Cards and tables are flat with a hairline border.
 - **Motion:** `--motion-instant` 80 ms (hover, press), `--motion-fast` 140 ms (popover, tooltip, menu), `--motion-base` 200 ms (dialog, toast), `--motion-max` 240 ms (ceiling). Skeletons are still. `prefers-reduced-motion` removes the rest.
-- **Focus:** a 2 px cobalt outline offset 2 px (inset on table rows). One treatment everywhere.
+- **Focus:** a 2 px ink outline offset 2 px (inset on table rows). One treatment everywhere.
 
 ## Rules and tables
 
@@ -84,7 +86,7 @@ The ledger is the model. A table has a 1 px ink rule under its header and hairli
 
 | Component | What it is for | Rule |
 |---|---|---|
-| `Button` | Actions. `primary`, `secondary`, `ghost`; 32 and 28 px | One primary per card or dialog |
+| `Button` | Actions, drawn by the `.sq-btn` classes in `squad/squad.css`. `primary` (ink), `secondary` (outline), `quiet` (text); 34 and 28 px | One primary per card or dialog. Disabled is an outline in the strong line with tertiary ink (at least 3:1), never a fade |
 | `IconButton` | Icon-only action | `label` is required: accessible name and tooltip |
 | `Input`, `Select` | Fields | Always labelled. Validation is amber, not red |
 | `Tabs` | Switch views | Ink underline. `tabClass` gives router links the same look |
@@ -94,15 +96,15 @@ The ledger is the model. A table has a 1 px ink rule under its header and hairli
 | `CommandPalette` | Ctrl-K or Cmd-K: go anywhere | Arrow keys move, Enter runs, Escape closes |
 | `Card` | Flat surface with hairline border | No shadow, no coloured edge |
 | `PageHeader` | Eyebrow, title, a line of facts, actions | The title is the page's `h1` |
-| `DataTable` | Dense sortable table (TanStack Table) | Sticky header; nothing is ever clipped; Up, Down, Home, End move row focus; Enter activates; the selected row carries the cobalt bar and a warm tint |
+| `DataTable` | Dense sortable table (TanStack Table) | Sticky header; nothing is ever clipped; Up, Down, Home, End move row focus; Enter activates; the selected row carries the ink bar and a warm tint |
 | `StatusDot` | A state that asks nothing of the reader: a dot plus a word | Tones: breach, attention, pass, agent, neutral, muted. `emphasis` colours the word |
 | `Tag` | Capsule tag for severity and actionable status | Tones: breach, attention, pass, agent, gate (dark, with a shield: an approval the reader cannot give; never iris), neutral. Never for a date, an identifier, a period or a routine role |
 | `StackedBar` | Proportional horizontal bar, segments optionally clickable | Status fills where the parts are outcomes, the ink ramp where they are quantities. Widths only: the counts are text beside it |
 | `Meter` | One quantity against its limit, as a short track | A plot position only; the figure is beside it, with its source |
-| `ChoiceCards` | A single choice set out as cards (a radio group) | The chosen card is cobalt: it is the reader's own selection |
+| `ChoiceCards` | A single choice set out as cards (a radio group) | The chosen card has an ink edge and a neutral tint: it is the reader's own selection |
 | `Drawer` | Right slide-over, 520 px | Not modal: the page behind stays in use. A full-screen sheet below 640 px. Esc closes; enters in 200 ms |
 | `Figure` | A number, its unit, its glyph, its source | Opens a popover with document, page and quoted text, or formula and inputs; or selects into a side panel |
-| `FactSource`, `Quote` | The source itself | A quote is prose with the printed figure highlighted in cobalt tint |
+| `FactSource`, `Quote` | The source itself | A quote is prose with the printed figure highlighted in a neutral tint |
 | `ProvenanceGlyph` | Document, calculation, system, person, synthetic book | 12 px, ink-500, never coloured |
 | `AgentNote`, `AgentText` | Agent-written text | Iris ground with a hairline on all four sides and the agent mark. "Draft, not yet approved" until a person approves. `{{fact:<id>}}` renders as a `Figure`; an unknown reference is shown, not hidden |
 | `GuardrailNotes` | What the guardrails checked and changed | Passed is green (a verified pass); changed, blocked or refused is amber; an action the list does not know is shown in its own words |
@@ -130,7 +132,7 @@ Collapsible left navigation: Squad with its needs-you count, My Portfolio, Appro
 |---|---|---|
 | `api/client.ts`, `api/hooks.ts` | The one way to `/api/v1`: cookie session, one TanStack Query hook per resource | Decimals stay strings. A refusal is shown in the server's own words |
 | `source/SourceDrawer` | Answers "where did this number come from?" for every figure | Shows the rendered PDF page with the figure outlined, or the calculation with each input a link, or the clause, the system record or the person; then the fact's history. Inputs open in the same drawer; Back returns |
-| `source/PdfPage` | One page of the stored PDF, drawn from the file, with citations outlined | The outline is cobalt (interactive context), never a status colour |
+| `source/PdfPage` | One page of the stored PDF, drawn from the file, with citations outlined | The outline is ink (interactive context), never a status colour |
 | `FactFigure`, `SourcedFigure`, `StaticFigure` | A stored fact; a figure that is a field of a record, a line of a calculation or a total; a line shown inside its own source | All three carry a glyph. The first two open the drawer |
 | `CalculationBreakdown` | A calculation as code ran it | Lines built from several periods list those periods beneath them; named results carry a rule above; the result a double rule below |
 | `AgentBody` | Agent text on real data | `{{fact:<id>}}` becomes a figure that opens the drawer; an unresolved reference is shown as unresolved |

@@ -2,7 +2,7 @@ import { Slot } from 'radix-ui';
 import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react';
 import { cx } from '@/lib/cx';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost';
+export type ButtonVariant = 'primary' | 'secondary' | 'quiet';
 export type ButtonSize = 'md' | 'sm';
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -15,28 +15,18 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   ref?: Ref<HTMLButtonElement>;
 }
 
-const variants: Record<ButtonVariant, string> = {
-  primary: 'bg-cobalt text-white border-transparent hover:bg-cobalt-strong active:bg-cobalt-strong',
-  secondary: 'bg-surface text-ink border-hairline-strong hover:bg-hover hover:border-ink-400 active:bg-sunken',
-  ghost: 'bg-transparent text-cobalt border-transparent hover:bg-cobalt-bg hover:text-cobalt-strong',
-};
-
-const sizes: Record<ButtonSize, string> = {
-  md: 'h-8 px-3 text-body',
-  sm: 'h-7 px-2.5 text-caption',
-};
+/**
+ * The one button style set (`.sq-btn` in squad/squad.css): primary is ink, secondary an outline, quiet text only.
+ * Disabled is an outline in the strong line with tertiary ink (at least 3:1 in every shipped look), never a fade.
+ */
+const variants: Record<ButtonVariant, string | null> = { primary: 'sq-btn-primary', secondary: null, quiet: 'sq-btn-quiet' };
+const sizes: Record<ButtonSize, string | null> = { md: null, sm: 'sq-btn-sm' };
 
 export function buttonClass(variant: ButtonVariant = 'secondary', size: ButtonSize = 'md', className?: string): string {
-  return cx(
-    'inline-flex shrink-0 items-center justify-center gap-1.5 rounded-sm border font-medium whitespace-nowrap select-none t-colors',
-    'disabled:opacity-50 aria-disabled:opacity-50',
-    variants[variant],
-    sizes[size],
-    className,
-  );
+  return cx('sq-btn', variants[variant], sizes[size], className);
 }
 
-/** One primary button per card or dialog: the one clear next action. Everything else is secondary or ghost. */
+/** One primary button per card or dialog: the one clear next action. Everything else is secondary or quiet. */
 export function Button({ variant = 'secondary', size = 'md', iconLeft, iconRight, asChild, className, children, type, ...rest }: ButtonProps) {
   const classes = buttonClass(variant, size, className);
   if (asChild) {

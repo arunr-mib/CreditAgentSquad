@@ -5,15 +5,23 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ApiUser } from '@/api/schema';
 import { AuthContext, type AuthValue } from '@/auth/context';
 import { LookMenu } from '../LookMenu';
-import { applyLook, contrast, defaultLookFor, LOOK_IDS, LOOKS } from '../looks';
+import { applyLook, contrast, defaultLookFor, LOOK_IDS, LOOKS, OFFERED_LOOKS } from '../looks';
+import { buildCommands } from '../shell/commands';
 import { LookProvider, useLook } from '../useLook';
+import tokensCss from '../../design/tokens.css?raw';
 
 const TEXT = ['ink', 'ink2', 'ink3', 'squad', 'ok', 'warn', 'bad'] as const;
 const SURFACES = ['ground', 'surface', 'sunk', 'squadSoft'] as const;
 
 describe('looks', () => {
-  it('has the five looks of the spec', () => {
+  it('keeps the five looks of the spec, and offers only Night and Warm paper (owner, 8 Dec 2026)', () => {
     expect(LOOK_IDS).toEqual(['night', 'warm', 'cool', 'lavender', 'sage']);
+    expect(OFFERED_LOOKS).toEqual(['night', 'warm']);
+  });
+
+  it('the command palette offers only the shipped looks', () => {
+    const looks = buildCommands({ clients: [], go: () => {}, setLook: () => {}, oversight: false, approvals: false }).filter((c) => c.group === 'Look');
+    expect(looks.map((c) => c.label)).toEqual(['Night', 'Warm paper']);
   });
 
   it.each(LOOK_IDS.flatMap((id) => TEXT.flatMap((t) => SURFACES.map((s) => [id, t, s] as const))))(
@@ -39,6 +47,14 @@ describe('looks', () => {
     const v = LOOKS[id].vars;
     expect(contrast(v.lineStrong, v.ground)).toBeGreaterThanOrEqual(3);
     expect(contrast(v.lineStrong, v.surface)).toBeGreaterThanOrEqual(3);
+  });
+
+  it('outside a look (sign-in), the Squad variables in tokens.css are the Warm paper look exactly', () => {
+    const root = tokensCss.slice(tokensCss.indexOf(':root {'), tokensCss.indexOf('@theme'));
+    for (const [token, value] of Object.entries(LOOKS.warm.vars)) {
+      const name = `--sq-${token.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`;
+      expect(new RegExp(`${name}:\\s*([^;]+);`).exec(root)?.[1]?.trim(), name).toBe(value);
+    }
   });
 
   it('defaults to Warm paper for credit officers and Night for everyone else', () => {
@@ -87,9 +103,10 @@ describe('LookProvider', () => {
     );
     expect(screen.getByTestId('look')).toHaveTextContent('warm');
     await userEvent.click(screen.getByRole('button', { name: /look/i }));
-    await userEvent.click(screen.getByRole('menuitemradio', { name: /sage/i }));
-    expect(screen.getByTestId('look')).toHaveTextContent('sage');
-    expect(localStorage.getItem('squad.look.u-1')).toBe('sage');
+    expect(screen.getAllByRole('menuitemradio').map((item) => item.textContent)).toEqual(['Night', 'Warm paper']);
+    await userEvent.click(screen.getByRole('menuitemradio', { name: /night/i }));
+    expect(screen.getByTestId('look')).toHaveTextContent('night');
+    expect(localStorage.getItem('squad.look.u-1')).toBe('night');
     view.unmount();
     render(
       <AuthContext.Provider value={auth(user('credit_officer'))}>
@@ -98,7 +115,32 @@ describe('LookProvider', () => {
         </LookProvider>
       </AuthContext.Provider>,
     );
-    expect(screen.getByTestId('look')).toHaveTextContent('sage');
+    expect(screen.getByTestId('look')).toHaveTextContent('night');
+  });
+
+  it.each(['cool', 'lavender', 'sage'])('a remembered %s (hidden until it passes a contrast scan) falls back to Night, for an officer too', (hidden) => {
+    localStorage.setItem('squad.look.u-1', hidden);
+    render(
+      <AuthContext.Provider value={auth(user('credit_officer'))}>
+        <LookProvider>
+          <Probe />
+        </LookProvider>
+      </AuthContext.Provider>,
+    );
+    expect(screen.getByTestId('look')).toHaveTextContent('night');
+    expect((document.querySelector('.sq-root') as HTMLElement).dataset.look).toBe('night');
+  });
+
+  it('an unknown remembered value still falls back to the role default', () => {
+    localStorage.setItem('squad.look.u-1', 'neon');
+    render(
+      <AuthContext.Provider value={auth(user('credit_officer'))}>
+        <LookProvider>
+          <Probe />
+        </LookProvider>
+      </AuthContext.Provider>,
+    );
+    expect(screen.getByTestId('look')).toHaveTextContent('warm');
   });
 
   it('still works when storage throws', () => {
@@ -117,7 +159,7 @@ describe('LookProvider', () => {
   });
 
   it('re-resolves the look when a different person signs in', () => {
-    localStorage.setItem('squad.look.u-3', 'sage');
+    localStorage.setItem('squad.look.u-3', 'warm');
     const tree = (u: ApiUser) => (
       <AuthContext.Provider value={auth(u)}>
         <LookProvider>
@@ -130,7 +172,7 @@ describe('LookProvider', () => {
     view.rerender(tree(user('credit_officer', 'u-2')));
     expect(screen.getByTestId('look')).toHaveTextContent('warm');
     view.rerender(tree(user('analyst', 'u-3')));
-    expect(screen.getByTestId('look')).toHaveTextContent('sage');
+    expect(screen.getByTestId('look')).toHaveTextContent('warm');
   });
 
   it('puts the look on the Squad root and removes it on unmount', () => {

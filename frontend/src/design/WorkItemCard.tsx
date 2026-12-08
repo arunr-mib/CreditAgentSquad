@@ -122,7 +122,7 @@ export function WorkItemCard({
           {others.length > 0 ? (
             <DropdownMenu.Root>
               <DropdownMenu.Trigger asChild>
-                <Button variant="ghost" size="sm" className="-mr-2" iconRight={<ChevronDown size={13} aria-hidden />}>
+                <Button variant="quiet" size="sm" className="-mr-2" iconRight={<ChevronDown size={13} aria-hidden />}>
                   Other decisions
                 </Button>
               </DropdownMenu.Trigger>

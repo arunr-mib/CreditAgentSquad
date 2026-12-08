@@ -1,5 +1,5 @@
 // frontend/src/squad/looks.ts
-/** The five looks. Source of truth for colour in the Squad experience; applied as --sq-* variables. */
+/** The five looks (two offered: OFFERED_LOOKS). Source of truth for colour in the Squad experience; applied as --sq-* variables. */
 export type LookId = 'night' | 'warm' | 'cool' | 'lavender' | 'sage';
 export type TokenName =
   | 'ground' | 'surface' | 'sunk' | 'line' | 'lineStrong' | 'ink' | 'ink2' | 'ink3' | 'onInk' | 'onEmber'
@@ -17,12 +17,14 @@ const LIGHT = { lineStrong: '#6f695f', onInk: '#ffffff', onEmber: '#ffffff', squ
 export const LOOKS: Record<LookId, Look> = {
   night: {
     id: 'night', label: 'Night', dark: true, swatch: ['#141318', '#8f7bf0'],
-    vars: { ground: '#141318', surface: '#1d1c22', sunk: '#25242b', line: '#2f2e36', lineStrong: '#8a8696', ink: '#f1eff5', ink2: '#bbb7c6', ink3: '#9a96a6', onInk: '#141318', onEmber: '#1c0c05',
+    // Batch 1 (8 Dec 2026): a lifted card and a stronger line (card 1.13:1 on the ground, line 1.61:1 on the card).
+    vars: { ground: '#141318', surface: '#201f26', sunk: '#2a2930', line: '#42404b', lineStrong: '#8a8696', ink: '#f1eff5', ink2: '#bbb7c6', ink3: '#9a96a6', onInk: '#141318', onEmber: '#1c0c05',
       squad: '#cbbfff', squadSoft: '#262140', squadLine: '#3d3561', ok: '#7fd3a0', warn: '#f0c06a', bad: '#ff9b8f', ember: '#f2643a', paper: '#fbfaf6', paperInk: '#2b2925' },
   },
   warm: {
-    id: 'warm', label: 'Warm paper', dark: false, swatch: ['#f5f3ee', '#2f2d28'],
-    vars: { ...LIGHT, ground: '#f5f3ee', surface: '#ffffff', sunk: '#efebe3', line: '#e3ded3', ink: '#161513', ink2: '#4f4a42', ink3: '#6f695f', lineStrong: '#6f695f' },
+    id: 'warm', label: 'Warm paper', dark: false, swatch: ['#ece8df', '#2f2d28'],
+    // Batch 1 (8 Dec 2026): a darker paper ground and a stronger line so white cards stand off it (card 1.22:1, line 1.79:1 on the card).
+    vars: { ...LIGHT, ground: '#ece8df', surface: '#ffffff', sunk: '#e9e4da', line: '#c9c1b2', ink: '#161513', ink2: '#4f4a42', ink3: '#645e54', lineStrong: '#645e54' },
   },
   cool: {
     id: 'cool', label: 'Cool slate', dark: false, swatch: ['#f1f3f6', '#33557a'],
@@ -39,6 +41,16 @@ export const LOOKS: Record<LookId, Look> = {
 };
 
 export const LOOK_IDS = Object.keys(LOOKS) as LookId[];
+/** The looks a person can choose (owner, 8 Dec 2026): Night and Warm paper. Cool slate, Lavender mist and Sage keep
+ * their tokens but are hidden until they pass a contrast scan; a remembered choice of one falls back to Night. */
+export const OFFERED_LOOKS: LookId[] = ['night', 'warm'];
+export const isOffered = (id: LookId) => OFFERED_LOOKS.includes(id);
+
+/** The one type scale, in px, for every screen (written as `--sq-text-<n>` in design/tokens.css, which maps the legacy
+ * `--type-*` tokens onto it). The same in every look. */
+export const TYPE_SCALE = [12, 13, 15, 17, 20, 26] as const;
+/** The three corner radii, in px (written as `--sq-radius-<name>`): inputs and small controls, cards, capsules and avatars. */
+export const RADII = { control: 6, card: 10, capsule: 999 } as const;
 
 function luminance(hex: string): number {
   const channels = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
@@ -63,7 +75,8 @@ export function legacyTokens(id: LookId): Record<string, string> {
     '--canvas': v.ground, '--surface': v.surface, '--surface-sunken': v.sunk, '--surface-hover': v.sunk,
     '--ink-900': v.ink, '--ink-700': v.ink2, '--ink-500': v.ink2, '--ink-400': v.lineStrong,
     '--hairline': v.line, '--hairline-strong': v.line,
-    '--cobalt': v.squad, '--cobalt-strong': v.squad, '--cobalt-bg': v.squadSoft, '--cobalt-border': v.squadLine,
+    // Interactive is ink (owner, 8 Dec 2026): the old cobalt names read ink and neutrals; lavender stays for Squad (iris).
+    '--cobalt': v.ink, '--cobalt-strong': v.ink, '--cobalt-bg': v.sunk, '--cobalt-border': v.lineStrong, '--on-ink': v.onInk,
     '--iris': v.squad, '--iris-mark': v.squad, '--iris-bg': v.squadSoft, '--iris-border': v.squadLine,
     '--red': v.bad, '--red-mark': v.bad, '--red-bg': v.sunk, '--red-border': v.line,
     '--amber': v.warn, '--amber-mark': v.warn, '--amber-bg': v.sunk, '--amber-border': v.line,
