@@ -14,6 +14,10 @@ describe('severity colour', () => {
     expect(declarations('.sq-sev-high').join(';')).toMatch(/background:\s*var\(--sq-warn\)/);
   });
 
+  it('the mark is drawn where it sits inline (a signal line), not only in a flex row', () => {
+    expect(declarations('.sq-dotmark').join(';')).toMatch(/display:\s*inline-block/);
+  });
+
   it('no context changes a severity colour (a "needs you" row included)', () => {
     const contextual = css.split('\n').filter((l) => /\S+\s+\.sq-sev-/.test(l.split('{')[0] ?? ''));
     expect(contextual).toEqual([]);
