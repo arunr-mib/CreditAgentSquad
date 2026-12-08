@@ -533,7 +533,7 @@ button.chip.cite { color: var(--squad-ink); border-color: var(--squad-line); }
     ["Code", "deterministic calculation, no AI", "Applied that rule and tested $4.6M against the $5.0M minimum in §7.10: a miss.", "✓ exact arithmetic"],
   ];
   // One short tag under an agent's name: where its data sits, in generic words (no vendor names; the prototype has no live connection). The middle column says what the agent did.
-  const TAG = { "Intake agent": ["mcp", "MCP · Doc Manager"], "Spreading agent": ["mcp", "MCP · Spreading"], "Code": ["det", "Deterministic · no AI"] };
+  const TAG = { "Intake agent": ["mcp", "MCP · Doc Manager"], "Spreading agent": ["mcp", "MCP · Spreading System"], "Code": ["det", "Deterministic · no AI"] };
   const agentTag = (name) => (TAG[name] ? `<span class="atag ${TAG[name][0]}">${TAG[name][1]}</span>` : "");
   const tagOf = (meta) => agentTag(Object.keys(TAG).find((a) => meta.includes(a)) || "");
   const trailLi = (x, i, delay) => `<li style="animation-delay:${delay}s"><span class="k">${i + 1}</span><span class="who2"><b>${x[0]}</b>${agentTag(x[0])}</span><span>${x[2]}</span><span class="ck">${x[3]}</span></li>`;
@@ -599,7 +599,7 @@ button.chip.cite { color: var(--squad-ink); border-color: var(--squad-line); }
       ${helen ? item("", NAVI.approvals, "Approvals", '<span class="badge ember" title="1 decision waiting">1</span>', true) : `
       ${item("portfolio", NAVI.portfolio, "My Portfolio", "", view === "portfolio")}
       ${chats.length ? `<div class="navgroup">Open cases</div>${chats.map((c) => item("chat:" + c.id, `<span class="tile">${c.short}</span>`, c.label, "", view === "chat:" + c.id)).join("")}` : ""}`}
-      <div class="srcs" title="Prototype: sample data, no live systems"><div class="hd">Sources via MCP (sandbox)</div><span>Doc Manager</span><span>Spreading</span><span class="proto">prototype: sample data, no live systems</span></div>
+      <div class="srcs" title="Prototype: sample data, no live systems"><div class="hd">Can be connected via MCP</div><span>Doc Manager</span><span>Spreading System</span><span class="proto">prototype: sample data, no live systems</span></div>
       <div class="me" title="${helen ? "Helen Strand · credit officer" : "Carly Reyes · commercial credit analyst"}"><div class="avatar" style="${helen ? "" : "background:var(--me);color:#fff;border:1px solid var(--me-line, transparent)"}">${helen ? "HS" : "CR"}</div><div><b>${helen ? "Helen Strand" : "Carly Reyes"}</b><small>${helen ? "Credit officer" : "Credit analyst"}</small></div></div>`;
     $("rail").querySelectorAll("[data-nav]").forEach((b) => b.addEventListener("click", () => {
       const v = b.dataset.nav;
@@ -760,7 +760,7 @@ Carly, Credit Analyst</textarea></div>
       const status = s.approved ? ["ok", "Approved"] : s.sentBack ? ["warn", "Back with Helen Strand"] : step >= 7 && s.helenDone ? ["warn", "Returned to Carly"] : step >= 7 ? ["warn", "With Helen Strand"] : ["warn", "In preparation"];
       const reason = s.helenReason || run.helenReason || RETURN_REASON;
       body = `<div class="row"><h1 style="margin:0;font-size:28px;letter-spacing:-.02em">Casefile · Datamarrow Inc · conditional waiver</h1><span class="tag ${status[0]}">${status[1]}</span></div>
-        <div class="card pad"><div class="lbl" style="margin-bottom:8px">Ledger (append-only)</div><ul class="ledger">
+        <div class="card pad"><div class="lbl" style="margin-bottom:8px">Audit trail</div><ul class="ledger">
           <li><span class="mono">9:14</span><b>Squad · Covenant agent</b><span>Tested minimum unrestricted cash: $4.6M against $5.0M · miss</span></li>
           ${run.mailSent ? `<li><span class="mono">9:47</span><b>Carly Reyes</b><span>Emailed Datamarrow's CFO for the signed term sheet <span class="proto">prototype: nothing was really sent</span></span></li>` : ""}
           ${step >= 7 ? `<li><span class="mono">9:52</span><b>Carly Reyes</b><span>Routed to Helen Strand: “${esc(run.view || SUGGESTED_VIEW)}”</span></li>` : ""}
