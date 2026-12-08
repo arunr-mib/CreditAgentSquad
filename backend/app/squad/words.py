@@ -188,6 +188,28 @@ UNIT_WORDS = {"usd": "whole US dollars", "ratio": "a ratio", "pct": "a fraction:
 CASE_HISTORY_WORDS = {"routed": "sent this to", "returned": "returned this to", "evidence_attached": "attached a document"}
 CASE_STATUS_WORDS = {"open": "Open", "decided": "Decided", "withdrawn": "Withdrawn", "superseded": "Superseded"}
 
+# Send first (owner, 8 Dec 2026): a case that needs an approver waits for the client's analyst to send it with a view.
+# The engine's refusals and every screen's state read these words (`workflow.awaits_sending`).
+YOURS_TO_SEND = "Yours to send"
+NO_ANALYST_DIRECT = "This client has no analyst, so this case came to you directly."
+NO_ANALYST_STATE = "This client has no analyst, so an approver decides it directly"
+
+
+def not_yet_sent_words(analyst: str) -> str:
+    """Where a case stands for an approver whose client's analyst has not sent it yet. A state, so no closing full
+    stop: the case view adds its own sentence, and the engine's refusal adds the stop."""
+    return f"Not yet sent to you. {analyst}, the client’s analyst, sends it with a view first"
+
+
+def waiting_to_send_words(analyst: str) -> str:
+    """To anyone else who sees such a case."""
+    return f"With {analyst}, not yet sent for a decision"
+
+
+def only_the_analyst_sends_words(analyst: str) -> str:
+    """To someone other than the client's analyst who tries to send (or assign) a case that has not been sent yet."""
+    return f"Only {analyst}, the client’s analyst, sends this case for a decision, with a view."
+
 
 def label_tables() -> dict[str, Any]:
     """Every table of words the browser shows, in one payload (`GET /words/labels`)."""

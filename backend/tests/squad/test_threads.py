@@ -4,8 +4,10 @@ from datetime import date
 from app.core import ledger
 from app.domain import workflow
 from app.domain.documents import Document
+from app.domain.routing import route_work_item
 from app.domain.work_items import raise_item
 from app.squad.threads import build_thread
+from app.squad.words import YOURS_TO_SEND, not_yet_sent_words
 
 from .conftest import sign_in
 
@@ -106,12 +108,19 @@ def _case(db, user, borrower_id):
 
 
 def test_a_case_says_per_viewer_whether_it_needs_them(db, world):
-    _breach(db, world["borrower"])
+    """Send first (owner, 8 Dec 2026; before it, an unsent breach needed the officer): the analyst sends, then the
+    officer decides."""
+    item = _breach(db, world["borrower"])
     officer = _case(db, world["officer"], world["borrower"].id)
     analyst = _case(db, world["analyst"], world["borrower"].id)
-    assert officer["needs_you"] is True
-    assert analyst["needs_you"] is False and analyst["state_words"] == "Not yet sent to a credit officer, who decides it"
+    assert officer["needs_you"] is False and officer["state_words"] == not_yet_sent_words("Priya Raman")
+    assert analyst["needs_you"] is True and analyst["state_words"] == analyst["needs_words"] == YOURS_TO_SEND
     assert _case(db, None, world["borrower"].id)["needs_you"] is False
+    assert _case(db, None, world["borrower"].id)["state_words"] == "With Priya Raman, not yet sent for a decision"
+    route_work_item(db, item, user=world["analyst"], to_user_id=world["officer"].id, view="Please decide.")
+    assert _case(db, world["officer"], world["borrower"].id)["needs_you"] is True
+    analyst = _case(db, world["analyst"], world["borrower"].id)
+    assert analyst["needs_you"] is False and analyst["state_words"] == "With Helen Strand"
 
 
 def test_a_case_the_viewer_prepared_that_needs_a_second_person_is_not_theirs(db, world):
@@ -130,17 +139,23 @@ def test_a_case_with_no_one_special_reads_open(db, world):
 
 
 def test_the_thread_route_sends_needs_you_for_the_signed_in_viewer(db, client, world):
-    _breach(db, world["borrower"])
+    item = _breach(db, world["borrower"])
     db.commit()
     url = f"/api/v1/threads/{world['borrower'].id}"
     sign_in(client, "helen.strand")
-    assert [m["needs_you"] for m in client.get(url).json()["messages"] if m["type"] == "case"] == [True]
-    sign_in(client, "priya.raman")
     assert [m["needs_you"] for m in client.get(url).json()["messages"] if m["type"] == "case"] == [False]
+    sign_in(client, "priya.raman")
+    assert [m["needs_you"] for m in client.get(url).json()["messages"] if m["type"] == "case"] == [True]  # to send
+    route_work_item(db, item, user=world["analyst"], to_user_id=world["officer"].id, view="Please decide.")
+    db.commit()
+    assert [m["needs_you"] for m in client.get(url).json()["messages"] if m["type"] == "case"] == [False]
+    sign_in(client, "helen.strand")
+    assert [m["needs_you"] for m in client.get(url).json()["messages"] if m["type"] == "case"] == [True]
 
 
 def test_a_decision_message_carries_the_shared_past_tense_words(db, world):
     item = _breach(db, world["borrower"])
+    route_work_item(db, item, user=world["analyst"], to_user_id=world["officer"].id, view="Please decide.")
     workflow.decide_work_item(db, item, user_id=world["officer"].id, user_role="credit_officer", decision="not_a_breach", reason="Cash was reclassified.")
     decision = next(m for m in build_thread(db, world["borrower"].id)["messages"] if m["type"] == "decision")
     assert decision["decision"] == "not_a_breach" and decision["decision_words"] == "marked not a breach"

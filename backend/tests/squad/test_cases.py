@@ -50,9 +50,13 @@ def test_approvals_list_what_was_routed_to_the_officer_with_the_view(db, world):
     assert build_approvals(db, world["analyst"]) == []
 
 
-def test_an_unrouted_breach_waits_in_approvals_and_an_unrouted_analyst_item_does_not(db, world):
+def test_an_unsent_breach_is_not_in_approvals_until_the_analyst_sends_it(db, world):
+    """Send first (owner, 8 Dec 2026; before it, an unrouted breach waited in Approvals): a breach reaches the officer's
+    Approvals only once the client's analyst sends it with her view; an analyst's own item never does."""
     breach = _case(db, world["borrower"])
     _case(db, world["borrower"], permission="decide_work_item")
+    assert build_approvals(db, world["officer"]) == []
+    route_work_item(db, breach, user=world["analyst"], to_user_id=world["officer"].id, view=VIEW)
     assert [r["work_item_id"] for r in build_approvals(db, world["officer"])] == [str(breach.id)]
 
 
@@ -119,6 +123,7 @@ def test_rows_carry_the_subject_without_the_client_name_the_title_is_kept(db, wo
                       allowed_decisions=["reserve_rights", "no_action"], required_permission="decide_breach")
     assert subject_words(item.title, name) == "Runway below watch"
     assert subject_words("Cash below minimum", name) == "Cash below minimum"
+    route_work_item(db, item, user=world["analyst"], to_user_id=world["officer"].id, view=VIEW)
     home = next(i for i in build_briefing(db, world["officer"])["items"] if i["work_item_id"] == str(item.id))
     assert home["subject"] == "Runway below watch" and home["title"] == f"{name}: runway below watch"
     (row,) = build_approvals(db, world["officer"])

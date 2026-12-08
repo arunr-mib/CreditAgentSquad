@@ -48,6 +48,14 @@ def user(db, role):
     return u
 
 
+def send(db, item, borrower, to):
+    """Send first (owner, 8 Dec 2026): the client's own analyst sends the approval to the approver with her view."""
+    from app.domain.routing import route_work_item
+
+    route_work_item(db, item, user=db.get(User, borrower.analyst_id), to_user_id=to.id,
+                    view="Commentary is ready for approval.")
+
+
 def script(monkeypatch, sections):
     # twice: a draft that fails the number check is sent back once, and answered the same way again
     client = KeyedScriptedClient({"review/": [LLMResponse(
@@ -112,6 +120,9 @@ def test_draft_is_checked_stored_as_agent_written_and_needs_a_person(db, world, 
     analyst, manager = user(db, "analyst"), user(db, "portfolio_manager")
     with pytest.raises(PermissionError):
         workflow.decide_work_item(db, item, user_id=analyst.id, user_role=analyst.role, decision="approve")
+    with pytest.raises(PermissionError, match="Not yet sent to you"):
+        workflow.decide_work_item(db, item, user_id=manager.id, user_role=manager.role, decision="approve")
+    send(db, item, world[0], manager)
     # the analyst edits a section first; a typed figure is reported back, an unknown fact is refused
     _, warnings = review_service.write_section(
         db, sheet_row, section="covenants", user=analyst,
@@ -144,6 +155,7 @@ def test_no_draft_still_asks_a_person_and_approval_needs_commentary(db, world, m
     item = db.execute(select(WorkItem).where(WorkItem.item_type == "review.commentary_approval")).scalar_one()
     assert "No commentary could be drafted" in item.question
     manager = user(db, "portfolio_manager")
+    send(db, item, world[0], manager)
     with pytest.raises(ValueError, match="no commentary to approve"):
         workflow.decide_work_item(db, item, user_id=manager.id, user_role=manager.role, decision="approve")
     assert item.status == "open" and cycle.stage == "review_prep"

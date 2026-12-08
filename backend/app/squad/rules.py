@@ -1,7 +1,7 @@
 """The one rule for "this is yours", shared by the briefing, the thread, the case view and Approvals, so a count and a
 button can never disagree. Whether a person may decide is the engine's answer (`workflow.decision_refusal`, which
 holds the rule that an analyst acts only on her own clients' cases); this module adds only whose turn it is
-(assignment, an approver's permission, a return) and the words for it."""
+(assignment, an approver's permission, a return, a case the client's analyst has still to send) and the words for it."""
 from sqlalchemy import select
 from sqlalchemy.orm import object_session
 
@@ -12,6 +12,7 @@ from app.domain.credit import Borrower
 from app.domain.monitoring import WorkItem
 from app.domain.org import User
 from app.domain.work_items import offered
+from app.squad import words
 
 
 def _refusal(user: User, item: WorkItem) -> Exception | None:
@@ -86,17 +87,38 @@ def awaits_reroute(user: User, item: WorkItem) -> bool:
         str((last.payload or {}).get("returned_to")) == str(user.id)
 
 
+def yours_to_send(user: User, item: WorkItem) -> bool:
+    """Send first (owner, 8 Dec 2026): the case waits for this person, the client's analyst, to send it with her view
+    (`workflow.awaits_sending`), and the engine lets her send it (`workflow.sender_refusal`, `owner_refusal`)."""
+    db = object_session(item)
+    analyst = workflow.awaits_sending(db, item)
+    return analyst is not None and str(analyst.id) == str(user.id) and \
+        workflow.sender_refusal(db, item, user_id=user.id) is None and \
+        workflow.owner_refusal(db, item, user_id=user.id, user_role=user.role) is None
+
+
 def needs(user: User, item: WorkItem, borrower: Borrower) -> bool:
-    """Counted as needing this person: theirs to decide, or theirs to answer and send back."""
-    return yours(user, item, borrower) or awaits_reroute(user, item)
+    """Counted as needing this person: theirs to decide, theirs to answer and send back, or theirs to send first."""
+    return yours(user, item, borrower) or awaits_reroute(user, item) or yours_to_send(user, item)
 
 
-def state_words(item: WorkItem, names: dict[str, str], borrower: Borrower | None = None) -> str:
-    """Where an open case stands for someone who cannot act on it."""
+def state_words(item: WorkItem, names: dict[str, str], borrower: Borrower | None = None,
+                viewer: User | None = None) -> str:
+    """Where an open case stands, for this viewer. A case waiting to be sent (`workflow.awaits_sending`) is the
+    analyst's to send, and not yet sent to an approver; a case whose client has no analyst goes to an approver
+    directly (`workflow.sent_directly`)."""
     if item.assigned_to:
         return f"With {names.get(str(item.assigned_to), 'a colleague')}"
-    if item.required_permission == Permission.DECIDE_BREACH.value:
-        return "Not yet sent to a credit officer, who decides it"
+    db = object_session(item)
+    analyst = workflow.awaits_sending(db, item)
+    if analyst is not None:
+        if viewer is not None and str(viewer.id) == str(analyst.id):
+            return words.YOURS_TO_SEND
+        if viewer is not None and holds_permission(viewer, item):
+            return words.not_yet_sent_words(analyst.name)
+        return words.waiting_to_send_words(analyst.name)
+    if workflow.sent_directly(db, item):
+        return words.NO_ANALYST_STATE
     if borrower is not None and borrower.analyst_id:
         return f"With {names.get(str(borrower.analyst_id), 'the client’s analyst')}"
     return "Open"

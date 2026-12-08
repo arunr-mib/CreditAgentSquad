@@ -75,6 +75,12 @@ def test_terms_boarded_by_hand_are_proposed_and_need_a_second_person(client, db,
     decide = f"{API}/work-items/{item.id}/decide"
     reason = {"decision": "approve", "reason": "Checked against the signed agreement."}
     assert client.post(decide, json=reason).status_code == 409  # the person who boarded them cannot approve
+    omar = db.execute(select(User).where(User.email == "omar.haddad@bankofstoic.example")).scalar_one()
+    sign_in(client, "omar.haddad")
+    assert client.post(decide, json=reason).status_code == 403  # send first: the client's analyst has not sent it
+    sign_in(client, "priya.raman")
+    assert client.post(f"{API}/work-items/{item.id}/route",
+                       json={"to": str(omar.id), "view": "Matches the signed agreement."}).status_code == 200
     sign_in(client, "omar.haddad")
     assert client.post(decide, json=reason).status_code == 200
     assert db.execute(select(TermsVersion.status).where(TermsVersion.id == version.id)).scalar_one() == "approved"

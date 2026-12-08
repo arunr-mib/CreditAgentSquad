@@ -390,6 +390,51 @@ def client_refusal(db: Session, borrower_id, *, user_id, user_role: str) -> Perm
     return _not_her_client(db, borrower_id, user_id=user_id, user_role=user_role)
 
 
+def needs_approver(item: WorkItem) -> bool:
+    """The item needs an approver's permission (`roles.APPROVER_PERMISSIONS`), not the analyst's own."""
+    from app.core.roles import APPROVER_PERMISSIONS
+
+    return item.required_permission in APPROVER_PERMISSIONS
+
+
+def awaits_sending(db: Session, item: WorkItem):
+    """Send first (owner, 8 Dec 2026): a case that needs an approver's permission is not decidable until the client's
+    own analyst has sent it with a view. Returns that analyst (a `User`) while the case waits for her, else None.
+    A client with no named analyst has nobody who may send, so its cases are open to an approver directly
+    (`sent_directly`). The one predicate: the engine's refusals and every screen's list and flag read it."""
+    from app.domain.credit import Borrower
+    from app.domain.org import User
+
+    if item.status != "open" or not needs_approver(item):
+        return None
+    borrower = db.get(Borrower, item.borrower_id) if item.borrower_id else None
+    if borrower is None or borrower.analyst_id is None:
+        return None
+    if str(borrower.analyst_id).lower() in routed_by(db, item):
+        return None
+    return db.get(User, borrower.analyst_id)
+
+
+def sent_directly(db: Session, item: WorkItem) -> bool:
+    """The exception to send first: the case needs an approver and its client has no analyst to send it."""
+    from app.domain.credit import Borrower
+
+    if item.status != "open" or not needs_approver(item):
+        return False
+    borrower = db.get(Borrower, item.borrower_id) if item.borrower_id else None
+    return borrower is None or borrower.analyst_id is None
+
+
+def sender_refusal(db: Session, item: WorkItem, *, user_id) -> PermissionError | None:
+    """Who may send (route or assign) a case: while it waits to be sent, only the client's analyst."""
+    from app.squad.words import only_the_analyst_sends_words
+
+    analyst = awaits_sending(db, item)
+    if analyst is None or str(analyst.id) == str(user_id):
+        return None
+    return PermissionError(only_the_analyst_sends_words(analyst.name))
+
+
 def decision_refusal(db: Session, item: WorkItem, *, user_id, user_role: str, decision: str | None = None,
                      reason: str | None = None, receiving: bool = False) -> Exception | None:
     """The engine's one answer to "may this person decide this item, and take this decision?". None means yes;
@@ -397,7 +442,9 @@ def decision_refusal(db: Session, item: WorkItem, *, user_id, user_role: str, de
     call this to say what a person may do, so a screen and the engine cannot disagree. Pass `decision` to include the
     decision's own rules, and `reason` (even "") to include the reason rule. Once an item has been routed it also
     refuses a case sitting returned (it can be decided after it is routed again) and anyone but the person it is
-    with (`receiving=True` skips these two: it asks whether a person could be sent the case). Last comes the ownership
+    with (`receiving=True` skips these two: it asks whether a person could be sent the case). Before them comes send
+    first (`awaits_sending`, owner 8 Dec 2026): a case needing an approver's permission waits until the client's analyst
+    has sent it with a view (skipped when receiving, which is how it is sent). Last comes the ownership
     rule (`owner_refusal`; when receiving, only its client part): an analyst decides only her own clients' cases,
     and no case can be sent to an analyst who does not own the client. An unknown required permission is a rule refusal (ValueError, 422), as it was before this predicate."""
     from app.core.roles import Permission, SecondPersonRequired, can, require_second_person
@@ -430,6 +477,12 @@ def decision_refusal(db: Session, item: WorkItem, *, user_id, user_role: str, de
             return exc
     if str(user_id).lower() in {str(r).lower() for r in routed_by(db, item)}:
         return SecondPersonRequired("You sent this case for a decision with your view; a second person must decide it.")
+    if not receiving:  # send first: no approver decides a case its client's analyst has not sent with a view
+        analyst = awaits_sending(db, item)
+        if analyst is not None:
+            from app.squad.words import not_yet_sent_words
+
+            return PermissionError(f"{not_yet_sent_words(analyst.name)}.")
     last = None if receiving else latest_hand_off(db, item)
     if last is not None:
         from app.domain.org import User

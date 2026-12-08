@@ -160,7 +160,7 @@ def test_an_analysts_unassigned_judgement_is_not_counted_for_other_roles(db, own
     assert build_briefing(db, owned["analyst"])["needs_you"] == 1
 
 
-def test_an_approver_item_and_a_client_without_an_analyst_count_for_the_officer(db, owned):
+def test_a_sent_approver_item_and_a_client_without_an_analyst_count_for_the_officer(db, owned):
     breach = _case(db, owned["borrower"], permission="decide_breach", title="Cash below minimum")
     from app.domain.credit import Borrower
 
@@ -168,6 +168,10 @@ def test_an_approver_item_and_a_client_without_an_analyst_count_for_the_officer(
     db.add(unowned)
     db.flush()
     loose = _case(db, unowned, title="Confirm revenue")  # a client with no analyst
+    b = build_briefing(db, owned["officer"])
+    counted = {i["work_item_id"] for i in b["items"] if i["needs_you"]}
+    assert counted == {str(loose.id)} and b["needs_you"] == 1  # send first: the breach waits for Priya to send it
+    route_work_item(db, breach, user=owned["analyst"], to_user_id=owned["officer"].id, view=VIEW)
     b = build_briefing(db, owned["officer"])
     counted = {i["work_item_id"] for i in b["items"] if i["needs_you"]}
     assert counted == {str(breach.id), str(loose.id)} and b["needs_you"] == 2

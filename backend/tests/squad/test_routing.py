@@ -111,7 +111,9 @@ def test_a_plain_assignment_is_never_read_as_a_return(db, world):
     item.assigned_to = world["analyst"].id  # assigned, never routed or returned
     db.flush()
     rows = [i for i in build_briefing(db, world["analyst"])["items"] if i["work_item_id"] == str(item.id)]
-    assert not any(i["needs_you"] or i["state"] == "returned to you" for i in rows)
+    assert not any(i["state"] == "returned to you" for i in rows)
+    # send first (owner, 8 Dec 2026): never sent, so it is hers to send, not a return to answer
+    assert [i["state"] for i in rows] == ["yours to send"]
 
 
 def test_a_case_never_routed_cannot_be_returned(db, world):

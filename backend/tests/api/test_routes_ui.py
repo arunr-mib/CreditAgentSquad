@@ -303,6 +303,13 @@ def test_timeline_follows_the_ledger_for_one_borrower(client, db, world):
     borrower, other = world[BREACH], world[OVER_ADVANCE]
     sign_in(client, "helen.strand")
     item = next(w for w in client.get(f"{API}/work-items").json() if w["borrower_id"] == str(borrower.id))
+    # send first (owner, 8 Dec 2026): the client's own analyst sends the case to the officer with her view
+    from app.domain.monitoring import WorkItem
+    from app.domain.routing import route_work_item
+    helen = db.execute(select(User).where(User.email == "helen.strand@bankofstoic.example")).scalar_one()
+    route_work_item(db, db.get(WorkItem, uuid.UUID(item["id"])), user=db.get(User, borrower.analyst_id),
+                    to_user_id=helen.id, view="The certificate overstates EBITDA; recommend reserving rights.")
+    db.commit()
     decided = client.post(f"{API}/work-items/{item['id']}/decide",
                           json={"decision": "reservation_of_rights", "reason": "Certificate overstates EBITDA."})
     assert decided.status_code == 200, decided.text

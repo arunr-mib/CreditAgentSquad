@@ -1,10 +1,13 @@
 from datetime import date, timedelta
 
 from app.domain import workflow
+from app.domain.routing import route_work_item
 from app.domain.work_items import raise_item
 from app.squad.briefing import build_briefing
 
 from .conftest import sign_in
+
+VIEW = "Cash is under the minimum; recommend asking for a waiver request."
 
 
 def _breach(db, borrower, title="Cash below minimum"):
@@ -31,8 +34,14 @@ def test_the_count_equals_the_actionable_items_listed(db, world):
     assert {c["code"] for c in b["open_clients"]} == {"QFL", "ZZZ"}
 
 
-def test_the_analyst_cannot_act_on_a_breach_the_officer_can(db, world):
-    _breach(db, world["borrower"])
+def test_an_unsent_breach_is_the_analysts_to_send_then_the_officers_to_decide(db, world):
+    """Send first (owner, 8 Dec 2026): the officer decides a breach only once the client's analyst has sent it."""
+    item = _breach(db, world["borrower"])
+    analyst = build_briefing(db, world["analyst"])
+    officer = build_briefing(db, world["officer"])
+    assert analyst["needs_you"] == 1 and analyst["items"][0]["state"] == "yours to send"
+    assert officer["needs_you"] == 0 and officer["items"][0]["state"] == "with Priya Raman"
+    route_work_item(db, item, user=world["analyst"], to_user_id=world["officer"].id, view=VIEW)
     analyst = build_briefing(db, world["analyst"])
     officer = build_briefing(db, world["officer"])
     assert analyst["needs_you"] == 0 and officer["needs_you"] == 1
@@ -65,6 +74,7 @@ def test_a_recent_decision_is_listed_with_who_decided_and_does_not_count(db, wor
 
 def test_a_decision_reads_in_the_past_tense_and_a_question_by_the_option_chosen(db, world):
     breach = _breach(db, world["borrower"])
+    route_work_item(db, breach, user=world["analyst"], to_user_id=world["officer"].id, view=VIEW)
     workflow.decide_work_item(db, breach, user_id=world["officer"].id, user_role="credit_officer", decision="not_a_breach", reason="Cash was reclassified.")
     ask = raise_item(db, borrower_id=world["other"].id, item_type="question", title="Which?", question="ARR or MRR?",
                      allowed_decisions=["map_to_arr", "map_to_mrr"],
@@ -84,7 +94,8 @@ def test_a_decision_older_than_two_days_drops_off(db, world):
 
 
 def test_briefing_endpoint_follows_the_signed_in_user(db, client, world):
-    _breach(db, world["borrower"])
+    item = _breach(db, world["borrower"])
+    route_work_item(db, item, user=world["analyst"], to_user_id=world["officer"].id, view=VIEW)
     db.commit()
     sign_in(client, "helen.strand")
     assert client.get("/api/v1/me/briefing").json()["needs_you"] == 1

@@ -17,7 +17,14 @@ from app.domain.org import User
 from app.domain.work_items import offered
 from app.squad import rules
 from app.squad.portfolio import lessons_for
-from app.squad.words import agent_words, decision_words, document_type_words, question_choice, subject_words
+from app.squad.words import (
+    YOURS_TO_SEND,
+    agent_words,
+    decision_words,
+    document_type_words,
+    question_choice,
+    subject_words,
+)
 
 RANK = {"arrivals": 0, "document": 0, "held": 0, "report": 1, "case": 2, "ask": 2, "draft": 3, "qa": 4,
         "handoff": 5, "returned": 5, "attached": 5, "decision": 6}
@@ -126,7 +133,7 @@ def build_thread(db: Session, borrower_id: uuid.UUID, viewer: User | None = None
     item_ids = [str(i.id) for i in items]
     for i in items:
         needs_you = viewer is not None and rules.needs(viewer, i, borrower)
-        words = rules.state_words(i, names, borrower) if i.status == "open" else ""
+        words = rules.state_words(i, names, borrower, viewer) if i.status == "open" else ""
         if i.item_type == "question":
             options = (i.evidence or {}).get("options", [])
             messages.append({"id": f"ask:{i.id}", "type": "ask", "ts": _iso(i.created_at), "work_item_id": str(i.id),
@@ -144,7 +151,10 @@ def build_thread(db: Session, borrower_id: uuid.UUID, viewer: User | None = None
                              "subject": subject_words(i.title, borrower.name), "question": i.question,
                              "severity": i.severity, "status": i.status,
                              "allowed_decisions": offered(i.item_type, i.allowed_decisions),
-                             "needs_you": needs_you, "state_words": words})
+                             "needs_you": needs_you, "state_words": words,
+                             # send first: the capsule says the case is hers to send, not to decide
+                             "needs_words": YOURS_TO_SEND if viewer is not None and rules.yours_to_send(viewer, i)
+                             else None})
 
     for e in _events(db, "work_item.decided", item_ids):
         if e.entity_id in question_ids:
