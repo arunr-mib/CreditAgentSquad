@@ -319,7 +319,6 @@ body.railc .srcs { display: none; }
 .atag.mcp { background: var(--squad-soft); border-color: var(--squad-line); color: var(--squad-ink); }
 .atag.det { background: var(--ok-soft); border-color: color-mix(in srgb, var(--ok) 28%, transparent); color: var(--ok); }
 .trail li .who2 .atag { margin-top: 5px; }
-.meta .atag { margin-left: 8px; vertical-align: middle; }
 /* presence: Squad's state, centred above the conversation */
 .presence { display: flex; flex-direction: column; align-items: center; padding: 10px 32px 2px; }
 .say { height: 22px; margin-top: 2px; font-size: 12.5px; color: var(--ink-2); text-align: center; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -546,9 +545,8 @@ button.chip.cite { color: var(--squad-ink); border-color: var(--squad-line); }
   // One short tag under an agent's name: where its data sits, in generic words (no vendor names; the prototype has no live connection). The middle column says what the agent did.
   const TAG = { "Intake agent": ["mcp", "MCP · Doc Manager"], "Spreading agent": ["mcp", "MCP · Spreading System"], "Code": ["det", "Deterministic · no AI"] };
   const agentTag = (name) => (TAG[name] ? `<span class="atag ${TAG[name][0]}">${TAG[name][1]}</span>` : "");
-  const tagOf = (meta) => agentTag(Object.keys(TAG).find((a) => meta.includes(a)) || "");
   const trailLi = (x, i, delay) => `<li style="animation-delay:${delay}s"><span class="k">${i + 1}</span><span class="who2"><b>${x[0]}</b>${agentTag(x[0])}</span><span>${x[2]}</span><span class="ck">${x[3]}</span></li>`;
-  const squadMsg = (inner, meta = "Squad", anim = false, needs = false) => `<div class="msg ${anim ? "anim" : ""}">${mark(28, needs ? "needs" : "rest")}<div class="msgbody"><div class="meta"><b>${meta}</b>${tagOf(meta)}</div>${inner}</div></div>`;
+  const squadMsg = (inner, meta = "Squad", anim = false, needs = false) => `<div class="msg ${anim ? "anim" : ""}">${mark(28, needs ? "needs" : "rest")}<div class="msgbody"><div class="meta"><b>${meta}</b></div>${inner}</div></div>`;
   const ccIco = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>';
   const dive = (target) => `<button class="cc" type="button" data-act="cc" data-cc="${target}">Open in Command Center ${ccIco}</button>`;
   const meMsg = (inner, anim = false) => `<div class="msg me-msg ${anim ? "anim" : ""}"><div class="bubble-me">${inner}</div></div>`;
