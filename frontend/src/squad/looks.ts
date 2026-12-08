@@ -40,6 +40,12 @@ export const LOOKS: Record<LookId, Look> = {
 
 export const LOOK_IDS = Object.keys(LOOKS) as LookId[];
 
+/** The one type scale, in px, for every screen (written as `--sq-text-<n>` in design/tokens.css, which maps the legacy
+ * `--type-*` tokens onto it). The same in every look. */
+export const TYPE_SCALE = [12, 13, 15, 17, 20, 26] as const;
+/** The three corner radii, in px (written as `--sq-radius-<name>`): inputs and small controls, cards, capsules and avatars. */
+export const RADII = { control: 6, card: 10, capsule: 999 } as const;
+
 function luminance(hex: string): number {
   const channels = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
   return 0.2126 * (channels[0] ?? 0) + 0.7152 * (channels[1] ?? 0) + 0.0722 * (channels[2] ?? 0);

@@ -54,16 +54,18 @@ Text tokens meet 4.5:1 on canvas, surface, sunken and hover; marks and control b
 
 ## Type
 
+One scale for every screen: 12, 13, 15, 17, 20 and 26 px (`TYPE_SCALE` in `src/squad/looks.ts`, written as `--sq-text-<n>` in `tokens.css`). The Squad classes use the scale directly; the older tokens below are mapped onto it (look and feel batch 1, 8 December 2026), so the case panel and the client file match the Squad screens.
+
 | Token | Size / line | Weight | Use |
 |---|---|---|---|
-| `display` | 34 / 40 | 600 | One headline count per block |
+| `display` | 26 / 32 | 600 | One headline count per block |
 | `page` | 26 / 32 | 600, tracking -0.018em | Page title |
 | `heading` | 20 / 28 | 600 | Section headings, the figure in a source panel |
-| `title` | 16 / 24 | 600 | Card titles, the question on a work item |
-| `prose` | 14 / 22 | 400 | Agent notes, running text |
+| `title` | 17 / 24 | 600 | Card titles, the question on a work item |
+| `prose` | 15 / 22 | 400 | Agent notes, running text |
 | `body` | 13 / 20 | 400 to 600 | Tables and controls: the working size |
 | `caption` | 12 / 16 | 400 to 500 | Meta lines, hints, identifiers |
-| `micro` | 11 / 16 | 600, caps, +0.06em | Eyebrows and column heads (`.eyebrow`) |
+| `micro` | 12 / 16 | 600, caps, +0.06em | Eyebrows and column heads (`.eyebrow`) |
 
 Weights: 400, 500, 600. Hierarchy comes from size and weight, not colour. Inter features `calt`, `cv05`, `cv08` are on. Fonts are self-hosted from `@fontsource-variable/*`; there are no external requests.
 
@@ -71,7 +73,7 @@ Weights: 400, 500, 600. Hierarchy comes from size and weight, not colour. Inter 
 
 - **Space:** 4 px scale. `--space-1` to `--space-16` = 4, 8, 12, 16, 20, 24, 32, 40, 48, 64. Tailwind spacing is set to 4 px per unit.
 - **Layout:** top bar 48 px; navigation 208 px, a 56 px icon rail below 1200 px, a bottom bar below 640 px; page gutter 24 px, smaller on a phone. Two-column work layouts from 1400 px; one column below. No minimum width: the page never scrolls sideways (checked from 360 px). Below 1024 px wide tables scroll inside their own frame with the name column pinned, or set each row out as a labelled list on a phone. Text that carries a decision (borrower, question, covenant, outcome) wraps and is never cut with an ellipsis.
-- **Radius:** `--radius-xs` 2 px (marks, keys, highlighted quote, bars), `--radius-sm` 4 px (controls), `--radius-md` 6 px (cards, overlays). Fully round is for status dots, stage markers and the capsule tag only.
+- **Radius:** three corners (`RADII` in `src/squad/looks.ts`): `--sq-radius-control` 6 px (inputs, buttons, small controls), `--sq-radius-card` 10 px (cards, overlays), `--sq-radius-capsule` 999 px (capsule tags, badges, dots, avatars). The older `--radius-xs` and `--radius-sm` map to 6 px, `--radius-md` to 10 px. Bars in a plot are square.
 - **Shadow:** `--shadow-raised` (popover, menu, toast) and `--shadow-overlay` (dialog, command palette). Cards and tables are flat with a hairline border.
 - **Motion:** `--motion-instant` 80 ms (hover, press), `--motion-fast` 140 ms (popover, tooltip, menu), `--motion-base` 200 ms (dialog, toast), `--motion-max` 240 ms (ceiling). Skeletons are still. `prefers-reduced-motion` removes the rest.
 - **Focus:** a 2 px cobalt outline offset 2 px (inset on table rows). One treatment everywhere.

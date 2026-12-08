@@ -60,22 +60,31 @@
   --font-ui: 'Inter Variable', 'Inter', system-ui, sans-serif;
   --font-id: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, monospace;
 
-  --type-micro: 11px; /* eyebrow labels, column heads; uppercase, +0.06em */
+  /* The one type scale (TYPE_SCALE in src/squad/looks.ts; scale.test.ts keeps the two equal). */
+  --sq-text-12: 12px;
+  --sq-text-13: 13px;
+  --sq-text-15: 15px;
+  --sq-text-17: 17px;
+  --sq-text-20: 20px;
+  --sq-text-26: 26px;
+
+  /* The older type tokens, mapped onto the scale so the case panel and the client file match the Squad screens. */
+  --type-micro: var(--sq-text-12); /* eyebrow labels, column heads; uppercase, +0.06em */
   --type-micro-lh: 16px;
-  --type-caption: 12px; /* meta lines, identifiers, hints */
+  --type-caption: var(--sq-text-12); /* meta lines, identifiers, hints */
   --type-caption-lh: 16px;
-  --type-body: 13px; /* tables and controls: the working size */
+  --type-body: var(--sq-text-13); /* tables and controls: the working size */
   --type-body-lh: 20px;
-  --type-prose: 14px; /* running text, agent notes, questions */
+  --type-prose: var(--sq-text-15); /* running text, agent notes, questions */
   --type-prose-lh: 22px;
-  --type-title: 16px; /* card and section titles */
+  --type-title: var(--sq-text-17); /* card and section titles */
   --type-title-lh: 24px;
-  --type-heading: 20px; /* panel headings, large figures */
+  --type-heading: var(--sq-text-20); /* panel headings, large figures */
   --type-heading-lh: 28px;
-  --type-page: 26px; /* page title */
+  --type-page: var(--sq-text-26); /* page title */
   --type-page-lh: 32px;
-  --type-display: 34px; /* one headline figure per view at most */
-  --type-display-lh: 40px;
+  --type-display: var(--sq-text-26); /* one headline figure per view at most */
+  --type-display-lh: 32px;
 
   --weight-regular: 400;
   --weight-medium: 500;
@@ -104,10 +113,13 @@
   --drawer-w: 520px; /* the workspace drawer */
   --source-w: 590px; /* the source drawer */
 
-  /* ── Radius: small and square-shouldered; capsules only for Tag ───────── */
-  --radius-xs: 2px; /* marks, kbd, highlighted quote */
-  --radius-sm: 4px; /* controls */
-  --radius-md: 6px; /* cards, popovers, dialogs */
+  /* ── Radius: three corners (RADII in src/squad/looks.ts); capsules only for Tag, dots and avatars ── */
+  --sq-radius-control: 6px; /* inputs, buttons and small controls */
+  --sq-radius-card: 10px; /* cards, popovers, dialogs */
+  --sq-radius-capsule: 999px; /* capsule tags, badges, avatars */
+  --radius-xs: var(--sq-radius-control); /* marks, kbd, highlighted quote */
+  --radius-sm: var(--sq-radius-control); /* controls */
+  --radius-md: var(--sq-radius-card); /* cards, popovers, dialogs */
 
   /* ── Shadow: two steps only ───────────────────────────────────────────── */
   --shadow-raised: 0 1px 2px rgb(27 26 23 / 0.06), 0 4px 12px rgb(27 26 23 / 0.08); /* popover, menu, toast */
