@@ -169,7 +169,7 @@ function ReturnForm({ c }: { c: CaseView }) {
   const [reason, setReason] = useState('');
   const [rows, setRows] = useState<Array<{ doc_type: string; month: string }>>([]);
   const [error, setError] = useState<unknown>(null);
-  const who = c.view?.by ?? 'the person who sent it';
+  const who = c.return_to ?? c.view?.by ?? 'the person who sent it';
   // only the types a document can have, as the server serves them, in the server's words
   const choices = (words?.needable ?? []).map((key) => [key, words?.types[key] ?? key] as const);
   const change = (i: number, part: Partial<{ doc_type: string; month: string }>) => setRows((r) => r.map((row, j) => (j === i ? { ...row, ...part } : row)));
@@ -305,7 +305,7 @@ export function CasePanel({ workItemId, onOpenCase }: { workItemId: string; onOp
           {c.may_return ? <ReturnForm c={c} /> : null}
           {c.may_route ? <RouteForm c={c} /> : null}
           {!c.may_route && c.route_blocked_words ? <p className="sq-muted">{c.route_blocked_words} before the case is sent.</p> : null}
-          {!decides && !c.may_route && !c.may_return ? <p className="sq-muted">{c.state_words}. This case is not yours to decide.</p> : null}
+          {!decides && !c.may_route && !c.may_return ? <p className="sq-muted">{c.not_yours_words}</p> : null}
           <details className="sq-group">
             <summary>Ask Squad about this case</summary>
             <Composer borrowerId={c.borrower.id} workItemId={c.work_item_id} label="Ask Squad about this case" onReply={setAnswer} />

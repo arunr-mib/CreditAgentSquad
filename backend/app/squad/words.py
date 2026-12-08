@@ -206,6 +206,12 @@ def waiting_to_send_words(analyst: str) -> str:
     return f"With {analyst}, not yet sent for a decision"
 
 
+def not_yours_words(state: str, *, yet: bool = False) -> str:
+    """The line under a case the viewer may not decide: where it stands, then that it is not theirs to decide, or not
+    yet (send first: the client's analyst has still to send it)."""
+    return f"{state}. This case is not yours to decide{' yet' if yet else ''}."
+
+
 def only_the_analyst_sends_words(analyst: str) -> str:
     """To someone other than the client's analyst who tries to send (or assign) a case that has not been sent yet."""
     return f"Only {analyst}, the client’s analyst, sends this case for a decision, with a view."

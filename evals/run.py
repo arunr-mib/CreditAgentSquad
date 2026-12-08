@@ -303,12 +303,14 @@ class LoadedBorrower:
                 try:
                     # send first (owner, 8 Dec 2026): a case needing an approver is sent by the client's own analyst
                     # with her view before the approver (never the sender) may decide it
-                    analyst = workflow.awaits_sending(db, item)
-                    if analyst is not None:
-                        routing.route_work_item(db, item, user=analyst, to_user_id=user.id, view=SEND_VIEW)
-                        entry["sent_by_role"] = analyst.role
-                    workflow.decide_work_item(db, item, user_id=user.id, user_role=user.role, decision=scripted[0],
-                                              reason=scripted[1])
+                    # one savepoint: a refused decision never leaves a half-made send behind
+                    with db.begin_nested():
+                        analyst = workflow.awaits_sending(db, item, scripted[0])
+                        if analyst is not None:
+                            routing.route_work_item(db, item, user=analyst, to_user_id=user.id, view=SEND_VIEW)
+                            entry["sent_by_role"] = analyst.role
+                        workflow.decide_work_item(db, item, user_id=user.id, user_role=user.role,
+                                                  decision=scripted[0], reason=scripted[1])
                     moved = True
                 except Exception as exc:  # noqa: BLE001 - a refused decision is recorded, not hidden
                     entry["error"] = f"{type(exc).__name__}: {exc}"[:300]

@@ -40,7 +40,8 @@ def test_an_unsent_breach_is_the_analysts_to_send_then_the_officers_to_decide(db
     analyst = build_briefing(db, world["analyst"])
     officer = build_briefing(db, world["officer"])
     assert analyst["needs_you"] == 1 and analyst["items"][0]["state"] == "yours to send"
-    assert officer["needs_you"] == 0 and officer["items"][0]["state"] == "with Priya Raman"
+    assert officer["needs_you"] == 0
+    assert officer["items"][0]["state"] == "Not yet sent to you. Priya Raman, the client’s analyst, sends it with a view first"
     route_work_item(db, item, user=world["analyst"], to_user_id=world["officer"].id, view=VIEW)
     analyst = build_briefing(db, world["analyst"])
     officer = build_briefing(db, world["officer"])

@@ -36,7 +36,7 @@ const base: CaseView = {
   work_item_id: 'w1', borrower: { id: 'b1', code: 'QFL', name: 'Quillfeather Labs, Inc.' }, item_type: 'covenant.breach',
   title: 'Cash below minimum', question: 'How should the bank respond?', severity: 'high', status: 'open', due_date: null,
   decision: null, decision_words: null, decision_reason: '', decided_by: null, requires_second_person: false, with: null,
-  state_words: 'With the credit officer', needs_you: false, view: null, needs: [], history: [], attached: [], candidates: [],
+  state_words: 'With the credit officer', not_yours_words: 'With the credit officer. This case is not yours to decide.', needs_you: false, view: null, needs: [], history: [], attached: [], candidates: [],
   decisions: [{ id: 'reservation_of_rights', label: 'Reserve rights', hint: 'Send a reservation of rights letter.', needs_reason: true, permitted: false }, { id: 'not_a_breach', label: 'Not a breach', hint: '', needs_reason: true, permitted: false }],
   route_to: [{ id: 'u2', name: 'Helen Strand', title: 'Senior Credit Officer' }], may_route: true, may_return: false, may_attach: true, may_repair: true, route_blocked_words: null,
 };
@@ -66,7 +66,7 @@ describe('CasePanel', () => {
   });
 
   it('shows a case that is with someone else as theirs, with no way to send or decide it', () => {
-    state.view = { ...base, may_route: false, with: 'Helen Strand', state_words: 'With Helen Strand', route_to: [] };
+    state.view = { ...base, may_route: false, with: 'Helen Strand', state_words: 'With Helen Strand', not_yours_words: 'With Helen Strand. This case is not yours to decide.', route_to: [] };
     panel();
     expect(screen.getByText(/With Helen Strand\. This case is not yours to decide/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Send/ })).not.toBeInTheDocument();
@@ -75,9 +75,9 @@ describe('CasePanel', () => {
 
   it('send first: an unsent case tells the officer who sends it, and offers her no decision', () => {
     const words = 'Not yet sent to you. Priya Raman, the client’s analyst, sends it with a view first';
-    state.view = { ...base, may_route: false, may_attach: false, state_words: words, route_to: [] };
+    state.view = { ...base, may_route: false, may_attach: false, state_words: words, not_yours_words: `${words}. This case is not yours to decide yet.`, route_to: [] };
     panel();
-    expect(screen.getByText(`${words}. This case is not yours to decide.`)).toBeInTheDocument();
+    expect(screen.getByText(`${words}. This case is not yours to decide yet.`)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Record decision' })).not.toBeInTheDocument();
   });
 
@@ -142,6 +142,7 @@ describe('CasePanel', () => {
 
   it('offers no Route and no Attach where the engine refuses them: another analyst’s client', () => {
     state.view = { ...base, item_type: 'funding_slipped', may_route: false, may_return: false, may_attach: false, state_words: 'With Priya Raman',
+      not_yours_words: 'With Priya Raman. This case is not yours to decide.',
       candidates: [{ document_id: 'd9', title: 'Board plan', doc_type: 'other', pages: 2 }] };
     panel();
     expect(screen.queryByRole('form', { name: 'Send for a decision' })).not.toBeInTheDocument();
@@ -232,6 +233,13 @@ describe('CasePanel', () => {
     await userEvent.click(within(form).getByRole('button', { name: 'Remove need 2' }));
     await userEvent.click(within(form).getByRole('button', { name: 'Return to Priya Raman' }));
     expect(state.ret).toHaveBeenCalledWith({ reason: 'Need the September statement.', needs: [{ doc_type: 'bank_statement', period_end: '2026-09-30' }] });
+  });
+
+  it('returns to whom the API names: the client’s current analyst after a change, not the sender', () => {
+    officer();
+    state.view = { ...state.view!, return_to: 'Tomas Keller' };
+    panel();
+    expect(within(screen.getByRole('form', { name: 'Return the case' })).getByRole('button', { name: 'Return to Tomas Keller' })).toBeInTheDocument();
   });
 
   it('stops at five needs, and will not return with a half-filled row', async () => {

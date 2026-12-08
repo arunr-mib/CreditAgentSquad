@@ -104,6 +104,10 @@ export interface CaseView {
   view: { text: string; by: string; at: string } | null;
   /** Send first's exception: the client has no analyst, so the case came to this approver without a view. */
   direct_words?: string | null;
+  /** The served line for a case that is not this viewer's to decide ("... not yours to decide yet." while it waits for the send). */
+  not_yours_words?: string;
+  /** Who a return goes to: the client's current analyst for a case she sent, else the person who sent it. */
+  return_to?: string | null;
   needs: CaseNeed[];
   history: CaseHistoryEntry[];
   attached: Array<{ document_id: string; title: string; by: string; note: string }>;

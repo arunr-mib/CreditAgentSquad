@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.ledger import LedgerEvent
-from app.core.roles import APPROVER_PERMISSIONS, Permission, can
+from app.core.roles import Permission, can
 from app.domain import gathering, routing, workflow
 from app.domain.credit import Borrower
 from app.domain.documents import Document
@@ -16,7 +16,7 @@ from app.domain.org import User
 from app.domain.routing import ROUTING_ACTIONS, may_receive
 from app.domain.work_items import offered
 from app.squad import rules
-from app.squad.words import DECISION_WORDS, NO_ANALYST_DIRECT, decision_words, subject_words
+from app.squad.words import DECISION_WORDS, NO_ANALYST_DIRECT, decision_words, not_yours_words, subject_words
 
 CANDIDATES = 10
 SEVERITY_RANK = {"critical": 0, "high": 1, "medium": 2, "low": 3}
@@ -72,11 +72,18 @@ def build_case(db: Session, item: WorkItem, viewer: User) -> dict[str, Any]:
     holds = bool(is_open and owns and item.assigned_to in (None, viewer.id))
     waiting_for_match = bool(holds and routing.open_match_questions(db, item))
     sends = workflow.sender_refusal(db, item, user_id=viewer.id) is None  # send first: only the analyst sends it first
-    may_route = bool(holds and manages and sends and route_to and not waiting_for_match)
+    taking_back = is_open and workflow.picks_up(db, item, user_id=viewer.id)  # the analyst takes back an unsent case
+    may_route = bool((holds or taking_back) and manages and sends and route_to and not waiting_for_match)
     may_return = bool(is_open and route and item.assigned_to == viewer.id
                       and route["to_id"] == str(viewer.id) and route["by_id"] != str(viewer.id))
+    return_to = None
+    if may_return:
+        target = workflow.return_target(db, item, routing.latest_route(db, item), returner_id=viewer.id)
+        return_to = names.get(str(target))
     may_attach = bool(holds and (item.assigned_to == viewer.id or manages))
     may_repair = bool(holds and rules.holds_permission(viewer, item))
+    state = ("Confirm which document first" if waiting_for_match
+             else rules.state_words(item, names, borrower, viewer) if is_open else "")
     docs = list(db.execute(select(Document).where(Document.borrower_id == item.borrower_id)
                            .order_by(Document.created_at.desc())).scalars())
     titles = {str(d.id): d.title for d in docs}
@@ -95,8 +102,10 @@ def build_case(db: Session, item: WorkItem, viewer: User) -> dict[str, Any]:
         "decided_by": names.get(str(item.decided_by)) if item.decided_by else None,
         "requires_second_person": bool(item.requires_second_person),
         "with": names.get(str(item.assigned_to)) if item.assigned_to else None,
-        "state_words": ("Confirm which document first" if waiting_for_match
-                        else rules.state_words(item, names, borrower, viewer) if is_open else ""),
+        "state_words": state,
+        "not_yours_words": not_yours_words(state, yet=bool(
+            workflow.awaits_sending(db, item) is not None and rules.holds_permission(viewer, item))) if is_open else "",
+        "return_to": return_to,
         "needs_you": bool(is_open and rules.needs(viewer, item, borrower)),
         "view": {"text": route["text"], "by": route["by"], "at": route["at"]} if route else None,
         "direct_words": _direct_words(db, item, viewer),
@@ -123,7 +132,7 @@ def build_approvals(db: Session, user: User) -> list[dict[str, Any]]:
         h = history[str(w.id)]
         route = _latest_route(h)
         routed_here = route is not None and route["to_id"] == str(user.id)
-        if not (routed_here or w.required_permission in APPROVER_PERMISSIONS):
+        if not (routed_here or workflow.needs_approver(w)):
             continue
         b = borrowers[w.borrower_id]
         rows.append({"work_item_id": str(w.id), "borrower_id": str(b.id), "borrower_code": b.code,

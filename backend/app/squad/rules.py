@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import object_session
 
 from app.core.ledger import LedgerEvent
-from app.core.roles import APPROVER_PERMISSIONS, Permission, Role, SecondPersonRequired, can
+from app.core.roles import Permission, Role, SecondPersonRequired, can
 from app.domain import workflow
 from app.domain.credit import Borrower
 from app.domain.monitoring import WorkItem
@@ -63,7 +63,7 @@ def yours(user: User, item: WorkItem, borrower: Borrower) -> bool:
     """Waiting for this person: the engine accepts a decision from them that is not only a send-back, and it is their
     turn. For an analyst the engine's ownership rule already says whose turn it is. For other roles it is theirs when
     it is assigned or routed to them, or, assigned to no one, when it needs an approver's permission
-    (`APPROVER_PERMISSIONS`) or its client has no analyst: an analyst's judgement on her own client is not counted
+    (`workflow.needs_approver`) or its client has no analyst: an analyst's judgement on her own client is not counted
     for every officer, portfolio manager and administrator."""
     if not [d for d in permitted_decisions(user, item) if d not in SENDS_BACK]:
         return False
@@ -71,7 +71,7 @@ def yours(user: User, item: WorkItem, borrower: Borrower) -> bool:
         return True
     if item.assigned_to is not None:
         return str(item.assigned_to) == str(user.id)
-    return item.required_permission in APPROVER_PERMISSIONS or borrower is None or borrower.analyst_id is None
+    return workflow.needs_approver(item) or borrower is None or borrower.analyst_id is None
 
 
 def awaits_reroute(user: User, item: WorkItem) -> bool:

@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.core import clock
 from app.core.roles import Permission, approves, can
+from app.domain import workflow
 from app.domain.agents import AgentRun
 from app.domain.credit import Borrower
 from app.domain.funding import FundingEvent
@@ -87,7 +88,10 @@ def build_briefing(db: Session, user: User) -> dict[str, Any]:
             elif (rules.holds_permission(user, w) and not second_person_blocked and w.assigned_to is None
                   and borrowers[w.borrower_id].analyst_id is not None):  # the client's analyst's: listed, not counted
                 owner = names.get(borrowers[w.borrower_id].analyst_id, "a colleague")
-                items.append({**base, "key": f"item:{w.id}", "kind": kind, "state": f"with {owner}",
+                waits = workflow.awaits_sending(db, w) is not None  # send first: the thread's and case's own words
+                state = (rules.state_words(w, {str(k): v for k, v in names.items()}, borrowers[w.borrower_id], user)
+                         if waits else f"with {owner}")
+                items.append({**base, "key": f"item:{w.id}", "kind": kind, "state": state,
                               "needs_you": False, "_due": w.due_date})
             elif prepared_by_me and (second_person_blocked or (w.assigned_to and w.assigned_to != user.id)):
                 who = names.get(w.assigned_to, "a colleague") if w.assigned_to else "a second person"
