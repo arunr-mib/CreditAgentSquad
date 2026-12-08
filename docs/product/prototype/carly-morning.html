@@ -23,8 +23,8 @@
 :root[data-look="lavender"] { --ground: #f4f2fb; --sunk: #ebe7f7; --line: #e0dbf0; --line-strong: #c9c1e4; --ink: #1a1726; --ink-2: #4d4862; --ink-3: #77718d; --paper: #fcfbff; --hair: #efecf8; --bubble: #e4def6; --hover: #f8f6fd; --me: #4a35b8; }
 :root[data-look="sage"] { --ground: #f0f3ee; --sunk: #e5eae1; --line: #d9e0d4; --line-strong: #c0cab9; --ink: #151a14; --ink-2: #4a5347; --ink-3: #717b6c; --paper: #fbfcfa; --hair: #ecf0e9; --bubble: #dfe7da; --hover: #f7f9f5; --me: #3f6b4a; }
 :root[data-look="night"] { color-scheme: dark; --ground: #141318; --surface: #1d1c22; --sunk: #25242b; --line: #2f2e36; --line-strong: #46444f; --ink: #f1eff5; --ink-2: #bbb7c6; --ink-3: #8a8695; --on-ink: #141318;
-  --hair: #29282f; --tint: #1a2029; --bubble: #2d2b35; --hover: #232229; --me: #4a6b8a;
-  --squad: #8fb0d0; --squad-ink: #c3d5e6; --squad-soft: #1b2836; --squad-line: #34495e; --mark: #8fb0d0; --mark-core: #2aa198;
+  --hair: #29282f; --tint: #131d27; --bubble: #2d2b35; --hover: #232229; --me: #0284c7;
+  --squad: #38bdf8; --squad-ink: #7dd3fc; --squad-soft: #0f2a3d; --squad-line: #1f4b66; --mark: #7dd3fc; --mark-core: #2aa198;
   --ok: #7fd3a0; --ok-soft: #17301f; --warn: #f0c06a; --warn-soft: #36290f; --bad: #ff9b8f; --bad-soft: #3a1b17; --night: #201e26; --night-2: #2a2831; --night-line: #423f4b; --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 28px rgba(0,0,0,.35); }
 * { box-sizing: border-box; }
 html, body { height: 100%; }
@@ -440,7 +440,7 @@ button.chip.cite { color: var(--squad-ink); border-color: var(--squad-line); }
     { co: "Pellucid Sensors", sector: "Industrial IoT · Series A", cash: 6.3, burn: 0.22, cov: ["ok", "Compliant"], next: "—", trend: [27, 27.5, 28.0, 28.3, 28.5, 28.6] },
   ];
   const CHATS = [{ id: "datamarrow", label: "Datamarrow Inc", co: "Datamarrow Inc", short: "DM" }, { id: "cindrel", label: "Cindrel Tech · October", co: "Cindrel Tech", short: "CT" }, { id: "calvere", label: "Calvere Health", co: "Calvere Health", short: "CH" }];
-  const LOOKS = [["warm", "Warm paper", "#f5f3ee", "#161513"], ["cool", "Cool slate", "#f1f3f6", "#33557a"], ["lavender", "Lavender mist", "#f4f2fb", "#4a35b8"], ["sage", "Sage", "#f0f3ee", "#3f6b4a"], ["night", "Night", "#141318", "#8fb0d0"]];
+  const LOOKS = [["warm", "Warm paper", "#f5f3ee", "#161513"], ["cool", "Cool slate", "#f1f3f6", "#33557a"], ["lavender", "Lavender mist", "#f4f2fb", "#4a35b8"], ["sage", "Sage", "#f0f3ee", "#3f6b4a"], ["night", "Night", "#141318", "#7dd3fc"]];
   const pref = (k, d) => { try { return localStorage.getItem(k) || d; } catch { return d; } };
   const savePref = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
   let look = pref("squad-look2", "night"); let railC = pref("squad-rail2", "closed") === "closed";
