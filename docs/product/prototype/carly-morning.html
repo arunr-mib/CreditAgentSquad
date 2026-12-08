@@ -34,12 +34,20 @@ button { cursor: pointer; }
 .num { font-variant-numeric: tabular-nums; }
 
 
-.mk { flex-shrink: 0; display: block; }
-@keyframes sq-spin { to { transform: rotate(360deg); } }
-@keyframes sq-breathe { 50% { transform: scale(0.86); } }
-.mk .orbit { transform-box: view-box; transform-origin: 50% 50%; animation: sq-spin 9s linear infinite; }
-.mk .core { transform-box: fill-box; transform-origin: center; animation: sq-breathe 2.4s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { .mk .orbit, .mk .core { animation: none; } }
+.mk { flex-shrink: 0; display: block; overflow: visible; }
+.mk .eyes, .mk .lid { transform-box: fill-box; transform-origin: center; }
+.mk .glow { opacity: .7; } .mk .rimglow { opacity: 0; }
+/* at rest: still, with one 160 ms blink every 6.5 s (header and rail marks only) */
+@keyframes sq-blink { 0%, 97.54% { transform: scaleY(1); } 98.77% { transform: scaleY(.08); } 100% { transform: scaleY(1); } }
+/* working: the eyes scan 1.5 screen pixels each way and the rim breathes; --u is one screen pixel in the mark's units */
+@keyframes sq-scan { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(calc(var(--u) * 1.5)); } 75% { transform: translateX(calc(var(--u) * -1.5)); } }
+@keyframes sq-eyeglow { 0%, 100% { opacity: .85; } 50% { opacity: 1; } }
+@keyframes sq-rim { 0%, 100% { opacity: .1; } 50% { opacity: .75; } }
+.mk.blink .lid { animation: sq-blink 6.5s linear infinite; }
+.mk.work .eyes { animation: sq-scan 1.4s ease-in-out infinite; }
+.mk.work .lid { animation: sq-eyeglow 1.4s ease-in-out infinite; }
+.mk.work .rimglow { animation: sq-rim 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .mk.blink .lid, .mk.work .eyes, .mk.work .lid, .mk.work .rimglow { animation: none; } }
 
 /* presenter strip */
 .strip { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 30; background: #161513; color: #f3efe8;
@@ -306,15 +314,7 @@ body.railc .srcs { display: none; }
 .say b { color: var(--ok); }
 .pres { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; }
 .pres b { font-size: 12px; font-weight: 600; letter-spacing: .01em; color: var(--ink); }
-.mk .dots, .mk .cr { transform-box: view-box; transform-origin: 50% 50%; }
-@keyframes sq-step { from { transform: rotate(0deg); } to { transform: rotate(90deg); } }
-@keyframes sq-pop { 0% { transform: scale(1); } 40% { transform: scale(1.28); } 100% { transform: scale(1); } }
-@keyframes sq-ripple { from { opacity: .5; transform: scale(.7); } to { opacity: 0; transform: scale(1.5); } }
 .pres { position: relative; }
-.pres.speak .dots { animation: sq-step .9s cubic-bezier(.2,.8,.2,1); }
-.pres.speak .cr { animation: sq-pop .6s ease-out; }
-.pres.speak::before { content: ""; position: absolute; top: 0; left: 50%; width: 42px; height: 42px; margin-left: -21px; border-radius: 50%; border: 2px solid var(--squad); animation: sq-ripple .9s ease-out forwards; pointer-events: none; }
-@media (prefers-reduced-motion: reduce) { .pres.speak .dots, .pres.speak .cr, .pres.speak::before { animation: none; } }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .pane { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 18px); mask-image: linear-gradient(to bottom, transparent 0, #000 18px); }
 .main.push .presence { padding-right: calc(var(--dw, 560px) + 32px); }
@@ -402,6 +402,14 @@ button.chip.cite { color: var(--squad-ink); border-color: var(--squad-line); }
   .night .k3 { grid-template-columns: 1fr; }
 }
 </style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+  <linearGradient id="sqShell" x1=".1" y1=".05" x2=".9" y2=".95"><stop offset="0" stop-color="#7c756b"/><stop offset=".5" stop-color="#4b4640"/><stop offset="1" stop-color="#2c2925"/></linearGradient>
+  <linearGradient id="sqBevel" x1=".1" y1=".05" x2=".9" y2=".95"><stop offset="0" stop-color="#fff" stop-opacity=".26"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></linearGradient>
+  <linearGradient id="sqGlass" x1=".2" y1="0" x2=".5" y2="1"><stop offset="0" stop-color="#090d16"/><stop offset="1" stop-color="#131b2e"/></linearGradient>
+  <filter id="sqGlow" x="-120%" y="-120%" width="340%" height="340%"><feGaussianBlur stdDeviation="3"/></filter>
+  <filter id="sqSoft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation=".8"/></filter>
+</defs></svg>
 
 <div class="strip" role="region" aria-label="Demo steps">
   <span class="label">Squad - Credit Analyst agent demo · Carly's morning</span>
@@ -495,12 +503,13 @@ button.chip.cite { color: var(--squad-ink); border-color: var(--squad-line); }
   };
   const RING = [[50,20],[71.2,28.8],[80,50],[71.2,71.2],[50,80],[28.8,71.2],[20,50],[28.8,28.8]];
   const SMALL = [[50,18],[82,50],[50,82],[18,50]];
-  // Squad mark: four specialists around one core; working = the dots turn. The core is never coral: that hue is kept for risk flags and the count badge.
-  const mark = (size, state = "rest") => {
-    const r = 11, core = 17;
-    const dots = SMALL.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${state === "work" && i % 2 ? r * 0.75 : r}" ${state === "work" && i % 2 ? 'opacity="0.7"' : ""}/>`).join("");
-    const ring = "";
-    return `<svg class="mk" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true"><g class="dots ${state === "work" ? "orbit" : ""}" fill="var(--mark)">${dots}</g><circle class="cr ${state === "work" ? "core" : ""}" cx="50" cy="50" r="${core}" fill="var(--mark-core)"${ring}/></svg>`;
+  // Squad mark: a graphite visor with two eyes, drawn as one inline SVG (gradients and blurs are the shared <defs> at the top of the page).
+  // At rest it is still; the header and rail marks (live = true) blink now and then. Working = the eyes scan and the rim breathes.
+  const SHELL = "M50 5C82 5 95 18 95 50C95 82 82 95 50 95C18 95 5 82 5 50C5 18 18 5 50 5Z";
+  const VISOR = 'x="15" y="25" width="70" height="50" rx="19"';
+  const mark = (size, state = "rest", live = false) => {
+    const eye = (x) => `<rect class="glow" x="${x - 5.5}" y="41.5" width="11" height="17" rx="5.5" fill="#60a5fa" filter="url(#sqGlow)"/><rect x="${x - 5}" y="42" width="10" height="16" rx="5" fill="#60a5fa"/><rect x="${x - 2.4}" y="45" width="4.8" height="10" rx="2.4" fill="#bfdbfe" filter="url(#sqSoft)"/>`;
+    return `<svg class="mk ${state === "work" ? "work" : live ? "blink" : ""}" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true" style="--u:${(100 / size).toFixed(3)}px"><path d="${SHELL}" fill="url(#sqShell)"/><path d="${SHELL}" fill="none" stroke="url(#sqBevel)" stroke-width="2.4" transform="translate(50 50) scale(.955) translate(-50 -50)"/><rect ${VISOR} fill="url(#sqGlass)"/><path d="M21 41C22 31 28 28.5 50 28.5C72 28.5 78 31 79 41C70 36.5 60 35 50 35C40 35 30 36.5 21 41Z" fill="#fff" opacity=".1"/><g class="eyes"><g class="lid">${eye(35)}${eye(65)}</g></g><rect class="rimglow" ${VISOR} fill="none" stroke="#60a5fa" stroke-width="5" filter="url(#sqGlow)"/><rect class="rim" ${VISOR} fill="none" stroke="#60a5fa" stroke-width="${size < 24 ? 1 : 1.5}" vector-effect="non-scaling-stroke"/></svg>`;
   };
   // The work trail: which agent did what, in plain words. Agents are Squad's specialists; "Code" is plain calculation, no AI.
   const TRAIL = [
@@ -542,7 +551,7 @@ button.chip.cite { color: var(--squad-ink); border-color: var(--squad-line); }
     expand: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
   };
   let lookOpen = false; let tempRail = false; let userDw = 0; let speakUntil = 0;
-  // Squad "responds": the ring turns one step and the core pops when a new Squad message arrives.
+  // A new Squad message refreshes the header mark (it used to turn the old dot mark one step).
   const speak = () => { speakUntil = Date.now() + 950; presence(); setTimeout(() => { if (Date.now() >= speakUntil) presence(); }, 1000); };
   // What still needs Carly at this point in the morning: Cindrel's figure and the Datamarrow case. Calvere's late package is a line in the briefing, not a case.
   function needsYou() {
@@ -561,16 +570,17 @@ button.chip.cite { color: var(--squad-ink); border-color: var(--squad-line); }
     const n = needsYou();
     const state = working ? "work" : helen || n ? "needs" : "rest";
     const text = helen ? "1 decision waiting for you" : s.live ? "working · checking Datamarrow's October certificate" : working ? "working on your question" : n ? `${n} thing${n === 1 ? "" : "s"} need${n === 1 ? "s" : ""} you · watching 12 clients` : "all clear · watching 12 clients";
-    $("presence").innerHTML = `<div class="pres ${Date.now() < speakUntil ? "speak" : ""}" title="Credit Squad · ${text}">${mark(42, state)}<b>Credit Squad</b><span class="sr">: ${text}</span></div><div class="say" role="status" aria-live="polite">${sayText ? `<span>${sayText}</span>` : ""}</div>`;
+    $("presence").innerHTML = `<div class="pres ${Date.now() < speakUntil ? "speak" : ""}" title="Credit Squad · ${text}">${mark(42, state, true)}<b>Credit Squad</b><span class="sr">: ${text}</span></div><div class="say" role="status" aria-live="polite">${sayText ? `<span>${sayText}</span>` : ""}</div>`;
   }
   function rail() {
     const helen = helenView();
     const view = s.view.startsWith("cc:") ? (s.stack.filter((v) => v && !v.startsWith("cc:")).pop() || (step === 1 ? "portfolio" : "squad")) : (s.view || (step === 1 ? "portfolio" : "squad"));
     const item = (nav, icon, label, badge, current) => `<button class="navitem" ${nav ? `data-nav="${nav}"` : ""} ${current ? 'aria-current="page"' : ""} title="${esc(label)}" aria-label="${esc(label)}" type="button"><span class="ni">${icon}</span><span class="nl">${label}</span>${badge || ""}</button>`;
     const n = needsYou(); const chats = openChats();
+    const working = s.live || run.asks.some((a) => a.status === "working");
     $("rail").innerHTML = `
-      ${helen ? `<div class="who">${mark(railC ? 34 : 40, "needs")}<div><b>Squad</b><span class="status">1 decision waiting</span></div></div>` :
-        `<button class="who whobtn" type="button" data-nav="squad" ${view === "squad" ? 'aria-current="page"' : ""} title="Squad · your conversation" aria-label="Squad, your conversation${n ? `, ${n} need${n === 1 ? "s" : ""} you` : ""}">${mark(railC ? 34 : 40, n ? "needs" : "rest")}<div><b>Squad</b><span class="status">watching 12 clients</span></div>${n ? `<span class="badge ember" title="${n} need${n === 1 ? "s" : ""} you">${n}</span>` : ""}</button>`}
+      ${helen ? `<div class="who">${mark(railC ? 34 : 40, "rest", true)}<div><b>Squad</b><span class="status">1 decision waiting</span></div></div>` :
+        `<button class="who whobtn" type="button" data-nav="squad" ${view === "squad" ? 'aria-current="page"' : ""} title="Squad · your conversation" aria-label="Squad, your conversation${n ? `, ${n} need${n === 1 ? "s" : ""} you` : ""}">${mark(railC ? 34 : 40, working ? "work" : "rest", true)}<div><b>Squad</b><span class="status">watching 12 clients</span></div>${n ? `<span class="badge ember" title="${n} need${n === 1 ? "s" : ""} you">${n}</span>` : ""}</button>`}
       <button class="edge" type="button" data-act="railc" aria-label="${railC ? "Expand" : "Collapse"} navigation" title="${railC ? "Expand" : "Collapse"} navigation">${railC ? NAVI.expand : NAVI.collapse}</button>
       ${helen ? item("", NAVI.approvals, "Approvals", '<span class="badge ember" title="1 decision waiting">1</span>', true) : `
       ${item("portfolio", NAVI.portfolio, "My Portfolio", "", view === "portfolio")}
@@ -623,7 +633,7 @@ button.chip.cite { color: var(--squad-ink); border-color: var(--squad-line); }
   }
   function uploadMsgs(anim) {
     return meMsg(`<div style="display:flex;flex-direction:column;gap:8px">Cindrel Tech's October package came in. Here it is.<div class="row"><span class="chip file">${ico.file}Cindrel_Oct26_financials.pdf</span><span class="chip file">${ico.file}compliance_cert_oct.pdf</span><span class="chip file">${ico.file}mrr_export.xlsx</span></div></div>`, anim) +
-      squadMsg(`<p class="text">${run.typo ? "All three are filed. You told me the MRR report's date is a typo, so it's filed as October 2026 with your note." : "Two are what was due for October and are filed. One I can't place without you."}</p>
+      squadMsg(`<p class="text">${run.typo ? "All three are filed. You told me the MRR report's date is a typo, so it's filed as October 2026 with your note." : "Two of the three files are filed. I need your call on the third."}</p>
       <div class="card" style="overflow:hidden">
         <div style="display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,2fr) auto;gap:12px;padding:12px 16px;border-bottom:1px solid var(--hair);align-items:center"><b style="font-size:14px">Cindrel_Oct26_financials.pdf</b><span style="font-size:13px;color:var(--ink-2)">Monthly financials · October 2026 · names Cindrel Tech</span><span class="tag ok">Filed</span></div>
         <div style="display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,2fr) auto;gap:12px;padding:12px 16px;border-bottom:1px solid var(--hair);align-items:center"><b style="font-size:14px">compliance_cert_oct.pdf</b><span style="font-size:13px;color:var(--ink-2)">Compliance certificate · October · signed by the CFO</span><span class="tag ok">Filed</span></div>
@@ -915,7 +925,7 @@ Carly's question: ${q}`;
     const a = { ctx, q, status: "working", phase: "Reading the evidence", answer: "", cites: [], traced: 0, mode: "", note: "" };
     run.asks.push(a); const i = run.asks.length - 1;
     render();
-    const upd = () => { presence(); const el = $("ask-" + i); if (el) { el.outerHTML = askHtml(a, i); const p = $("pane"); p.scrollTop = p.scrollHeight; } };
+    const upd = () => { rail(); const el = $("ask-" + i); if (el) { el.outerHTML = askHtml(a, i); const p = $("pane"); p.scrollTop = p.scrollHeight; } };
     const history = run.asks.filter((x, j) => j < i && x.ctx === ctx && x.status === "done").slice(-3);
     let res = null, mode = "scripted", guard = "";
     while (!sampleReady) await new Promise((r) => setTimeout(r, 100));
@@ -1038,6 +1048,7 @@ Carly's question: ${q}`;
     const rows = PORTFOLIO.map((p) => ({ ...p, r: rml(p.cash, p.burn) })).sort((a, b) => a.r - b.r);
     const watch = rows.filter((r) => r.r < WATCH).length;
     return `<div class="col" style="max-width:1080px">
+      <div class="row"><button class="btn ghost" type="button" data-act="tosquad" style="padding:0">← Squad</button></div>
       <div class="ptitle"><div><div class="meta" style="margin-bottom:6px">Carly Reyes · 12 clients · October 2026</div><h1>My Portfolio</h1></div>
         <div class="legend"><span><b class="num">${watch}</b> on watch (RML under ${WATCH} months)</span><span>1 covenant miss</span><span>1 late with reporting</span></div></div>
       <div class="card">
@@ -1053,7 +1064,7 @@ Carly's question: ${q}`;
         </table></div>
       </div>
       <div class="def">RML = unrestricted cash only ÷ average monthly net burn over the last 3 months. Dashed line on each chart = ${WATCH}-month watch level. Click a client to open its chat with Squad. All clients and figures here are invented.</div>
-      <div class="row"><button class="btn dark" type="button" data-act="home">Back to Squad</button></div>
+      <div class="row"><button class="btn dark" type="button" data-act="tosquad">Back to Squad</button></div>
     </div>`;
   }
 
@@ -1318,6 +1329,7 @@ Carly's question: ${q}`;
       case "openchat": return open("chat:" + t.dataset.chat);
       case "cc": return open("cc:" + t.dataset.cc);
       case "home": s.view = s.stack.length ? s.stack.pop() : ""; return render();
+      case "tosquad": s.stack = []; s.view = "squad"; run.caseChat = false; return render();   // from My Portfolio straight to the Squad thread, at any step
       case "calveresend": run.calvereSent = true; render(); return toast("Reminder sent as Carly · <b>recorded</b> · prototype: nothing was really sent");
       case "back": if (step === 1) { s.view = "squad"; return render(); } return go(2);
       case "reqdraft": s.reqDraft = true; return render();
