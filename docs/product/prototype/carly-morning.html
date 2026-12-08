@@ -1292,7 +1292,8 @@ Carly's question: ${q}`;
     if (run.caseChat && step >= 5) s.view = "chat:datamarrow";   // a case opened in Datamarrow's chat stays there
     setTimeout(speak, 0);
     clearTimeout(liveTimer);
-    if (step === 5 && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (step === 5 && matchMedia("(prefers-reduced-motion: reduce)").matches) s.trail = true;   // no animation asked for: the trail is open on arrival
+    else if (step === 5) {
       s.live = true;
       liveTimer = setTimeout(() => { if (step === 5 && s.live) { s.live = false; s.trail = true; render(); speak(); } }, 3000);
     }
