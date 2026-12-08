@@ -18,3 +18,4 @@ var/
 .vercel-build-v2/
 .vercel/
 .superpowers/
+docs/product/screens/audit-*/
