@@ -170,3 +170,8 @@ Audit: `docs/product/look-and-feel-audit-2026-12-08.md`. Three batches: foundati
 4. **Drafts:** Inter, not a serif face.
 5. **Sign-in:** restyled to Squad.
 6. **Presence mark:** exempt from the 240 ms animation rule (the mark only); no movement under reduced motion.
+
+## Send first (owner, 8 Dec 2026: "No, send first")
+
+- **Rule:** a credit officer cannot decide a case before the client's analyst has sent it to her with a view. Until then it is not in Approvals. Before this, an unsent breach was open to any officer (built that way on purpose; two tests pinned it).
+- **Controller rulings, told to the owner the same day (change on the owner's word):** the rule covers every item that needs an approver's permission, not only breaches; a client with no named analyst has nobody who may send, so its cases stay open to the officer directly and the screen says so.
