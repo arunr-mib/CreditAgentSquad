@@ -13,6 +13,13 @@ export interface BriefingItem {
   severity: 'low' | 'medium' | 'high' | 'critical';
   needs_you: boolean;
   work_item_id: string | null;
+  /** Where the row is listed, from the engine's flag (`rules.needs`): absent from an older server. */
+  group?: 'needs_you' | 'waiting' | 'watching' | 'decided';
+  /** The state the row shows, or null where the group heading already says it ("waiting for you"). */
+  row_state?: string | null;
+  /** The case's question, for the lead card's one line of why. */
+  why?: string | null;
+  due_date?: string | null;
 }
 export interface Briefing {
   as_of: string;
@@ -22,6 +29,10 @@ export interface Briefing {
   open_clients: Array<{ borrower_id: string; code: string; name: string; open: number }>;
   approvals: { offered: boolean; waiting: number };
   oversight: { offered: boolean };
+  /** Counted by the server: items in "Needs you" and "Waiting on others", clients watched, recent decisions. */
+  counts?: { needs_you: number; waiting: number; watching: number; decided: number };
+  /** The key of the lead card: the first critical or high item that needs this person, or null. */
+  lead?: string | null;
 }
 export interface AskOption { id: string; label: string; evidence: string }
 interface MessageBase { id: string; ts: string }
@@ -33,18 +44,25 @@ export type ThreadMessage = MessageBase &
     | { type: 'document'; document_id: string; title: string; doc_type: string | null; doc_type_words: string; pages: number; period_end: string | null; received_date?: string | null }
     | { type: 'arrivals'; title: string; period_end: string; documents: Array<MessageBase & { type: 'document'; document_id: string; title: string; doc_type: string | null; doc_type_words: string; pages: number; period_end: string | null; received_date?: string | null }> }
     | { type: 'held'; document_id: string; title: string; reason: string }
-    | { type: 'draft'; /** The engine's answer for this viewer; absent from an older server. */ may_write?: boolean; write_refusal?: string | null; draft_id: string; borrower_id: string; to: string; subject: string; body: string; kind: string; status: 'draft' | 'sent' | 'withdrawn'; created_by: string; created_at: string; edited_by: string | null; sent_by: string | null; sent_at: string | null; work_item_id: string | null }
+    | { type: 'draft'; /** The engine's answer for this viewer; absent from an older server. */ may_write?: boolean; write_refusal?: string | null; draft_id: string; borrower_id: string; to: string; subject: string; body: string; kind: string; status: 'draft' | 'sent' | 'withdrawn'; created_by: string; /** Who drafted it, by kind: Squad (an agent) or a person. */ created_by_kind?: 'squad' | 'user'; created_at: string; edited_by: string | null; sent_by: string | null; sent_at: string | null; work_item_id: string | null }
     | { type: 'decision'; work_item_id: string; decision: string | null; decision_words?: string; reason: string; by: string; by_id: string }
     | { type: 'handoff'; work_item_id: string; assigned_to: string | null; assigned_to_id: string | null; by: string; view?: string | null }
     | { type: 'returned'; work_item_id: string; reason: string; by: string; to: string | null }
     | { type: 'attached'; work_item_id: string; document_id: string; title: string; note: string; by: string; by_kind: 'squad' | 'user' }
     | { type: 'qa'; question: string; answer: string; fact_ids: string[]; citations: Array<{ document_id: string; page: number }>; status: string; run_id: string; asked_by: string }
   );
+/** One line of "Open on this client": an open case or question, or an unsent draft. */
+export interface OpenLine { message_id: string; work_item_id: string | null; kind: 'case' | 'ask' | 'draft'; title: string; severity: string | null; needs_you: boolean; state: string; month: string }
+/** A month of history, folded to one counted line; only the newest is open on arrival. */
+export interface ThreadMonth { month: string; label: string; summary: string; count: number; expanded: boolean }
 export interface Thread {
   borrower: { id: string; code: string; name: string; template_id: string };
   head_seq: number;
   opening_id: string | null;
-  messages: ThreadMessage[];
+  /** Every message carries `month` ("2024-09") on a current server. */
+  messages: Array<ThreadMessage & { month?: string }>;
+  open?: OpenLine[];
+  months?: ThreadMonth[];
 }
 export interface TrailStep { n: number; who: string; role_line: string; text: string; check: string; run_id: string | null }
 export interface TrailInput { name?: string; key?: string; fact_id?: string; value?: unknown }
@@ -138,6 +156,8 @@ export interface ApprovalRow {
   /** Send first's exception: the client has no analyst, so the case came here without a view. */
   direct_words?: string | null;
   returns: number;
+  /** "waiting 3 days", counted by the server from when it was sent. */
+  age_words?: string;
 }
 
 export interface MeasurePoint { period_end: string; fact: FactSummary | null; note: string | null }

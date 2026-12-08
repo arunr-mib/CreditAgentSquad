@@ -107,6 +107,91 @@ def _opening(messages: list[dict[str, Any]]) -> str | None:
     return messages[-1]["id"] if messages else None
 
 
+SEVERITY_RANK = {"critical": 0, "high": 1, "medium": 2, "low": 3}
+
+
+def _month_of(m: dict[str, Any]) -> str:
+    """The month a message belongs to, "2024-09": a document by the day the client sent it (its own record; a seeded
+    or uploaded book puts every file on record at once), a group of arrivals by the last of those days, anything else
+    by its own instant."""
+    if m["type"] == "document" and m.get("received_date"):
+        return str(m["received_date"])[:7]
+    if m["type"] == "arrivals":
+        days = [str(d["received_date"]) for d in m["documents"] if d.get("received_date")]
+        if days:
+            return max(days)[:7]
+    return (m.get("ts") or "")[:7] or "0000-00"
+
+
+def _plural(n: int, one: str, many: str) -> str:
+    return f"{n} {one if n == 1 else many}"
+
+
+def _month_summary(messages: list[dict[str, Any]]) -> str:
+    """What a folded month holds, counted: "4 documents arrived · 1 case raised"."""
+    docs = sum(len(m["documents"]) if m["type"] == "arrivals" else 1
+               for m in messages if m["type"] in ("arrivals", "document", "held"))
+    cases = sum(1 for m in messages if m["type"] == "case")
+    asks = sum(1 for m in messages if m["type"] == "ask")
+    decisions = sum(1 for m in messages if m["type"] == "decision")
+    reports = sum(1 for m in messages if m["type"] == "report")
+    drafts = sum(1 for m in messages if m["type"] == "draft")
+    questions = sum(1 for m in messages if m["type"] == "qa")
+    parts = [_plural(docs, "document arrived", "documents arrived") if docs else "",
+             _plural(cases, "case raised", "cases raised") if cases else "",
+             _plural(asks, "question from Squad", "questions from Squad") if asks else "",
+             _plural(reports, "report from Squad", "reports from Squad") if reports else "",
+             _plural(drafts, "draft", "drafts") if drafts else "",
+             _plural(decisions, "decision recorded", "decisions recorded") if decisions else "",
+             _plural(questions, "question asked", "questions asked") if questions else ""]
+    words = " · ".join(p for p in parts if p)
+    return words or _plural(len(messages), "entry", "entries")
+
+
+def _months(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """History folded by month (owner, 8 Dec 2026): one line per month, in the thread's order; only the newest month
+    opens on arrival."""
+    keys = sorted(dict.fromkeys(m["month"] for m in messages))
+    out = []
+    for key in keys:
+        held = [m for m in messages if m["month"] == key]
+        try:
+            label = date.fromisoformat(f"{key}-01").strftime("%B %Y")
+        except ValueError:
+            label = "Undated"
+        out.append({"month": key, "label": label, "summary": _month_summary(held), "count": len(held),
+                    "expanded": key == keys[-1]})
+    return out
+
+
+def _open_strip(db: Session, messages: list[dict[str, Any]], items: dict[str, WorkItem], borrower: Borrower,
+                viewer: User | None) -> list[dict[str, Any]]:
+    """"Open on this client" (owner, 8 Dec 2026): one line per open case or question and per unsent draft, most serious
+    first. Whether it needs the viewer is the engine's flag (`rules.needs`, the draft's `may_write`), never a second rule."""
+    rows = []
+    for order, m in enumerate(messages):
+        if m["type"] in ("case", "ask") and m.get("status") == "open":
+            item = items[m["work_item_id"]]
+            if m["needs_you"] and viewer is not None:
+                state = (YOURS_TO_SEND if rules.yours_to_send(viewer, item)
+                         else "Returned to you" if rules.awaits_reroute(viewer, item)
+                         else "Squad asks" if m["type"] == "ask" else "Needs your call")
+            else:
+                state = m["state_words"] or "Open"
+            rows.append({"message_id": m["id"], "work_item_id": m["work_item_id"], "kind": m["type"],
+                         "title": subject_words(m["title"], borrower.name), "severity": item.severity,
+                         "needs_you": bool(m["needs_you"]), "state": state, "month": m["month"], "_order": order})
+        elif m["type"] == "draft" and m.get("status") == "draft":
+            rows.append({"message_id": m["id"], "work_item_id": m.get("work_item_id"), "kind": "draft",
+                         "title": f"Draft to {m['to']}: {m['subject']}", "severity": None,
+                         "needs_you": bool(m.get("may_write")), "state": "Not sent", "month": m["month"],
+                         "_order": order})
+    rows.sort(key=lambda r: (SEVERITY_RANK.get(r["severity"] or "", 4), r["_order"]))
+    for r in rows:
+        r.pop("_order")
+    return rows
+
+
 def build_thread(db: Session, borrower_id: uuid.UUID, viewer: User | None = None) -> dict[str, Any]:
     borrower = db.get(Borrower, borrower_id)
     if borrower is None:
@@ -206,6 +291,10 @@ def build_thread(db: Session, borrower_id: uuid.UUID, viewer: User | None = None
     # Ledger instants are whole seconds while rows carry microseconds, so order by the second and then by
     # how a case unfolds (documents in, then the case, then who it was handed to, then the decision).
     messages.sort(key=_sort_key)
+    for m in messages:
+        m["month"] = _month_of(m)
     head = db.execute(select(func.coalesce(func.max(LedgerEvent.seq), 0))).scalar_one()
     return {"borrower": {"id": bid, "code": borrower.code, "name": borrower.name, "template_id": borrower.template_id},
-            "head_seq": int(head), "opening_id": _opening(messages), "messages": messages}
+            "head_seq": int(head), "opening_id": _opening(messages), "messages": messages,
+            "open": _open_strip(db, messages, {str(i.id): i for i in items}, borrower, viewer),
+            "months": _months(messages)}

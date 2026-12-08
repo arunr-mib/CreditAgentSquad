@@ -38,6 +38,23 @@ FUNDING_WINDOW_DAYS = 14
 OVERNIGHT_LIMIT = 8
 
 
+WAITING_FOR_YOU = "waiting for you"
+LEAD_SEVERITIES = frozenset({"critical", "high"})
+
+
+def _group(item: dict[str, Any]) -> str:
+    """Where a row is listed: "needs_you" is the engine's flag (`rules.needs`, or an overdue report of the client's
+    analyst); an open case or report held by someone else is "waiting" (on others); a signal or an expected round is
+    "watching"; a recent decision is "decided". No second rule: each follows from the branch the row came from."""
+    if item["needs_you"]:
+        return "needs_you"
+    if item["kind"] == "decided":
+        return "decided"
+    if item["kind"] in ("signal", "funding"):
+        return "watching"
+    return "waiting"
+
+
 def _decided_state(w: WorkItem, who: str) -> str:
     choice = question_choice(w.evidence, w.decision) if w.item_type == "question" else None
     return f"{choice} \u2014 chosen by {who}" if choice else f"{decision_words(w.decision)} by {who}"
@@ -71,12 +88,13 @@ def build_briefing(db: Session, user: User) -> dict[str, Any]:
             continue
         kind = "question" if w.item_type == "question" else "breach" if w.item_type in BREACH_TYPES else "review"
         base = {**ref(w.borrower_id), "title": w.title, "subject": subject_words(w.title, borrowers[w.borrower_id].name),
-                "severity": w.severity, "work_item_id": str(w.id)}
+                "severity": w.severity, "work_item_id": str(w.id),
+                "why": w.question or None, "due_date": w.due_date.isoformat() if w.due_date else None}
         if w.status == "open":
             prepared_by_me = rules.prepared_by(user, w)
             second_person_blocked = rules.second_person_blocked(user, w)
             if rules.yours(user, w, borrowers[w.borrower_id]):
-                state = "Squad asks" if kind == "question" else "waiting for you"
+                state = "Squad asks" if kind == "question" else WAITING_FOR_YOU
                 items.append({**base, "key": f"item:{w.id}", "kind": kind, "state": state, "needs_you": True,
                               "_due": w.due_date})
             elif rules.awaits_reroute(user, w):
@@ -108,7 +126,7 @@ def build_briefing(db: Session, user: User) -> dict[str, Any]:
             items.append({**ref(ob.borrower_id), "key": f"overdue:{ob.id}", "kind": "overdue_report",
                           "title": f"{document_type_words(ob.document_type)} for {ob.period_end:%B %Y} is overdue",
                           "state": _days(days), "severity": "medium",
-                          "needs_you": mine(ob.borrower_id),
+                          "needs_you": mine(ob.borrower_id), "why": None, "due_date": ob.due_date.isoformat(),
                           "work_item_id": None, "_due": ob.due_date})
 
     # A signal that has an open work item (raised from it, or attached to a chaser) is listed once, as the item.
@@ -131,7 +149,8 @@ def build_briefing(db: Session, user: User) -> dict[str, Any]:
         period = f"{last:%B %Y}" if first == last else f"{first:%B %Y} to {last:%B %Y}"
         items.append({**ref(bid), "key": f"signal:{bid}", "kind": "signal", "title": title,
                       "state": f"watching \u00b7 {period}",
-                      "severity": rows[0].severity, "needs_you": False, "work_item_id": None, "_due": None})
+                      "severity": rows[0].severity, "needs_you": False, "work_item_id": None, "_due": None,
+                      "why": None, "due_date": None})
 
     horizon = today + timedelta(days=FUNDING_WINDOW_DAYS)
     for f in db.execute(select(FundingEvent).where(FundingEvent.status.in_(("expected", "signed")),
@@ -140,12 +159,22 @@ def build_briefing(db: Session, user: User) -> dict[str, Any]:
             items.append({**ref(f.borrower_id), "key": f"funding:{f.id}", "kind": "funding",
                           "title": f"Expected {f.kind.replace('_', ' ')} closes {f.expected_close:%d %B}",
                           "state": f.status, "severity": "low", "needs_you": False, "work_item_id": None,
+                          "why": None, "due_date": f.expected_close.isoformat(),
                           "_due": f.expected_close})
 
     # Most serious first; among equals a breach before an overdue report before a signal, then the earlier due date.
     items.sort(key=lambda i: (SEVERITY_RANK.get(i["severity"], 9), KIND_RANK[i["kind"]], i["_due"] or today))
     for i in items:
         i.pop("_due")
+        i["group"] = _group(i)
+        # the group heading says "waiting for you" once; a row keeps only a state that differs (look audit 02)
+        i["row_state"] = None if i["needs_you"] and i["state"] == WAITING_FOR_YOU else i["state"]
+    group_counts = {"needs_you": sum(1 for i in items if i["group"] == "needs_you"),
+              "waiting": sum(1 for i in items if i["group"] == "waiting"),
+              "watching": len({i["borrower_id"] for i in items if i["group"] == "watching"}),
+              "decided": sum(1 for i in items if i["group"] == "decided")}
+    # The lead card: the most serious thing that needs this person, when it is critical or high (look audit 02).
+    lead = next((i["key"] for i in items if i["needs_you"] and i["severity"] in LEAD_SEVERITIES), None)
 
     overnight = []
     since = now - timedelta(hours=18)
@@ -165,6 +194,7 @@ def build_briefing(db: Session, user: User) -> dict[str, Any]:
     open_clients = sorted(({"borrower_id": str(bid), "code": borrowers[bid].code, "name": borrowers[bid].name, "open": n}
                            for bid, n in counts.items() if bid in borrowers and n > 0), key=lambda c: c["name"])
     return {"as_of": today.isoformat(), "needs_you": sum(1 for i in items if i["needs_you"]), "items": items,
+            "counts": group_counts, "lead": lead,
             "overnight": overnight, "open_clients": open_clients,
             "approvals": {"offered": offered, "waiting": len(build_approvals(db, user)) if offered else 0},
             "oversight": {"offered": user.role in OVERSIGHT_ROLES}}

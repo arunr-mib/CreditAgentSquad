@@ -18,6 +18,7 @@ def _draft(db, borrower):
 def test_a_new_draft_is_unsent_and_written_by_squad(db, world):
     d = _draft(db, world["borrower"])
     assert d["status"] == "draft" and d["created_by"] == "Squad" and d["sent_by"] is None
+    assert d["created_by_kind"] == "squad"  # the screen colours Squad's draft by kind, never by name (look batch 2)
 
 
 def test_editing_changes_the_body_and_keeps_the_history_on_the_ledger(db, world):
@@ -78,6 +79,7 @@ def test_endpoints_enforce_the_permission_and_never_deliver(db, client, world):
     created = client.post(f"/api/v1/borrowers/{world['borrower'].id}/drafts",
                           json={"to": "a@b.example", "subject": "s", "body": "b"})
     assert created.status_code == 201 and created.json()["created_by"] == "Priya Raman"
+    assert created.json()["created_by_kind"] == "user"
 
 
 def _sent_elsewhere(db, d, who):

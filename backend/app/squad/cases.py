@@ -1,6 +1,7 @@
 """One case as a person sees it: the question, the router's view, what happened to it, and what this person may do
 next. Every "may" is the engine's predicate (`workflow.decision_refusal`) read for this viewer; nothing here decides
 who may act. Attachments are read from the ledger, the only record of them."""
+from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import select
@@ -20,6 +21,13 @@ from app.squad.words import DECISION_WORDS, NO_ANALYST_DIRECT, decision_words, n
 
 CANDIDATES = 10
 SEVERITY_RANK = {"critical": 0, "high": 1, "medium": 2, "low": 3}
+
+
+def age_words(since: datetime, now: datetime) -> str:
+    """How long a decision has waited for its approver, in whole days since it was sent (or raised, when it came
+    directly): "sent today", "waiting 1 day", "waiting 3 days". Counted here, so the browser counts nothing."""
+    days = max(0, (now - since).days)
+    return "sent today" if days == 0 else f"waiting {days} day{'s' if days != 1 else ''}"
 
 
 def _history(db: Session, item_ids: list[str], names: dict[str, str]) -> dict[str, list[dict[str, Any]]]:
@@ -141,6 +149,8 @@ def build_approvals(db: Session, user: User) -> list[dict[str, Any]]:
                      "due_date": w.due_date.isoformat() if w.due_date else None,
                      "view": route["text"] if route else None, "routed_by": route["by"] if route else None,
                      "routed_at": route["at"] if route else None, "direct_words": _direct_words(db, w, user),
+                     "age_words": age_words(datetime.fromisoformat(route["at"]) if route else w.created_at,
+                                            datetime.now(UTC)),
                      "returns": sum(1 for e in h if e["kind"] == "returned")})
     rows.sort(key=lambda r: (r["view"] is None, SEVERITY_RANK.get(r["severity"], 9), r["due_date"] or "9999-12-31"))
     return rows

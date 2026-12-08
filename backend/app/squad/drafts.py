@@ -26,7 +26,8 @@ def _fold(events: list[LedgerEvent], names: dict[str, str]) -> dict[str, Any]:
     p = first.payload
     draft = {"draft_id": first.entity_id, "borrower_id": p["borrower_id"], "to": p["to"], "subject": p["subject"],
              "body": p["body"], "kind": p.get("kind", "message"), "work_item_id": p.get("work_item_id"),
-             "status": "draft", "created_by": _who(names, first), "created_at": first.ts.isoformat(),
+             "status": "draft", "created_by": _who(names, first),
+             "created_by_kind": "squad" if first.actor_type == "agent" else "user", "created_at": first.ts.isoformat(),
              "edited_by": None, "sent_by": None, "sent_at": None}
     for event in events[1:]:
         if draft["status"] in ("sent", "withdrawn"):  # nothing after the send counts, whatever the ledger holds
