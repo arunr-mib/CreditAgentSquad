@@ -346,7 +346,7 @@ def test_an_item_is_routed_only_to_someone_who_may_decide_it_and_keeps_its_due_d
     assert refused.status_code == 422 and "cannot decide" in refused.json()["detail"]
     # send first (owner, 8 Dec 2026): a breach of her client goes to the officer with her view (Route), not by assignment
     around = client.post(f"/api/v1/work-items/{breach.id}/assign", json={"assigned_to": str(officer.id)})
-    assert around.status_code == 409 and "sends this case for a decision, with a view" in around.json()["detail"]
+    assert around.status_code == 403 and "sends this case for a decision, with a view" in around.json()["detail"]
     # a client with no analyst has nobody to send, so its breach may be assigned to the officer directly
     unowned = Borrower(code="NOA", name="Nobody's Analytics, Inc.")
     db.add(unowned)

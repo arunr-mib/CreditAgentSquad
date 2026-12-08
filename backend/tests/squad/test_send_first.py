@@ -99,13 +99,19 @@ def test_only_the_clients_analyst_sends_an_unsent_case(db, client, world):
                        json={"to": str(li.id), "view": VIEW}).status_code == 403
     # nor can it be assigned around the send
     r = client.post(f"/api/v1/work-items/{item.id}/assign", json={"assigned_to": str(li.id)})
-    assert r.status_code == 409 and r.json()["detail"] == words.only_the_analyst_sends_words("Priya Raman")
+    assert r.status_code == 403 and r.json()["detail"] == words.only_the_analyst_sends_words("Priya Raman")
 
 
-def test_a_returned_case_waits_again_until_it_is_re_sent(db, world):
+def test_a_return_does_not_unsend_a_case_and_it_waits_until_re_sent(db, world):
+    """The return rule is older than send first; what send first adds: a return does not make the case unsent, so the
+    officer is told it was returned (not that the analyst has yet to send it), and only Priya holds it."""
     item = _breach(db, world["borrower"])
     route_work_item(db, item, user=world["analyst"], to_user_id=world["officer"].id, view=VIEW)
     return_work_item(db, item, user=world["officer"], reason="Attach the October bank statement.")
+    assert workflow.awaits_sending(db, item) is None
+    why = workflow.decision_refusal(db, item, user_id=world["officer"].id, user_role="credit_officer",
+                                    decision="no_action")
+    assert "returned to Priya Raman" in str(why)
     assert workflow.decision_refusal(db, item, user_id=world["officer"].id, user_role="credit_officer",
                                      decision="no_action") is not None
     assert build_approvals(db, world["officer"]) == []
@@ -121,7 +127,7 @@ def test_an_unsent_breach_is_not_in_approvals_nor_counted_for_the_officer(db, wo
     b = build_briefing(db, world["officer"])
     assert b["approvals"] == {"offered": True, "waiting": 0}
     row = next(i for i in b["items"] if i["work_item_id"] == str(item.id))
-    assert row["needs_you"] is False
+    assert row["needs_you"] is False and row["state"] == words.not_yet_sent_words("Priya Raman")  # M1: one wording
     case = build_case(db, item, world["officer"])
     assert case["needs_you"] is False and not any(d["permitted"] for d in case["decisions"])
     assert case["may_return"] is False and case["direct_words"] is None
@@ -146,3 +152,100 @@ def test_the_analyst_is_told_an_unsent_case_is_hers_to_send(db, world):
     officer = build_case(db, item, world["officer"])
     assert officer["may_return"] is True and officer["needs_you"] is True
     assert build_briefing(db, world["officer"])["approvals"] == {"offered": True, "waiting": 1}
+
+
+# ---- fix round 1, I1: send first is per decision, by the permission the decision needs ----
+
+def test_a_breach_grade_decision_on_an_analysts_item_waits_for_the_send(db, client, world, monkeypatch):
+    """A slipped funding round is the analyst's to decide, but reserving rights on it needs `decide_breach`
+    (`workflow.DECISION_PERMISSIONS`): the officer may not take that decision until Priya sends the case."""
+    monkeypatch.setitem(workflow.DECISION_PERMISSIONS, ("test.routed_case", "reserve_rights"), "decide_breach")
+    item = raise_item(db, borrower_id=world["borrower"].id, item_type="test.routed_case", title="Round slipped",
+                      severity="high", question="How should the bank respond?",
+                      allowed_decisions=["note_and_watch", "reserve_rights"], required_permission="decide_work_item")
+    db.commit()
+    sign_in(client, "helen.strand")
+    r = client.post(f"/api/v1/work-items/{item.id}/decide", json={"decision": "reserve_rights", "reason": "Letter."})
+    assert r.status_code == 403 and r.json()["detail"] == words.not_yet_sent_words("Priya Raman") + "."
+    offered = {d["id"]: d["permitted"] for d in build_case(db, item, world["officer"])["decisions"]}
+    assert offered == {"note_and_watch": True, "reserve_rights": False}
+    # the analyst's own decisions stay hers, with no send
+    assert workflow.decision_refusal(db, item, user_id=world["analyst"].id, user_role="analyst",
+                                     decision="note_and_watch") is None
+    route_work_item(db, item, user=world["analyst"], to_user_id=world["officer"].id, view=VIEW)
+    db.commit()
+    r = client.post(f"/api/v1/work-items/{item.id}/decide", json={"decision": "reserve_rights", "reason": "Letter."})
+    assert r.status_code == 200, r.text
+
+
+# ---- fix round 1, I2: "sent" is fixed when it is sent, and no case is left where nobody can act ----
+
+def _name_analyst(db, borrower, analyst):
+    borrower.analyst_id = analyst.id
+    db.flush()
+
+
+def test_a_send_stands_when_the_clients_analyst_changes_and_a_return_goes_to_the_new_analyst(db, world):
+    item = _breach(db, world["borrower"], permission="approve_terms", title="Terms need approval")
+    li, tomas = _user(db, "li.zhang"), _user(db, "tomas.keller")
+    route_work_item(db, item, user=world["analyst"], to_user_id=li.id, view=VIEW)
+    _name_analyst(db, world["borrower"], tomas)
+    assert workflow.awaits_sending(db, item) is None
+    assert workflow.decision_refusal(db, item, user_id=li.id, user_role=li.role, decision="no_action") is None
+    assert build_case(db, item, li)["may_return"] is True and build_case(db, item, li)["return_to"] == "Tomas Keller"
+    return_work_item(db, item, user=li, reason="Attach the amendment.")
+    assert item.assigned_to == tomas.id  # the client's analyst now, not Priya, who no longer holds the client
+    assert build_case(db, item, tomas)["may_route"] is True
+    route_work_item(db, item, user=tomas, to_user_id=li.id, view="Amendment attached.")
+    assert workflow.decision_refusal(db, item, user_id=li.id, user_role=li.role, decision="no_action") is None
+
+
+def test_a_case_sent_directly_while_the_client_had_no_analyst_stays_decidable_once_one_is_named(db, world, unowned):
+    item = _breach(db, unowned, permission="approve_terms", title="Terms need approval")
+    li, omar = _user(db, "li.zhang"), _user(db, "omar.haddad")
+    route_work_item(db, item, user=li, to_user_id=omar.id, view=VIEW)
+    _name_analyst(db, unowned, world["analyst"])
+    assert workflow.awaits_sending(db, item) is None
+    assert workflow.decision_refusal(db, item, user_id=omar.id, user_role=omar.role, decision="no_action") is None
+
+
+def test_a_route_recorded_before_send_first_counts_as_sent(db, world):
+    """Databases from before 8 Dec 2026 (the hosted v2) hold routes with no send mark, some made by an officer. Such a
+    route was the hand-off of its day: the person it went to may decide, as before, so the case is never stuck."""
+    from app.core import ledger
+
+    item = _breach(db, world["borrower"], permission="approve_terms", title="Terms need approval")
+    li, omar = _user(db, "li.zhang"), _user(db, "omar.haddad")
+    item.assigned_to = omar.id
+    ledger.record(db, actor_type="user", actor_id=li.id, action=workflow.ROUTED, entity_type="work_item",
+                  entity_id=item.id, payload={"borrower_id": item.borrower_id, "assigned_to": omar.id, "view": VIEW})
+    db.flush()
+    assert workflow.awaits_sending(db, item) is None
+    assert workflow.decision_refusal(db, item, user_id=omar.id, user_role=omar.role, decision="no_action") is None
+
+
+def test_the_clients_analyst_picks_up_an_unsent_case_held_by_someone_else(db, world, unowned):
+    """A case assigned (not sent) while its client had no analyst is unsent once an analyst is named: the holder may
+    not decide it, so the new analyst may pick it up and send it, or nobody could act."""
+    item = _breach(db, unowned)
+    item.assigned_to = world["officer"].id
+    db.flush()
+    _name_analyst(db, unowned, world["analyst"])
+    assert workflow.decision_refusal(db, item, user_id=world["officer"].id, user_role="credit_officer",
+                                     decision="no_action") is not None
+    assert build_case(db, item, world["analyst"])["may_route"] is True
+    route_work_item(db, item, user=world["analyst"], to_user_id=world["officer"].id, view=VIEW)
+    assert workflow.decision_refusal(db, item, user_id=world["officer"].id, user_role="credit_officer",
+                                     decision="no_action") is None
+
+
+# ---- fix round 1, M3: the line under a case one may not decide is served ----
+
+def test_the_line_for_a_case_not_yours_is_served_and_says_yet_when_it_waits_for_the_send(db, world):
+    item = _breach(db, world["borrower"])
+    officer = build_case(db, item, world["officer"])
+    assert officer["not_yours_words"] == words.not_yours_words(words.not_yet_sent_words("Priya Raman"), yet=True)
+    assert officer["not_yours_words"].endswith("not yours to decide yet.")
+    route_work_item(db, item, user=world["analyst"], to_user_id=world["officer"].id, view=VIEW)
+    admin = build_case(db, item, world["admin"])
+    assert admin["not_yours_words"] == "With Helen Strand. This case is not yours to decide."

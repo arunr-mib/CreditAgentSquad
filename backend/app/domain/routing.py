@@ -27,6 +27,9 @@ from app.domain.workflow import (
     client_refusal,
     decision_refusal,
     owner_refusal,
+    picks_up,
+    return_target,
+    send_mark,
     sender_refusal,
 )
 
@@ -93,9 +96,11 @@ def route_work_item(db: Session, item: WorkItem, *, user: User, to_user_id: uuid
     _require_open(item)
     if not can(user.role, Permission.MANAGE_ACTIONS):
         raise PermissionError("Your role cannot route cases (manage_actions).")
-    if item.assigned_to is not None and item.assigned_to != user.id:
+    taking_back = picks_up(db, item, user_id=user.id)  # send first: the client's analyst takes back an unsent case
+    if item.assigned_to is not None and item.assigned_to != user.id and not taking_back:
         raise ValueError("This case is with someone else; only they can send it on.")
-    owned = owner_refusal(db, item, user_id=user.id, user_role=user.role)
+    owned = (client_refusal(db, item.borrower_id, user_id=user.id, user_role=user.role) if taking_back
+             else owner_refusal(db, item, user_id=user.id, user_role=user.role))
     if owned is not None:
         raise owned
     unsent = sender_refusal(db, item, user_id=user.id)  # send first: only the client's analyst sends it the first time
@@ -120,6 +125,7 @@ def route_work_item(db: Session, item: WorkItem, *, user: User, to_user_id: uuid
         raise RouteBlocked("Squad found more than one document that could be what was asked for — confirm which "
                            "before sending the case back.")
     previous = item.assigned_to
+    mark = send_mark(db, item, user.id)  # fixed now: a later change of analyst does not undo a send
     earlier = {"previous_prepared_by_id": item.prepared_by_id,
                "previous_requires_second_person": bool(item.requires_second_person)}
     item.assigned_to = to.id
@@ -129,7 +135,7 @@ def route_work_item(db: Session, item: WorkItem, *, user: User, to_user_id: uuid
     ledger.record(db, actor_type="user", actor_id=user.id, action=ROUTED, entity_type="work_item",
                   entity_id=item.id, payload={"borrower_id": item.borrower_id, "assigned_to": to.id,
                                               "previous_assigned_to": previous, "view": view,
-                                              **earlier})
+                                              "send": mark, **earlier})
     db.flush()
     return item
 
@@ -147,9 +153,9 @@ def return_work_item(db: Session, item: WorkItem, *, user: User, reason: str,
         raise ValueError("Returning a case needs a reason: what is missing, or what you want done.")
     if len(reason) > MAX_TEXT:
         raise ValueError(f"A reason is at most {MAX_TEXT} characters.")
-    router = uuid.UUID(route.actor_id)
-    if router == user.id:
+    if uuid.UUID(route.actor_id) == user.id:
         raise ValueError("You routed this case yourself; there is no one to return it to.")
+    router = return_target(db, item, route, returner_id=user.id)  # the client's analyst now, if she sent it
     wanted = clean_needs(needs)
     item.assigned_to = router
     ledger.record(db, actor_type="user", actor_id=user.id, action=RETURNED, entity_type="work_item",

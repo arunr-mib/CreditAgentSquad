@@ -390,38 +390,86 @@ def client_refusal(db: Session, borrower_id, *, user_id, user_role: str) -> Perm
     return _not_her_client(db, borrower_id, user_id=user_id, user_role=user_role)
 
 
-def needs_approver(item: WorkItem) -> bool:
-    """The item needs an approver's permission (`roles.APPROVER_PERMISSIONS`), not the analyst's own."""
+def decision_permission(item: WorkItem, decision: str) -> str:
+    """The permission a decision needs: its own (`DECISION_PERMISSIONS`), else the item's."""
+    return DECISION_PERMISSIONS.get((item.item_type, decision)) or item.required_permission
+
+
+def approver_decisions(item: WorkItem) -> set[str]:
+    """The offered decisions that need an approver's permission (`roles.APPROVER_PERMISSIONS`), by each decision's own
+    permission: every decision of a breach; only "reserve rights" and "escalate" of a slipped funding round."""
     from app.core.roles import APPROVER_PERMISSIONS
 
-    return item.required_permission in APPROVER_PERMISSIONS
+    return {d for d in work_items.offered(item.item_type, item.allowed_decisions)
+            if decision_permission(item, d) in APPROVER_PERMISSIONS}
 
 
-def awaits_sending(db: Session, item: WorkItem):
-    """Send first (owner, 8 Dec 2026): a case that needs an approver's permission is not decidable until the client's
-    own analyst has sent it with a view. Returns that analyst (a `User`) while the case waits for her, else None.
-    A client with no named analyst has nobody who may send, so its cases are open to an approver directly
-    (`sent_directly`). The one predicate: the engine's refusals and every screen's list and flag read it."""
+def needs_approver(item: WorkItem, decision: str | None = None) -> bool:
+    """With `decision`: that decision needs an approver. Without: the case as a whole does (every offered decision
+    needs one, as on a breach), so it is an approver's case and not the analyst's own."""
+    approver = approver_decisions(item)
+    if decision is not None:
+        return decision in approver
+    return bool(approver) and approver == set(work_items.offered(item.item_type, item.allowed_decisions))
+
+
+# How a route is marked on the ledger (`payload["send"]`), so that "sent" is fixed when it happens and a later change
+# of analyst does not undo it: "analyst" (sent by the client's analyst of the day), "no_analyst" (the client had no
+# analyst, so the case went to an approver directly), or None (a route that sends nothing new, e.g. by an approver).
+SENT_MARKS = frozenset({"analyst", "no_analyst"})
+
+
+def send_mark(db: Session, item: WorkItem, router_id) -> str | None:
+    """The mark a route by this person carries (see `SENT_MARKS`)."""
+    borrower = _client(db, item)
+    if borrower is None or borrower.analyst_id is None:
+        return "no_analyst"
+    return "analyst" if str(borrower.analyst_id) == str(router_id) else None
+
+
+def _client(db: Session, item: WorkItem):
     from app.domain.credit import Borrower
+
+    return db.get(Borrower, item.borrower_id) if item.borrower_id else None
+
+
+def was_sent(db: Session, item: WorkItem) -> bool:
+    """The case has been sent: a route marked as a send (`SENT_MARKS`), whoever is the client's analyst now. A route
+    with no mark was recorded before send first (8 Dec 2026), when any route was the hand-off: it counts as sent, so
+    no case in an older database is stuck."""
+    from app.core.ledger import LedgerEvent
+
+    payloads = db.execute(select(LedgerEvent.payload).where(
+        LedgerEvent.entity_type == "work_item", LedgerEvent.entity_id == str(item.id),
+        LedgerEvent.action == ROUTED)).scalars()
+    return any("send" not in (p or {}) or (p or {}).get("send") in SENT_MARKS for p in payloads)
+
+
+def unsent(db: Session, item: WorkItem):
+    """Send first (owner, 8 Dec 2026), the one predicate: while an open case with any decision that needs an approver
+    has not been sent by its client's analyst, returns that analyst (a `User`, the one person who may send it); else
+    None. A client with no named analyst has nobody to send, so its cases go to an approver directly."""
     from app.domain.org import User
 
-    if item.status != "open" or not needs_approver(item):
+    if item.status != "open" or not approver_decisions(item):
         return None
-    borrower = db.get(Borrower, item.borrower_id) if item.borrower_id else None
-    if borrower is None or borrower.analyst_id is None:
-        return None
-    if str(borrower.analyst_id).lower() in routed_by(db, item):
+    borrower = _client(db, item)
+    if borrower is None or borrower.analyst_id is None or was_sent(db, item):
         return None
     return db.get(User, borrower.analyst_id)
 
 
-def sent_directly(db: Session, item: WorkItem) -> bool:
-    """The exception to send first: the case needs an approver and its client has no analyst to send it."""
-    from app.domain.credit import Borrower
+def awaits_sending(db: Session, item: WorkItem, decision: str | None = None):
+    """`unsent`, read for one decision (does this decision wait for the send?) or, without one, for the case as a
+    whole (does every decision wait: the case is the analyst's to send, not to decide)."""
+    return unsent(db, item) if needs_approver(item, decision) else None
 
+
+def sent_directly(db: Session, item: WorkItem) -> bool:
+    """The exception to send first: an approver's case whose client has no analyst to send it."""
     if item.status != "open" or not needs_approver(item):
         return False
-    borrower = db.get(Borrower, item.borrower_id) if item.borrower_id else None
+    borrower = _client(db, item)
     return borrower is None or borrower.analyst_id is None
 
 
@@ -429,10 +477,29 @@ def sender_refusal(db: Session, item: WorkItem, *, user_id) -> PermissionError |
     """Who may send (route or assign) a case: while it waits to be sent, only the client's analyst."""
     from app.squad.words import only_the_analyst_sends_words
 
-    analyst = awaits_sending(db, item)
+    analyst = unsent(db, item)
     if analyst is None or str(analyst.id) == str(user_id):
         return None
     return PermissionError(only_the_analyst_sends_words(analyst.name))
+
+
+def picks_up(db: Session, item: WorkItem, *, user_id) -> bool:
+    """The client's analyst may take back an unsent case that is with someone else, to send it: the holder may not
+    decide what she has not sent, so otherwise nobody could act (e.g. assigned while the client had no analyst)."""
+    analyst = unsent(db, item)
+    return analyst is not None and str(analyst.id) == str(user_id) and item.assigned_to is not None and \
+        str(item.assigned_to) != str(user_id)
+
+
+def return_target(db: Session, item: WorkItem, route, *, returner_id) -> uuid.UUID:
+    """Who a returned case goes back to: the client's analyst now when the route was the analyst's send (so a change
+    of analyst never leaves it with someone who no longer holds the client), else the person who routed it."""
+    borrower = _client(db, item)
+    router = uuid.UUID(route.actor_id)
+    analyst = borrower.analyst_id if borrower is not None else None
+    if (route.payload or {}).get("send") == "analyst" and analyst is not None and str(analyst) != str(returner_id):
+        return analyst
+    return router
 
 
 def decision_refusal(db: Session, item: WorkItem, *, user_id, user_role: str, decision: str | None = None,
@@ -477,8 +544,8 @@ def decision_refusal(db: Session, item: WorkItem, *, user_id, user_role: str, de
             return exc
     if str(user_id).lower() in {str(r).lower() for r in routed_by(db, item)}:
         return SecondPersonRequired("You sent this case for a decision with your view; a second person must decide it.")
-    if not receiving:  # send first: no approver decides a case its client's analyst has not sent with a view
-        analyst = awaits_sending(db, item)
+    if not receiving:  # send first: no approver takes a decision its client's analyst has not sent with a view
+        analyst = awaits_sending(db, item, decision)
         if analyst is not None:
             from app.squad.words import not_yet_sent_words
 
