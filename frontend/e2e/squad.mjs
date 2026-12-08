@@ -84,11 +84,31 @@ journey('home: the count equals the items listed, and each item opens its own cl
   }
 });
 
+/** Send first (owner, 8 Dec 2026): an approver decides nothing the client's analyst has not sent. As the analyst, send one
+ * case her home lists as hers to send to Helen Strand with a view, through the same API the route form posts to. A
+ * covenant breach is sent only if nothing else is waiting: the hand-off journey needs one of hers still unsent. */
+async function sendOneCase(page) {
+  const toSend = (await api(page, '/me/briefing')).items.filter((i) => i.needs_you && i.state === 'yours to send');
+  const cases = await Promise.all(toSend.map((i) => api(page, `/cases/${i.work_item_id}`)));
+  cases.sort((x, y) => Number(x.item_type === 'covenant.breach') - Number(y.item_type === 'covenant.breach'));
+  for (const c of cases) {
+    const helen = c.route_to?.find((p) => p.name === 'Helen Strand');
+    if (!c.may_route || !helen) continue;
+    const r = await page.request.post(`${BASE}/api/v1/work-items/${c.work_item_id}/route`, { data: { to: helen.id, view: 'The certificate and our test disagree; please decide.' } });
+    assert(r.ok(), `the analyst could not send ${c.work_item_id}: ${r.status()}`);
+    return c.work_item_id;
+  }
+  throw new Error('the seeded book should leave the analyst a case to send (send first)');
+}
+
 journey('rows name the client once, and at 1000 px every Approvals subject is shown unclipped (final review I5)', async ({ page }) => {
   await page.setViewportSize({ width: 1000, height: 900 });
+  let sent = null;
   for (const email of [ANALYST, OFFICER]) {
     await page.context().clearCookies(); // sign the previous person out
     await signIn(page, email);
+    // a fresh book has nothing in Approvals until an analyst sends a case (send first): the analyst sends one
+    if (email === ANALYST) sent = await sendOneCase(page);
     const { b } = await record(page);
     await page.getByRole('list', { name: 'Needs you' }).or(page.getByText('Nothing needs you.', { exact: true })).first().waitFor();
     for (const row of await page.locator('a.sq-row').all()) {
@@ -97,10 +117,11 @@ journey('rows name the client once, and at 1000 px every Approvals subject is sh
       if (named) assert(text.split(named.borrower_name).length === 2, `a home row names ${named.borrower_name} twice: ${text}`);
     }
   }
+  assert((await api(page, '/me/approvals')).some((r) => r.work_item_id === sent), 'the case the analyst sent is not in the officer’s Approvals');
   await page.goto(`${BASE}/approvals`);
   await page.locator('[data-ready]').waitFor();
   const rows = await page.getByRole('list', { name: 'Decisions waiting' }).locator('.sq-rowtitle').all();
-  assert(rows.length > 0, 'the officer should have decisions waiting in the seeded book');
+  assert(rows.length > 0, 'the officer should have the case the analyst sent waiting in Approvals');
   for (const title of rows) {
     const clipped = await title.evaluate((el) => el.scrollHeight > el.clientHeight + 1);
     assert(!clipped, `an Approvals subject is clipped at 1000 px: ${await title.innerText()}`);
