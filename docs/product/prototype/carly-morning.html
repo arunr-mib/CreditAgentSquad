@@ -8,23 +8,23 @@
    Single deliberate light look (the product's warm-white shell), with a dark focus panel for the officer's decision. */
 :root {
   --ground: #f5f3ee; --surface: #ffffff; --sunk: #efebe3; --line: #e3ded3; --line-strong: #cfc8ba;
-  --on-ink: #ffffff; --paper: #fbfaf6; --paper-ink: #2b2925; --hair: #f0ece5; --tint: #fcfbff; --bubble: #e9e5dc; --hover: #fbfaf7; --me: #2f6f8f;
+  --on-ink: #ffffff; --paper: #fbfaf6; --paper-ink: #2b2925; --hair: #f0ece5; --tint: #f7fafc; --bubble: #e9e5dc; --hover: #fbfaf7; --me: #2f6f8f;
   --ink: #161513; --ink-2: #4f4a42; --ink-3: #8a847a;
   --ember: #f2643a; --ember-ink: #1c0c05; --ember-soft: #fde9e1;
-  --squad: #6a4cf5; --squad-ink: #3d2a9e; --squad-soft: #f2efff; --squad-line: #ddd5ff;
+  --squad: #4a6b8a; --squad-ink: #1e3a5f; --squad-soft: #ebf1f5; --squad-line: #cbd8e2; --mark: #1e3a5f; --mark-core: #0f766e;
   --ok: #217a4c; --ok-soft: #e4f3ea; --warn: #8f5a00; --warn-soft: #fbeed3; --bad: #a8261c; --bad-soft: #fbe6e1;
   --night: #171614; --night-2: #23211e; --night-line: #3a3631; --night-ink: #f3efe8; --night-ink-2: #aaa398;
   --f-ui: "Inter Tight", "Inter", system-ui, sans-serif; --f-mono: "Geist Mono", ui-monospace, monospace; --f-doc: "Newsreader", Georgia, serif;
   --r: 14px; --shadow: 0 1px 2px rgba(22,21,19,.04), 0 8px 28px rgba(22,21,19,.07);
   color-scheme: light;
 }
-/* colour variants: same meanings (red breach, amber attention, green verified, lavender = Squad), different grounds */
+/* colour variants: same meanings (red breach, amber attention, green verified, steel navy = Squad), different grounds */
 :root[data-look="cool"] { --ground: #f1f3f6; --sunk: #e7ebf0; --line: #dce1e8; --line-strong: #c3cad4; --ink: #13161b; --ink-2: #49505b; --ink-3: #737b87; --paper: #fafbfc; --hair: #edf0f4; --bubble: #e1e6ee; --hover: #f7f9fb; --me: #33557a; }
 :root[data-look="lavender"] { --ground: #f4f2fb; --sunk: #ebe7f7; --line: #e0dbf0; --line-strong: #c9c1e4; --ink: #1a1726; --ink-2: #4d4862; --ink-3: #77718d; --paper: #fcfbff; --hair: #efecf8; --bubble: #e4def6; --hover: #f8f6fd; --me: #4a35b8; }
 :root[data-look="sage"] { --ground: #f0f3ee; --sunk: #e5eae1; --line: #d9e0d4; --line-strong: #c0cab9; --ink: #151a14; --ink-2: #4a5347; --ink-3: #717b6c; --paper: #fbfcfa; --hair: #ecf0e9; --bubble: #dfe7da; --hover: #f7f9f5; --me: #3f6b4a; }
 :root[data-look="night"] { color-scheme: dark; --ground: #141318; --surface: #1d1c22; --sunk: #25242b; --line: #2f2e36; --line-strong: #46444f; --ink: #f1eff5; --ink-2: #bbb7c6; --ink-3: #8a8695; --on-ink: #141318;
-  --hair: #29282f; --tint: #211e2b; --bubble: #2d2b35; --hover: #232229; --me: #8f7bf0;
-  --squad: #a493ff; --squad-ink: #cbbfff; --squad-soft: #262140; --squad-line: #3d3561;
+  --hair: #29282f; --tint: #1a2029; --bubble: #2d2b35; --hover: #232229; --me: #4a6b8a;
+  --squad: #8fb0d0; --squad-ink: #c3d5e6; --squad-soft: #1b2836; --squad-line: #34495e; --mark: #8fb0d0; --mark-core: #2aa198;
   --ok: #7fd3a0; --ok-soft: #17301f; --warn: #f0c06a; --warn-soft: #36290f; --bad: #ff9b8f; --bad-soft: #3a1b17; --night: #201e26; --night-2: #2a2831; --night-line: #423f4b; --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 28px rgba(0,0,0,.35); }
 * { box-sizing: border-box; }
 html, body { height: 100%; }
@@ -65,7 +65,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .rail { overflow-y: auto; }
 .rail { border-right: 1px solid var(--line); padding: 20px 14px; display: flex; flex-direction: column; gap: 4px; }
 .who { display: flex; align-items: center; gap: 12px; padding: 4px 8px 18px; }
-.orb { width: 42px; height: 42px; border-radius: 21px; flex-shrink: 0; background: radial-gradient(circle at 34% 30%, #c3b5ff 0%, var(--squad) 55%, #34209a 100%); box-shadow: 0 0 0 4px var(--squad-soft); }
+.orb { width: 42px; height: 42px; border-radius: 21px; flex-shrink: 0; background: radial-gradient(circle at 34% 30%, #cbd8e2 0%, var(--squad) 55%, #1e3a5f 100%); box-shadow: 0 0 0 4px var(--squad-soft); }
 .orb.sm { width: 28px; height: 28px; box-shadow: none; }
 .who b { display: block; font-size: 16px; }
 .status { font-size: 12px; color: var(--squad-ink); display: flex; align-items: center; gap: 6px; }
@@ -233,7 +233,7 @@ label.lbl { font-size: 13px; font-weight: 600; }
 .endcard h2 { margin: 0; font-size: 26px; letter-spacing: -.02em; }
 
 /* documents stay paper in every colour variant */
-.page, .clause { --squad: #6a4cf5; --squad-soft: #f2efff; --warn: #8f5a00; --warn-soft: #fbeed3; --line-strong: #cfc8ba; --ink-3: #8a847a; color: var(--paper-ink); }
+.page, .clause { --squad: #4a6b8a; --squad-soft: #ebf1f5; --warn: #8f5a00; --warn-soft: #fbeed3; --line-strong: #cfc8ba; --ink-3: #8a847a; color: var(--paper-ink); }
 :root[data-look="night"] { --paper: #f7f5ef; }
 /* document viewer + spread */
 .viewer { display: flex; flex-direction: column; min-width: 0; border-right: 1px solid var(--line); }
@@ -440,7 +440,7 @@ button.chip.cite { color: var(--squad-ink); border-color: var(--squad-line); }
     { co: "Pellucid Sensors", sector: "Industrial IoT · Series A", cash: 6.3, burn: 0.22, cov: ["ok", "Compliant"], next: "—", trend: [27, 27.5, 28.0, 28.3, 28.5, 28.6] },
   ];
   const CHATS = [{ id: "datamarrow", label: "Datamarrow Inc", co: "Datamarrow Inc", short: "DM" }, { id: "cindrel", label: "Cindrel Tech · October", co: "Cindrel Tech", short: "CT" }, { id: "calvere", label: "Calvere Health", co: "Calvere Health", short: "CH" }];
-  const LOOKS = [["warm", "Warm paper", "#f5f3ee", "#161513"], ["cool", "Cool slate", "#f1f3f6", "#33557a"], ["lavender", "Lavender mist", "#f4f2fb", "#4a35b8"], ["sage", "Sage", "#f0f3ee", "#3f6b4a"], ["night", "Night", "#141318", "#a493ff"]];
+  const LOOKS = [["warm", "Warm paper", "#f5f3ee", "#161513"], ["cool", "Cool slate", "#f1f3f6", "#33557a"], ["lavender", "Lavender mist", "#f4f2fb", "#4a35b8"], ["sage", "Sage", "#f0f3ee", "#3f6b4a"], ["night", "Night", "#141318", "#8fb0d0"]];
   const pref = (k, d) => { try { return localStorage.getItem(k) || d; } catch { return d; } };
   const savePref = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
   let look = pref("squad-look2", "night"); let railC = pref("squad-rail2", "closed") === "closed";
@@ -490,7 +490,7 @@ button.chip.cite { color: var(--squad-ink); border-color: var(--squad-line); }
     const r = 11, core = state === "needs" ? 15 : 17;
     const dots = SMALL.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${state === "work" && i % 2 ? r * 0.75 : r}" ${state === "work" && i % 2 ? 'opacity="0.7"' : ""}/>`).join("");
     const ring = state === "needs" ? ` stroke="var(--ember)" stroke-width="${size < 24 ? 7 : 5.5}"` : "";
-    return `<svg class="mk" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true"><g class="dots ${state === "work" ? "orbit" : ""}" fill="#8f7bf0">${dots}</g><circle class="cr ${state === "work" ? "core" : ""}" cx="50" cy="50" r="${core}" fill="#4a35b8"${ring}/></svg>`;
+    return `<svg class="mk" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true"><g class="dots ${state === "work" ? "orbit" : ""}" fill="var(--mark)">${dots}</g><circle class="cr ${state === "work" ? "core" : ""}" cx="50" cy="50" r="${core}" fill="var(--mark-core)"${ring}/></svg>`;
   };
   // The work trail: which agent did what, in plain words. Agents are Squad's specialists; "Code" is plain calculation, no AI.
   const TRAIL = [
