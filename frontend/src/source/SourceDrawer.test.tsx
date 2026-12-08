@@ -237,7 +237,9 @@ describe('a calculation that leaves a stored line out', () => {
     const section = await within(drawer).findByRole('region', { name: 'Not counted in this calculation' });
     expect(section).toHaveTextContent('Cash pledged or restricted');
     expect(section).toHaveTextContent('On file in Total cash, beside Cash in operating accounts. This method does not use it.');
-    await userEvent.click(within(section).getByRole('button', { name: /\$1,500,000/ }));
+    // one unit per view (look batch 2): beside a table in USD thousands, the lines left out are in USD thousands too
+    expect(section).toHaveTextContent('USD thousands');
+    await userEvent.click(within(section).getByRole('button', { name: /^\$1,500,/ }));
     expect(await within(screen.getByRole('dialog')).findByText('Cash pledged or restricted', { selector: 'h2' })).toBeInTheDocument();
   });
 
@@ -247,7 +249,17 @@ describe('a calculation that leaves a stored line out', () => {
     told.facts = { ...told.facts, [REPORTED.id]: REPORTED } as never;
     mockApi({ [`/api/v1/ui/facts/${CASH.id}/source`]: base(CASH, { calculation: told as never }), '/api/v1/ui/facts?': { [OPERATING.id]: OPERATING, [PLEDGED.id]: PLEDGED } });
     const section = await within(await openSource(CASH.id)).findByRole('region', { name: 'Not counted in this calculation' });
-    expect(section).toHaveTextContent('The reported figure, $6,100,000, includes this line: it equals this calculation’s result plus it. Checked by code.');
+    expect(section).toHaveTextContent('The reported figure, $6,100 thousand, includes this line: it equals this calculation’s result plus it. Checked by code.');
+  });
+
+  it('sets the heading figure in the table’s unit: one unit per view (look audit, evidence drawer)', async () => {
+    mockApi({ [`/api/v1/ui/facts/${CASH.id}/source`]: base(CASH, { calculation: calculation(LEFT) as never }), '/api/v1/ui/facts?': { [OPERATING.id]: OPERATING, [PLEDGED.id]: PLEDGED } });
+    const drawer = await openSource(CASH.id);
+    await within(drawer).findByRole('region', { name: 'Calculation' });
+    expect(drawer).toHaveTextContent('USD thousands, ratios as stated');
+    expect(within(drawer).getByText('$4,600')).toBeInTheDocument();
+    // no dollar figure in whole dollars beside the thousands (the Record section's stored value names its own unit)
+    expect(drawer).not.toHaveTextContent(/\$\d{1,3},\d{3},\d{3}/);
   });
 
   it('does not say so when the server found no exact sum', async () => {
