@@ -36,6 +36,18 @@ function OnFile({ received, ts }: { received?: string | null; ts: string }) {
   return <span className="sq-faint">{received ? `received ${formatDate(received)} · ` : ''}put on file <Time ts={ts} /></span>;
 }
 
+/** A case's heading: the title, the severity capsule, and its state. Only an actionable state ("Needs your call") is a
+ * capsule; any other state ("With Helen Strand", "Not yet sent to a credit officer…") is plain secondary text, so no
+ * capsule ever holds a sentence or wraps. */
+export function CaseHead({ message, state }: { message: Extract<ThreadMessage, { type: 'case' }>; state: { text: string; needsYou: boolean } }) {
+  return (
+    <header className="sq-msghead">
+      <b>{message.subject ?? message.title}</b> <span className={severityTagClass(message.severity)}>{word('severities', message.severity)}</span>{' '}
+      {state.needsYou ? <span className="sq-tag sq-tag-needs">{state.text}</span> : <span className="sq-muted">{state.text}</span>} <Time ts={message.ts} />
+    </header>
+  );
+}
+
 export function MessageView({ message, focused, borrowerCode, thread = [] }: { message: ThreadMessage; focused: boolean; borrowerCode: string; thread?: ThreadMessage[] }) {
   const source = useSource();
   const navigate = useNavigate();
@@ -51,7 +63,7 @@ export function MessageView({ message, focused, borrowerCode, thread = [] }: { m
       const state = caseState(message, thread);
       return (
         <article className="sq-msg sq-card" data-work-item={message.work_item_id} data-focused={focused ? 'true' : undefined} aria-current={focused ? 'true' : undefined}>
-          <header className="sq-msghead"><b>{message.subject ?? message.title}</b> <span className={severityTagClass(message.severity)}>{word('severities', message.severity)}</span> <span className={state.needsYou ? 'sq-tag sq-tag-needs' : 'sq-tag'}>{state.text}</span> <Time ts={message.ts} /></header>
+          <CaseHead message={message} state={state} />
           <p>{message.question}</p>
           <div className="sq-actions">
             {focused ? null : (
