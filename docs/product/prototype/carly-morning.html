@@ -48,12 +48,33 @@ button { cursor: pointer; }
 @keyframes sq-sweep { 0% { transform: translateX(0); } 72%, 100% { transform: translateX(150px); } }
 @keyframes sq-rim { 0%, 100% { opacity: .15; } 50% { opacity: 1; } }
 .mk.blink .shutter { animation: sq-shut 6.5s ease-in-out infinite; }
-.pres.speak .mk.blink .shutter { animation: sq-shut-once .65s ease-in-out; }
+/* the header mark is a solid object (.m3): the face, a stack of edge layers, a side strip and a back plate, turned in 3D.
+   At rest, one 8 s cycle: the shutter blinks, the mark looks left and right, then makes one full turn.
+   A new Squad message: one full turn with a flare. Working: it looks left and right while the eyes scan. */
+.m3 { display: block; flex-shrink: 0; perspective: 300px; }
+.m3 .turn { display: block; position: relative; width: 100%; height: 100%; transform-style: preserve-3d; }
+.m3 .turn > * { position: absolute; left: 0; top: 0; }
+.m3 .mk { transform: translateZ(calc(var(--d) / 2)); backface-visibility: hidden; }
+.m3 .ply { display: block; overflow: visible; transform: translateZ(calc(var(--d) * var(--z))); }
+.m3 .back { transform: rotateY(180deg) translateZ(calc(var(--d) / 2)); backface-visibility: hidden; }
+.m3 .side { left: 50%; top: 6%; height: 88%; width: var(--d); margin-left: calc(var(--d) / -2); border-radius: 2px; background: linear-gradient(#7c756b, #4b4640 45%, #2c2925); transform: rotateY(90deg); }
+@keyframes sq-shut8 { 0%, 5% { transform: translateY(-52px); } 8.5%, 10.5% { transform: translateY(0); } 15%, 100% { transform: translateY(-52px); } }
+@keyframes sq-idle { 0%, 18% { transform: rotateX(0deg) rotateY(0deg) scale(1); } 28% { transform: rotateX(5deg) rotateY(-24deg) scale(1); } 44% { transform: rotateX(5deg) rotateY(24deg) scale(1); } 56%, 62% { transform: rotateX(0deg) rotateY(0deg) scale(1); } 67% { transform: rotateX(0deg) rotateY(-26deg) scale(1); } 77% { transform: rotateX(8deg) rotateY(180deg) scale(1.1); } 87%, 100% { transform: rotateX(0deg) rotateY(360deg) scale(1); } }
+@keyframes sq-turn { 0% { transform: rotateX(0deg) rotateY(0deg) scale(1); } 50% { transform: rotateX(8deg) rotateY(180deg) scale(1.14); } 100% { transform: rotateX(0deg) rotateY(360deg) scale(1); } }
+@keyframes sq-flare { 0%, 100% { filter: drop-shadow(0 0 0 rgba(96,165,250,0)); } 45% { filter: drop-shadow(0 0 9px rgba(96,165,250,.85)); } }
+@keyframes sq-look { 0%, 100% { transform: rotateX(4deg) rotateY(0deg); } 25% { transform: rotateX(4deg) rotateY(28deg); } 75% { transform: rotateX(4deg) rotateY(-28deg); } }
+.m3 .mk.blink .shutter { animation: sq-shut8 8s ease-in-out infinite; }
+.m3.idle .turn { animation: sq-idle 8s ease-in-out infinite; }
+.pres.speak .m3 .turn { animation: sq-turn 1.1s cubic-bezier(.45,0,.25,1); }
+.pres.speak .m3 { animation: sq-flare 1.1s ease-out; }
+.pres.speak .m3 .mk.blink .shutter { animation: none; }
+.m3.work .turn { animation: sq-look 2.4s ease-in-out infinite; }
+.m3 .mk.work .eyes { animation-duration: 2.4s; }
 .mk.work .eyes { animation: sq-scan 1.4s ease-in-out infinite; }
 .mk.work .lid { animation: sq-eyeglow 1.4s ease-in-out infinite; }
 .mk.work .sweep { opacity: 1; animation: sq-sweep 1.8s ease-in-out infinite; }
 .mk.work .rimglow { animation: sq-rim 1.6s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { .mk.blink .shutter, .pres.speak .mk.blink .shutter, .mk.work .eyes, .mk.work .lid, .mk.work .sweep, .mk.work .rimglow { animation: none; } .mk.work .sweep { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .m3, .m3 .turn, .pres.speak .m3, .pres.speak .m3 .turn, .m3.idle .turn, .m3.work .turn, .m3 .mk.blink .shutter, .mk.blink .shutter, .mk.work .eyes, .mk.work .lid, .mk.work .sweep, .mk.work .rimglow { animation: none; } .mk.work .sweep { opacity: 0; } }
 
 /* presenter strip */
 .strip { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 30; background: #161513; color: #f3efe8;
@@ -320,7 +341,7 @@ body.railc .srcs { display: none; }
 .atag.det { background: var(--ok-soft); border-color: color-mix(in srgb, var(--ok) 28%, transparent); color: var(--ok); }
 .trail li .who2 .atag { margin-top: 5px; }
 /* presence: Squad's state, centred above the conversation */
-.presence { display: flex; flex-direction: column; align-items: center; padding: 10px 32px 2px; }
+.presence { display: flex; flex-direction: column; align-items: center; padding: 2px 32px 0; }   /* tight, so the 52 px mark costs no pane height */
 .say { height: 22px; margin-top: 2px; font-size: 12.5px; color: var(--ink-2); text-align: center; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .say span { animation: rise .25s ease-out both; }
 .say b { color: var(--ok); }
@@ -534,6 +555,14 @@ button.chip.cite { color: var(--squad-ink); border-color: var(--squad-line); }
     const eye = (x) => `<rect class="glow" x="${x - 5.5}" y="41.5" width="11" height="17" rx="5.5" fill="#60a5fa" filter="url(#sqGlow)"/><rect x="${x - 5}" y="42" width="10" height="16" rx="5" fill="#60a5fa"/><rect x="${x - 2.4}" y="45" width="4.8" height="10" rx="2.4" fill="#bfdbfe" filter="url(#sqSoft)"/>`;
     return `<svg class="mk ${state === "work" ? "work" : live ? "blink" : ""}" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true"><path d="${SHELL}" fill="url(#sqShell)"/><path d="${SHELL}" fill="none" stroke="url(#sqBevel)" stroke-width="2.4" transform="translate(50 50) scale(.955) translate(-50 -50)"/><rect ${VISOR} fill="url(#sqGlass)"/><path d="M21 41C22 31 28 28.5 50 28.5C72 28.5 78 31 79 41C70 36.5 60 35 50 35C40 35 30 36.5 21 41Z" fill="#fff" opacity=".1"/><g class="eyes"><g class="lid">${eye(35)}${eye(65)}</g></g><g clip-path="url(#sqClip)"><rect class="sweep" x="-30" y="25" width="26" height="50" fill="url(#sqSweep)"/><g class="shutter"><rect x="15" y="25" width="70" height="50" fill="url(#sqShut)"/><rect x="15" y="73.2" width="70" height="1.8" fill="#60a5fa"/></g></g><rect class="rimglow" ${VISOR} fill="none" stroke="#60a5fa" stroke-width="6" filter="url(#sqGlow)"/><rect class="rim" ${VISOR} fill="none" stroke="#60a5fa" stroke-width="${size < 24 ? 1 : 1.5}" vector-effect="non-scaling-stroke"/></svg>`;
   };
+  // The header mark as a solid object: back plate, edge layers one pixel apart, a side strip (seen edge-on), then the face.
+  const solid = (size, state) => {
+    const d = Math.round(size * .17);
+    const ply = (z, cls, inner) => `<svg class="ply ${cls}" style="--z:${z}" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true">${inner}</svg>`;
+    let edges = ""; for (let i = 1; i < d; i++) edges += ply((i / d - .5).toFixed(3), "", `<path d="${SHELL}" fill="${i > d - 3 ? "#5f5951" : "#3f3b36"}"/>`);
+    const back = ply(0, "back", `<path d="${SHELL}" fill="url(#sqShell)"/><path d="${SHELL}" fill="none" stroke="url(#sqBevel)" stroke-width="2.4" transform="translate(50 50) scale(.955) translate(-50 -50)"/><circle cx="50" cy="50" r="15" fill="#191c22"/><circle cx="50" cy="50" r="15" fill="none" stroke="#60a5fa" stroke-width="2.5"/><circle cx="50" cy="50" r="4.5" fill="#60a5fa"/>`);
+    return `<span class="m3 ${state === "work" ? "work" : "idle"}" style="width:${size}px;height:${size}px;--d:${d}px"><span class="turn">${back}${edges}<i class="side"></i>${mark(size, state, true)}</span></span>`;
+  };
   // The work trail: which agent did what, in plain words. Agents are Squad's specialists; "Code" is plain calculation, no AI.
   const TRAIL = [
     ["Intake agent", "files incoming documents", "Filed Datamarrow's October compliance certificate (the monthly form where the CFO reports the covenant figures and signs that they comply). Checked it is Datamarrow's, for October.", "✓ right client and month"],
@@ -573,9 +602,9 @@ button.chip.cite { color: var(--squad-ink); border-color: var(--squad-line); }
     collapse: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>',
     expand: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
   };
-  let lookOpen = false; let tempRail = false; let userDw = 0; let dragAt = 0; let speakUntil = 0;
+  let lookOpen = false; let tempRail = false; let userDw = 0; let dragAt = 0; let speakUntil = 0; let presHtml = "";
   // A new Squad message refreshes the header mark (it used to turn the old dot mark one step).
-  const speak = () => { speakUntil = Date.now() + 950; presence(); setTimeout(() => { if (Date.now() >= speakUntil) presence(); }, 1000); };
+  const speak = () => { speakUntil = Date.now() + 1100; presence(); setTimeout(() => { if (Date.now() >= speakUntil) presence(); }, 1150); };
   // What still needs Carly at this point in the morning: Cindrel's figure and the Datamarrow case. Calvere's late package is a line in the briefing, not a case.
   function needsYou() {
     const cindrel = !run.fixed;
@@ -593,7 +622,8 @@ button.chip.cite { color: var(--squad-ink); border-color: var(--squad-line); }
     const n = needsYou();
     const state = working ? "work" : helen || n ? "needs" : "rest";
     const text = helen ? "1 decision waiting for you" : s.live ? "working · checking Datamarrow's October certificate" : working ? "working on your question" : n ? `${n} thing${n === 1 ? "" : "s"} need${n === 1 ? "s" : ""} you · watching 12 clients` : "all clear · watching 12 clients";
-    $("presence").innerHTML = `<div class="pres ${Date.now() < speakUntil ? "speak" : ""}" title="Credit Squad · ${text}">${mark(42, state, true)}<b>Credit Squad</b><span class="sr">: ${text}</span></div><div class="say" role="status" aria-live="polite">${sayText ? `<span>${sayText}</span>` : ""}</div>`;
+    const html = `<div class="pres ${Date.now() < speakUntil ? "speak" : ""}" title="Credit Squad · ${text}">${solid(52, state)}<b>Credit Squad</b><span class="sr">: ${text}</span></div><div class="say" role="status" aria-live="polite">${sayText ? `<span>${sayText}</span>` : ""}</div>`;
+    if (html !== presHtml) { $("presence").innerHTML = html; presHtml = html; }   // an unchanged header is left alone, so its animation is not restarted mid-turn
   }
   function rail() {
     const helen = helenView();
