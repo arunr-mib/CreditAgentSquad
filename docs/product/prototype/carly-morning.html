@@ -392,18 +392,18 @@ button.chip.cite { color: var(--squad-ink); border-color: var(--squad-line); }
 .ledger li .mono { color: var(--ink-3); font-size: 12px; padding-top: 2px; }
 
 /* end-of-walkthrough summary */
-.summary { display: flex; flex-direction: column; gap: 16px; }
-.summary h2 { margin: 0; font-size: 26px; letter-spacing: -.02em; }
+.summary { display: flex; flex-direction: column; gap: 12px; }
+.summary h2 { margin: 0; font-size: 24px; letter-spacing: -.02em; }
 .sumgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.sumgrid section { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+.sumgrid section { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 13px 16px 14px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
 .sumgrid h3 { margin: 0; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-3); }
-.sumgrid ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+.sumgrid ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 3px; }
 .sumgrid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); } .sumgrid.one { grid-template-columns: 1fr; }
-.sumline { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 15px; padding-bottom: 6px; } .sumline .links { margin-left: auto; display: inline-flex; align-items: center; gap: 18px; }
-.tl { list-style: none; margin: 4px 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); position: relative; }
+.sumline { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 15px; } .sumline .links { margin-left: auto; display: inline-flex; align-items: center; gap: 18px; }
+.tl { list-style: none; margin: 2px 0 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); position: relative; }
 .tl::before { content: ""; position: absolute; left: 8.33%; right: 8.33%; top: 6px; height: 2px; background: var(--line-strong); }
-.tl li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; font-size: 14px; }
-.tl i { width: 14px; height: 14px; border-radius: 50%; background: var(--ground); border: 2px solid var(--ink-3); margin-bottom: 6px; }
+.tl li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 0; text-align: center; font-size: 14px; }
+.tl i { width: 14px; height: 14px; border-radius: 50%; background: var(--ground); border: 2px solid var(--ink-3); margin-bottom: 3px; }
 .tl li.sq i { border-color: var(--squad); } .tl li.ok i { background: var(--ok); border-color: var(--ok); }
 .tl .mono { font-size: 12px; color: var(--ink-3); } .tl small { font-size: 12px; color: var(--ink-3); }
 .proto { font-size: 12px; color: var(--ink-3); font-style: italic; }
@@ -790,7 +790,7 @@ Carly, Credit Analyst</textarea></div>
     const li = (a) => a.filter(Boolean).map((x) => `<li>${x}</li>`).join("");
     const TL = [["7:02", "Briefing", "Squad", "sq"], ["9:14", "Miss found", "Squad and code", "sq"], ["9:52", "Routed", "Carly (CA)", "", "Carly Reyes, credit analyst"], ["10:31", "Returned", "Helen (SCO)", "", "Helen Strand, senior credit officer"], ["10:40", "Term sheet in", "Datamarrow's CFO", ""], ["11:02", "Approved", "Helen (SCO)", "ok", "Helen Strand, senior credit officer"]];
     return `<div class="summary anim" id="summary">
-      <div class="row">${mark(40, "rest")}<h2>That's Carly's morning.</h2></div>
+      <div class="row">${mark(32, "rest")}<h2>That's Carly's morning.</h2><button class="btn" type="button" data-act="restart" style="margin-left:auto">Run it again from step 1</button></div>
       <div class="sumline"><span class="tag ok">Approved</span><span>One-time waiver for <b>Datamarrow Inc</b></span><span class="links">${dive("case:datamarrow")}<button class="btn ghost" type="button" data-act="termsheet" style="padding:0;height:auto">See the term sheet</button></span></div>
       <ol class="tl" aria-label="The morning, in order">${TL.map((x) => `<li class="${x[3]}"><i></i><span class="mono">${x[0]}</span><b>${x[1]}</b><small${x[4] ? ` title="${x[4]}"` : ""}>${x[2]}</small></li>`).join("")}</ol>
       <div class="sumgrid three">
@@ -814,7 +814,6 @@ Carly, Credit Analyst</textarea></div>
         <section><h3>What Carly taught Squad</h3>${run.fixed ? "<div>Cindrel Tech's capitalized software is on page 3, not in the cash flow note. Squad reads it there now.</div>" : ""}<div>Track record on Cindrel Tech: <b class="num">${run.fixed ? "196 of 199" : "196 of 198"}</b> figures right${run.fixed ? ", corrected 3 times (once today)" : ", corrected twice"}.</div></section>
         ${done.length ? `<section><h3>What Carly asked</h3><ul>${done.map((a) => `<li>“${esc(a.q)}” · ${a.answerable === false ? "Squad said it couldn't answer from the evidence" : `answered with ${a.traced} figure${a.traced === 1 ? "" : "s"} traced`}</li>`).join("")}</ul></section>` : ""}
       </div>
-      <div class="row"><button class="btn primary" type="button" data-act="restart">Run it again from step 1</button></div>
     </div>`;
   }
 
