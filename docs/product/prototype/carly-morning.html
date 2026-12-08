@@ -36,18 +36,24 @@ button { cursor: pointer; }
 
 .mk { flex-shrink: 0; display: block; overflow: visible; }
 .mk .eyes, .mk .lid { transform-box: fill-box; transform-origin: center; }
-.mk .glow { opacity: .7; } .mk .rimglow { opacity: 0; }
-/* at rest: still, with one 160 ms blink every 6.5 s (header and rail marks only) */
-@keyframes sq-blink { 0%, 97.54% { transform: scaleY(1); } 98.77% { transform: scaleY(.08); } 100% { transform: scaleY(1); } }
-/* working: the eyes scan 1.5 screen pixels each way and the rim breathes; --u is one screen pixel in the mark's units */
-@keyframes sq-scan { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(calc(var(--u) * 1.5)); } 75% { transform: translateX(calc(var(--u) * -1.5)); } }
-@keyframes sq-eyeglow { 0%, 100% { opacity: .85; } 50% { opacity: 1; } }
-@keyframes sq-rim { 0%, 100% { opacity: .1; } 50% { opacity: .75; } }
-.mk.blink .lid { animation: sq-blink 6.5s linear infinite; }
+.mk .glow { opacity: .7; } .mk .rimglow { opacity: 0; } .mk .sweep { opacity: 0; }
+.mk .shutter { transform: translateY(-52px); }   /* the visor's shutter rests out of sight above the glass */
+/* at rest (header and rail marks): the shutter closes over the glass and opens again, about 0.6 s, once every 6.5 s */
+@keyframes sq-shut { 0%, 90.8% { transform: translateY(-52px); } 94%, 95.8% { transform: translateY(0); } 100% { transform: translateY(-52px); } }
+/* a new Squad message: the header mark's shutter closes and opens once */
+@keyframes sq-shut-once { 0% { transform: translateY(-52px); } 36%, 54% { transform: translateY(0); } 100% { transform: translateY(-52px); } }
+/* working: the eyes scan side to side, a band of light crosses the glass, the rim breathes */
+@keyframes sq-scan { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(6px); } 75% { transform: translateX(-6px); } }
+@keyframes sq-eyeglow { 0%, 100% { opacity: .8; } 50% { opacity: 1; } }
+@keyframes sq-sweep { 0% { transform: translateX(0); } 72%, 100% { transform: translateX(150px); } }
+@keyframes sq-rim { 0%, 100% { opacity: .15; } 50% { opacity: 1; } }
+.mk.blink .shutter { animation: sq-shut 6.5s ease-in-out infinite; }
+.pres.speak .mk.blink .shutter { animation: sq-shut-once .65s ease-in-out; }
 .mk.work .eyes { animation: sq-scan 1.4s ease-in-out infinite; }
 .mk.work .lid { animation: sq-eyeglow 1.4s ease-in-out infinite; }
+.mk.work .sweep { opacity: 1; animation: sq-sweep 1.8s ease-in-out infinite; }
 .mk.work .rimglow { animation: sq-rim 1.6s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { .mk.blink .lid, .mk.work .eyes, .mk.work .lid, .mk.work .rimglow { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .mk.blink .shutter, .pres.speak .mk.blink .shutter, .mk.work .eyes, .mk.work .lid, .mk.work .sweep, .mk.work .rimglow { animation: none; } .mk.work .sweep { opacity: 0; } }
 
 /* presenter strip */
 .strip { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 30; background: #161513; color: #f3efe8;
@@ -305,8 +311,12 @@ body.railc .whobtn .badge { position: absolute; top: 0; right: -2px; min-width: 
 .srcs .proto { font-size: 11px; margin-top: 2px; }
 body:not(.railc) .srcs + .me { margin-top: 0; }
 body.railc .srcs { display: none; }
-.meta .src { font-weight: 400; }
-.trail li .who2 small.src { margin-top: 2px; }
+.choicehelp { display: grid; gap: 3px; font-size: 13px; color: var(--ink-2); } .choicehelp b { color: var(--ink); font-weight: 600; }
+.atag { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 10px; border: 1px solid; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.atag.mcp { background: var(--squad-soft); border-color: var(--squad-line); color: var(--squad-ink); }
+.atag.det { background: var(--ok-soft); border-color: color-mix(in srgb, var(--ok) 28%, transparent); color: var(--ok); }
+.trail li .who2 .atag { margin-top: 5px; }
+.meta .atag { margin-left: 8px; vertical-align: middle; }
 /* presence: Squad's state, centred above the conversation */
 .presence { display: flex; flex-direction: column; align-items: center; padding: 10px 32px 2px; }
 .say { height: 22px; margin-top: 2px; font-size: 12.5px; color: var(--ink-2); text-align: center; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -407,6 +417,9 @@ button.chip.cite { color: var(--squad-ink); border-color: var(--squad-line); }
   <linearGradient id="sqShell" x1=".1" y1=".05" x2=".9" y2=".95"><stop offset="0" stop-color="#7c756b"/><stop offset=".5" stop-color="#4b4640"/><stop offset="1" stop-color="#2c2925"/></linearGradient>
   <linearGradient id="sqBevel" x1=".1" y1=".05" x2=".9" y2=".95"><stop offset="0" stop-color="#fff" stop-opacity=".26"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></linearGradient>
   <linearGradient id="sqGlass" x1=".2" y1="0" x2=".5" y2="1"><stop offset="0" stop-color="#090d16"/><stop offset="1" stop-color="#131b2e"/></linearGradient>
+  <linearGradient id="sqShut" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a635a"/><stop offset="1" stop-color="#3d3934"/></linearGradient>
+  <linearGradient id="sqSweep" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#93c5fd" stop-opacity="0"/><stop offset=".5" stop-color="#93c5fd" stop-opacity=".4"/><stop offset="1" stop-color="#93c5fd" stop-opacity="0"/></linearGradient>
+  <clipPath id="sqClip"><rect x="15" y="25" width="70" height="50" rx="19"/></clipPath>
   <filter id="sqGlow" x="-120%" y="-120%" width="340%" height="340%"><feGaussianBlur stdDeviation="3"/></filter>
   <filter id="sqSoft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation=".8"/></filter>
 </defs></svg>
@@ -461,9 +474,9 @@ button.chip.cite { color: var(--squad-ink); border-color: var(--squad-line); }
   let look = "night"; let railC = pref("squad-rail2", "closed") === "closed";
   const applyChrome = () => { document.documentElement.dataset.look = look; document.body.classList.toggle("railc", railC); };
   const WATCH = 12;
-  const SUGGESTED_VIEW = "One-time waiver, on condition that the $8M investment arrives by 15 December.";
+  const SUGGESTED_VIEW = "One-time waiver, conditioned on $8M Series B closing by Dec 15.";
   const RETURN_REASON = "Is the $8M actually signed? Please attach the term sheet.";
-  const APPROVE_REASON = "Signed term sheet seen: $8M closing 12 December, before the 15 December deadline.";
+  const APPROVE_REASON = "Signed term sheet seen: $8M closing December 12, before the December 15 deadline.";
   const rml = (c, b) => Math.round((c / b) * 10) / 10;   // cash only ÷ average monthly net burn (last 3 months)
 
   const STEPS = [
@@ -472,7 +485,7 @@ button.chip.cite { color: var(--squad-ink); border-color: var(--squad-line); }
     { t: "Upload: Intake files it", h: "The Intake agent files what it can and holds what it cannot place. The Spreading agent checks every figure against its page.", go: "Click <b>It's a typo, file it</b>, then <b>Review the figure</b>." },
     { t: "(not in the walk-through)", h: "", go: "" },   // screen 3 was the contract liabilities question; go() skips it
     { t: "Squad is wrong; Carly corrects", h: "The figure sits beside its page. A correction keeps the old figure in history, re-runs what depends on it, and teaches Squad.", go: "Click <b>That's wrong</b>, then <b>Correct it</b>." },
-    { t: "Investigate Datamarrow Inc", h: "One message, the work trail one click below, the evidence in a drawer that closes when done.", go: "Watch Squad work. Ask it anything about Datamarrow (try <b>why is the pledged cash excluded?</b>), then answer its question." },
+    { t: "Investigate Datamarrow Inc", h: "One message, the work trail one click below, the evidence in a drawer that closes when done.", go: "Watch Squad work. Ask it anything about Datamarrow (try <b>why is the pledged cash excluded?</b>), then click <b>Draft the case now</b>." },
     { t: "Prepare, message, route", h: "Squad drafts the recommendation and the borrower email. Carly adds her view, sends, and routes it.", go: "Click <b>Start from Squad's suggestion</b>, <b>Send email as Carly</b>, then <b>Route to Helen Strand</b>. No typing needed." },
     { t: "Helen decides, twice", h: "The credit officer decides with a reason. A return comes back to Carly's thread; Squad adds what was asked; Helen decides again.", go: "As Helen, <b>Return to Carly</b> with a reason. Carly sends it back; Helen approves on the second pass. <b>Next</b> skips to the audit summary." },
   ];
@@ -504,12 +517,12 @@ button.chip.cite { color: var(--squad-ink); border-color: var(--squad-line); }
   const RING = [[50,20],[71.2,28.8],[80,50],[71.2,71.2],[50,80],[28.8,71.2],[20,50],[28.8,28.8]];
   const SMALL = [[50,18],[82,50],[50,82],[18,50]];
   // Squad mark: a graphite visor with two eyes, drawn as one inline SVG (gradients and blurs are the shared <defs> at the top of the page).
-  // At rest it is still; the header and rail marks (live = true) blink now and then. Working = the eyes scan and the rim breathes.
+  // At rest it is still; on the header and rail marks (live = true) the visor's shutter closes and opens now and then. Working = the eyes scan, light crosses the glass, the rim breathes.
   const SHELL = "M50 5C82 5 95 18 95 50C95 82 82 95 50 95C18 95 5 82 5 50C5 18 18 5 50 5Z";
   const VISOR = 'x="15" y="25" width="70" height="50" rx="19"';
   const mark = (size, state = "rest", live = false) => {
     const eye = (x) => `<rect class="glow" x="${x - 5.5}" y="41.5" width="11" height="17" rx="5.5" fill="#60a5fa" filter="url(#sqGlow)"/><rect x="${x - 5}" y="42" width="10" height="16" rx="5" fill="#60a5fa"/><rect x="${x - 2.4}" y="45" width="4.8" height="10" rx="2.4" fill="#bfdbfe" filter="url(#sqSoft)"/>`;
-    return `<svg class="mk ${state === "work" ? "work" : live ? "blink" : ""}" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true" style="--u:${(100 / size).toFixed(3)}px"><path d="${SHELL}" fill="url(#sqShell)"/><path d="${SHELL}" fill="none" stroke="url(#sqBevel)" stroke-width="2.4" transform="translate(50 50) scale(.955) translate(-50 -50)"/><rect ${VISOR} fill="url(#sqGlass)"/><path d="M21 41C22 31 28 28.5 50 28.5C72 28.5 78 31 79 41C70 36.5 60 35 50 35C40 35 30 36.5 21 41Z" fill="#fff" opacity=".1"/><g class="eyes"><g class="lid">${eye(35)}${eye(65)}</g></g><rect class="rimglow" ${VISOR} fill="none" stroke="#60a5fa" stroke-width="5" filter="url(#sqGlow)"/><rect class="rim" ${VISOR} fill="none" stroke="#60a5fa" stroke-width="${size < 24 ? 1 : 1.5}" vector-effect="non-scaling-stroke"/></svg>`;
+    return `<svg class="mk ${state === "work" ? "work" : live ? "blink" : ""}" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true"><path d="${SHELL}" fill="url(#sqShell)"/><path d="${SHELL}" fill="none" stroke="url(#sqBevel)" stroke-width="2.4" transform="translate(50 50) scale(.955) translate(-50 -50)"/><rect ${VISOR} fill="url(#sqGlass)"/><path d="M21 41C22 31 28 28.5 50 28.5C72 28.5 78 31 79 41C70 36.5 60 35 50 35C40 35 30 36.5 21 41Z" fill="#fff" opacity=".1"/><g class="eyes"><g class="lid">${eye(35)}${eye(65)}</g></g><g clip-path="url(#sqClip)"><rect class="sweep" x="-30" y="25" width="26" height="50" fill="url(#sqSweep)"/><g class="shutter"><rect x="15" y="25" width="70" height="50" fill="url(#sqShut)"/><rect x="15" y="73.2" width="70" height="1.8" fill="#60a5fa"/></g></g><rect class="rimglow" ${VISOR} fill="none" stroke="#60a5fa" stroke-width="6" filter="url(#sqGlow)"/><rect class="rim" ${VISOR} fill="none" stroke="#60a5fa" stroke-width="${size < 24 ? 1 : 1.5}" vector-effect="non-scaling-stroke"/></svg>`;
   };
   // The work trail: which agent did what, in plain words. Agents are Squad's specialists; "Code" is plain calculation, no AI.
   const TRAIL = [
@@ -519,11 +532,12 @@ button.chip.cite { color: var(--squad-ink); border-color: var(--squad-line); }
     ["Covenant agent", "tests covenants against the loan terms", "Applied the approved loan terms: §1.1 says cash pledged for a letter of credit doesn't count as unrestricted cash.", "✓ quote found on p. 4"],
     ["Code", "deterministic calculation, no AI", "Applied that rule and tested $4.6M against the $5.0M minimum in §7.10: a miss.", "✓ exact arithmetic"],
   ];
-  // Where each agent's data sits. Generic system names; the prototype has no live connection.
-  const SRC = { "Intake agent": "files to the document manager (MCP)", "Spreading agent": "writes to the spreading system (MCP)", "Covenant agent": "reads the loan document repository (MCP)" };
-  const srcOf = (meta) => { const k = Object.keys(SRC).find((a) => meta.includes(a)); return k ? SRC[k] : ""; };
-  const trailLi = (x, i, delay) => `<li style="animation-delay:${delay}s"><span class="k">${i + 1}</span><span class="who2"><b>${x[0]}</b><small>${x[1]}</small>${SRC[x[0]] && TRAIL.findIndex((y) => y[0] === x[0]) === i ? `<small class="src">${SRC[x[0]]}</small>` : ""}</span><span>${x[2]}</span><span class="ck">${x[3]}</span></li>`;
-  const squadMsg = (inner, meta = "Squad", anim = false, needs = false) => `<div class="msg ${anim ? "anim" : ""}">${mark(28, needs ? "needs" : "rest")}<div class="msgbody"><div class="meta"><b>${meta}</b>${srcOf(meta) ? ` <span class="src">· ${srcOf(meta)}</span>` : ""}</div>${inner}</div></div>`;
+  // One short tag under an agent's name: where its data sits, in generic words (no vendor names; the prototype has no live connection). The middle column says what the agent did.
+  const TAG = { "Intake agent": ["mcp", "MCP · Doc Manager"], "Spreading agent": ["mcp", "MCP · Spreading"], "Code": ["det", "Deterministic · no AI"] };
+  const agentTag = (name) => (TAG[name] ? `<span class="atag ${TAG[name][0]}">${TAG[name][1]}</span>` : "");
+  const tagOf = (meta) => agentTag(Object.keys(TAG).find((a) => meta.includes(a)) || "");
+  const trailLi = (x, i, delay) => `<li style="animation-delay:${delay}s"><span class="k">${i + 1}</span><span class="who2"><b>${x[0]}</b>${agentTag(x[0])}</span><span>${x[2]}</span><span class="ck">${x[3]}</span></li>`;
+  const squadMsg = (inner, meta = "Squad", anim = false, needs = false) => `<div class="msg ${anim ? "anim" : ""}">${mark(28, needs ? "needs" : "rest")}<div class="msgbody"><div class="meta"><b>${meta}</b>${tagOf(meta)}</div>${inner}</div></div>`;
   const ccIco = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>';
   const dive = (target) => `<button class="cc" type="button" data-act="cc" data-cc="${target}">Open in Command Center ${ccIco}</button>`;
   const meMsg = (inner, anim = false) => `<div class="msg me-msg ${anim ? "anim" : ""}"><div class="bubble-me">${inner}</div></div>`;
@@ -585,7 +599,7 @@ button.chip.cite { color: var(--squad-ink); border-color: var(--squad-line); }
       ${helen ? item("", NAVI.approvals, "Approvals", '<span class="badge ember" title="1 decision waiting">1</span>', true) : `
       ${item("portfolio", NAVI.portfolio, "My Portfolio", "", view === "portfolio")}
       ${chats.length ? `<div class="navgroup">Open cases</div>${chats.map((c) => item("chat:" + c.id, `<span class="tile">${c.short}</span>`, c.label, "", view === "chat:" + c.id)).join("")}` : ""}`}
-      <div class="srcs" title="Prototype: sample data, no live systems"><div class="hd">Sources via MCP (sandbox)</div><span>Document manager</span><span>Spreading system</span><span>Loan document repository</span><span class="proto">prototype: sample data, no live systems</span></div>
+      <div class="srcs" title="Prototype: sample data, no live systems"><div class="hd">Sources via MCP (sandbox)</div><span>Doc Manager</span><span>Spreading</span><span class="proto">prototype: sample data, no live systems</span></div>
       <div class="me" title="${helen ? "Helen Strand · credit officer" : "Carly Reyes · commercial credit analyst"}"><div class="avatar" style="${helen ? "" : "background:var(--me);color:#fff;border:1px solid var(--me-line, transparent)"}">${helen ? "HS" : "CR"}</div><div><b>${helen ? "Helen Strand" : "Carly Reyes"}</b><small>${helen ? "Credit officer" : "Credit analyst"}</small></div></div>`;
     $("rail").querySelectorAll("[data-nav]").forEach((b) => b.addEventListener("click", () => {
       const v = b.dataset.nav;
@@ -652,19 +666,20 @@ button.chip.cite { color: var(--squad-ink); border-color: var(--squad-line); }
       <div>${dive("co:Cindrel Tech")}</div>`, "Squad · Spreading agent");
   }
   function certQuestion() {
-    if (run.certChoice === "email") return `<div class="trust">You chose: recommend now and ask Datamarrow about the pledged cash in the same email.</div><div class="row"><button class="btn dark" type="button" data-act="prep">Prepare the case</button><button class="btn" type="button" data-act="certundo">Change my mind</button></div>`;
+    if (run.certChoice === "email") return `<div class="trust">You chose: draft the case now and ask Datamarrow about the pledged cash in the same email.</div><div class="row"><button class="btn dark" type="button" data-act="prep">Prepare the case</button><button class="btn" type="button" data-act="certundo">Change my mind</button></div>`;
     if (run.certChoice === "first") return run.certAsked ?
       `<div class="trust">Sent as Carly: “Could you tell us why the October certificate counted the $0.7M pledged for the letter of credit?” · <i>prototype: nothing was really sent</i></div><div class="row"><button class="btn dark" type="button" data-act="prep">Prepare the case</button></div>` :
       `<div class="email"><div class="hd"><span>To: cfo@datamarrow.example</span><span>From: Carly Reyes</span><span class="squadmark">drafted by Squad</span></div><label for="certq" style="position:absolute;left:-9999px">Question to Datamarrow</label><textarea id="certq">Hi Marcus,
 
 Quick one on the October certificate: it counts the $0.7M held for the letter of credit as cash. Could you tell us why? Under §1.1 we exclude pledged cash.
 
-Thanks,
-Carly</textarea></div>
+Best,
+Carly, Credit Analyst</textarea></div>
        <div class="row"><button class="btn primary" type="button" data-act="certsend">Send as Carly</button><button class="btn" type="button" data-act="certundo">Change my mind</button></div>`;
     return `<div class="askcard"><div class="row"><span class="squadmark">${mark(16, "rest")}Squad asks</span></div>
-      <div class="q">Before I draft the case: the certificate counted the $0.7M pledged cash. Do you want to ask Datamarrow why first, or recommend now and ask in the same email?</div>
-      <div class="row"><button class="btn primary" type="button" data-act="certemail">Recommend now, ask in the email</button><button class="btn" type="button" data-act="certfirst">Ask them first</button></div></div>`;
+      <div class="q">The certificate counted the $0.7M pledged cash, and Datamarrow hasn't said why. Should I draft the waiver case now, or wait until you've asked them?</div>
+      <div class="row"><button class="btn primary" type="button" data-act="certemail">Draft the case now</button><button class="btn" type="button" data-act="certfirst">Ask Datamarrow first</button></div>
+      <div class="choicehelp"><div><b>Draft the case now:</b> I prepare the case for Helen, and the question goes in the same email that asks for the term sheet.</div><div><b>Ask Datamarrow first:</b> I draft a short question for you to send. The case waits until you say.</div></div></div>`;
   }
   function datamarrowMsg(anim) {
     const live = s.live;
@@ -749,9 +764,9 @@ Carly</textarea></div>
           <li><span class="mono">9:14</span><b>Squad · Covenant agent</b><span>Tested minimum unrestricted cash: $4.6M against $5.0M · miss</span></li>
           ${run.mailSent ? `<li><span class="mono">9:47</span><b>Carly Reyes</b><span>Emailed Datamarrow's CFO for the signed term sheet <span class="proto">prototype: nothing was really sent</span></span></li>` : ""}
           ${step >= 7 ? `<li><span class="mono">9:52</span><b>Carly Reyes</b><span>Routed to Helen Strand: “${esc(run.view || SUGGESTED_VIEW)}”</span></li>` : ""}
-          ${step >= 7 && s.helenDone ? `<li><span class="mono">10:31</span><b>Helen Strand</b><span>Returned to Carly: “${esc(reason)}”</span></li><li><span class="mono">10:40</span><b>Datamarrow's CFO</b><span>Sent the signed term sheet: $8M, closing 12 December</span></li><li><span class="mono">10:48</span><b>Squad · Intake agent</b><span>Attached the term sheet to the case; checked it names Datamarrow and the amount is $8M</span></li>` : ""}
+          ${step >= 7 && s.helenDone ? `<li><span class="mono">10:31</span><b>Helen Strand</b><span>Returned to Carly: “${esc(reason)}”</span></li><li><span class="mono">10:40</span><b>Datamarrow's CFO</b><span>Sent the signed term sheet: $8M, closing December 12</span></li><li><span class="mono">10:48</span><b>Squad · Intake agent</b><span>Attached the term sheet to the case; checked it names Datamarrow and the amount is $8M</span></li>` : ""}
           ${s.sentBack ? `<li><span class="mono">10:52</span><b>Carly Reyes</b><span>Sent back to Helen Strand with the signed term sheet</span></li>` : ""}
-          ${s.approved ? `<li><span class="mono">11:02</span><b>Helen Strand</b><span>Approved the one-time waiver, conditioned on the extension closing by 15 December: “${esc(s.approveReason)}”</span></li>` : ""}
+          ${s.approved ? `<li><span class="mono">11:02</span><b>Helen Strand</b><span>Approved the one-time waiver, conditioned on the extension closing by December 15: “${esc(s.approveReason)}”</span></li>` : ""}
         </ul></div>`;
     }
     return `<div class="col" style="max-width:1080px">${bar}${body}</div>`;
@@ -763,8 +778,8 @@ Carly</textarea></div>
     return `<div class="summary anim" id="summary">
       <div class="row">${mark(40, "rest")}<h2>That's Carly's morning.</h2></div>
       <div class="sumgrid">
-        <section><h3>Decided</h3><div>Helen Strand approved a one-time waiver for <b>Datamarrow Inc</b>, conditioned on the <b class="num">$8M</b> Series B extension arriving by 15 December, on her second pass, after seeing the signed term sheet.</div><div>${dive("case:datamarrow")}</div></section>
-        <section><h3>The evidence Helen asked for</h3><div>The signed term sheet: <b class="num">$8M</b> from Datamarrow's two existing investors, closing 12 December, three days before the waiver deadline. <button class="btn ghost" type="button" data-act="termsheet" style="padding:0;height:auto">See the term sheet</button></div></section>
+        <section><h3>Decided</h3><div>Helen Strand approved a one-time waiver for <b>Datamarrow Inc</b>, conditioned on the <b class="num">$8M</b> Series B extension arriving by December 15, on her second pass, after seeing the signed term sheet.</div><div>${dive("case:datamarrow")}</div></section>
+        <section><h3>The evidence Helen asked for</h3><div>The signed term sheet: <b class="num">$8M</b> from Datamarrow's two existing investors, closing December 12, three days before the waiver deadline. <button class="btn ghost" type="button" data-act="termsheet" style="padding:0;height:auto">See the term sheet</button></div></section>
         <section><h3>Sent</h3><ul><li>Email to Datamarrow's CFO: ${run.mailSent ? "<b>sent</b>" : "drafted, not sent in this run"}</li><li>${cindrel}</li><li>Reminder to Calvere Health: ${run.calvereSent ? "<b>sent</b>" : "drafted, not sent in this run"}</li>${run.certAsked ? "<li>Question to Datamarrow about the pledged cash: <b>sent</b></li>" : ""}</ul><div class="proto">prototype: nothing was really sent</div></section>
         <section><h3>What Carly taught Squad</h3><ul><li>${run.fixed ? 'Cindrel Tech\'s capitalized software corrected from <b class="num">1,200</b> to <b class="num">4,850</b>: the balance is on page 3, not in the cash flow note' : "Capitalized software: not corrected in this run"}</li>${run.fixed ? "<li>The old figure, 1,200, stays in the history with Carly's reason; the ratios that used it were re-run</li>" : ""}<li>Track record on Cindrel Tech: <b class="num">${run.fixed ? "196 of 199" : "196 of 198"}</b> figures right${run.fixed ? ", corrected 3 times (once today)" : ", corrected twice"}</li></ul></section>
         ${run.asks.some((a) => a.status === "done") ? `<section style="grid-column:1/-1"><h3>What Carly asked</h3><ul>${run.asks.filter((a) => a.status === "done").map((a) => `<li>“${esc(a.q)}” · ${a.answerable === false ? "Squad said it couldn't answer from the evidence" : `answered with ${a.traced} figure${a.traced === 1 ? "" : "s"} traced`}</li>`).join("")}</ul></section>` : ""}
@@ -778,7 +793,7 @@ Carly</textarea></div>
     datamarrow: {
       who: "Datamarrow Inc, October 2026 minimum unrestricted cash test",
       facts: [
-        ["F1", "Cash in operating accounts, 31 October 2026", "$4.6M", "October bank statements"],
+        ["F1", "Cash in operating accounts, October 31, 2026", "$4.6M", "October bank statements"],
         ["F2", "Cash in an account pledged for a letter of credit", "$0.7M", "October bank statements"],
         ["F3", "Cash reported on the compliance certificate", "$5.3M", "compliance certificate p. 1"],
         ["F4", "Minimum unrestricted cash", "$5.0M", "loan agreement §7.10, p. 4"],
@@ -786,8 +801,8 @@ Carly</textarea></div>
         ["F6", "Shortfall against the minimum", "$0.4M", "calculated by code: 5.0 − 4.6"],
         ["F7", "Average monthly net burn, last 3 months", "$0.65M", "monthly financials"],
         ["F8", "RML (remaining months of liquidity)", "7.1 months", "calculated by code: 4.6 ÷ 0.65"],
-        ["F9", "Series B extension", "$8M from the two existing investors, expected to close by 12 December", "term sheet"],
-        ["F10", "Condition Carly proposes for the waiver", "the $8M must arrive by 15 December", "Carly's view"],
+        ["F9", "Series B extension", "$8M from the two existing investors, expected to close by December 12", "term sheet"],
+        ["F10", "Condition Carly proposes for the waiver", "the $8M must arrive by December 15", "Carly's view"],
         ["F11", "Squad's track record on Datamarrow covenant tests", "37 of 38 right; one corrected by Carly in an earlier month", "evaluation history"],
       ],
       clauses: [
@@ -840,7 +855,7 @@ Carly</textarea></div>
       [/pledg|exclud|restrict|letter of credit|\blc\b/i, "Because §1.1 defines Unrestricted Cash as excluding any cash pledged, escrowed or otherwise restricted, including cash securing letters of credit. The $0.7M sits in an account pledged for a letter of credit, so the $5.3M on the certificate becomes $4.6M.", ["C1", "F2", "F3", "F5"]],
       [/certif|5\.3|cfo|count/i, "The certificate reports $5.3M, which includes the $0.7M pledged cash. Why they counted it is still open: Datamarrow's CFO hasn't explained it yet.", ["F3", "F2", "N1"]],
       [/short|how much|miss|below|gap|minimum/i, "Unrestricted cash is $4.6M against the $5.0M minimum in §7.10, a shortfall of $0.4M.", ["F5", "F4", "F6", "C2"]],
-      [/january|slip|delay|late|extension|series|close|arriv|condition/i, "The $8M Series B extension is expected to close by 12 December. The waiver Carly proposes holds only if the $8M arrives by 15 December; if it doesn't, the October miss stands.", ["F9", "F10"]],
+      [/january|slip|delay|late|extension|series|close|arriv|condition/i, "The $8M Series B extension is expected to close by December 12. The waiver Carly proposes holds only if the $8M arrives by December 15; if it doesn't, the October miss stands.", ["F9", "F10"]],
       [/rml|runway|month|burn/i, "RML is 7.1 months: unrestricted cash of $4.6M divided by average monthly net burn of $0.65M.", ["F8", "F5", "F7"]],
       [/waive|should|recommend|decide|option/i, "That's your call to recommend and Helen's to decide, not mine. The options on file are a one-time waiver conditioned on funding, a reservation of rights, or a default notice.", ["N2"]],
       [/trust|sure|right|accura/i, "I've been right on 37 of 38 covenant tests for Datamarrow; you corrected the other one. This one rests on the §1.1 quote, which code found on page 4, and on the bank statements.", ["F11", "C1"]],
@@ -1078,11 +1093,11 @@ Carly's question: ${q}`;
       h += squadMsg(`<div class="card pad" style="display:flex;flex-direction:column;gap:10px">
         <div class="row"><span class="tag warn">Returned by Helen Strand</span><span class="meta">Datamarrow Inc · conditional waiver</span></div>
         <div style="font-size:15px">“${esc(s.helenReason || run.helenReason || RETURN_REASON)}”</div></div>
-        <p class="text">Marcus, Datamarrow's CFO, replied at 10:40 with the signed term sheet: <b class="num">$8M</b> from the two existing investors, closing 12 December. The Intake agent checked it names Datamarrow and that the amount matches. It's attached to the case.</p>
+        <p class="text">Marcus, Datamarrow's CFO, replied at 10:40 with the signed term sheet: <b class="num">$8M</b> from the two existing investors, closing December 12. The Intake agent checked it names Datamarrow and that the amount matches. It's attached to the case.</p>
         <div class="row"><button class="chip cite" type="button" data-act="termsheet">${ico.file} Series B extension term sheet, signed · 3 pages</button></div>
         ${s.sentBack ? `<div class="trust">You sent it back to Helen at 10:52.</div>` : `<div class="row"><button class="btn primary" type="button" data-act="sendback">Send back to Helen</button></div>`}`, "Squad · 10:48 am", !s.approved, !s.sentBack);
-      if (s.approved) h += squadMsg(`<div class="card pad" style="background:var(--ok-soft);border-color:var(--line);display:flex;flex-direction:column;gap:8px"><div><b style="color:var(--ok)">Approved by Helen Strand at 11:02:</b> one-time waiver, conditioned on the $8M extension closing by 15 December.</div><div style="font-size:14px">Her reason: “${esc(s.approveReason)}”</div><div>${dive("case:datamarrow")}</div></div>
-        <p class="text">That's everything that needed you this morning. I'll confirm when the $8M arrives; the deadline is 15 December.</p>
+      if (s.approved) h += squadMsg(`<div class="card pad" style="background:var(--ok-soft);border-color:var(--line);display:flex;flex-direction:column;gap:8px"><div><b style="color:var(--ok)">Approved by Helen Strand at 11:02:</b> one-time waiver, conditioned on the $8M extension closing by December 15.</div><div style="font-size:14px">Her reason: “${esc(s.approveReason)}”</div><div>${dive("case:datamarrow")}</div></div>
+        <p class="text">That's everything that needed you this morning. I'll confirm when the $8M arrives; the deadline is December 15.</p>
         ${s.summary ? "" : `<div class="row"><button class="btn dark" type="button" data-act="showsummary">See the morning's summary</button></div>`}`, "Squad · 11:02 am", !s.summary);
       if (s.summary) h += asksHtml("datamarrow") + summary();   // the morning's questions sit above the summary, never under it
     }
@@ -1147,16 +1162,17 @@ Carly's question: ${q}`;
 
   function viewPrepare() {
     return `<div class="card pad anim" style="display:flex;flex-direction:column;gap:16px">
-      <div class="row"><span class="tag bad">Covenant miss</span><b>Datamarrow Inc · minimum unrestricted cash</b><span class="meta" style="margin-left:auto">Analysts recommend; a credit officer decides</span></div>
+      <div class="row"><span class="tag bad">Covenant miss</span><b>Datamarrow Inc · minimum unrestricted cash</b><span class="meta" style="margin-left:auto">Approval: Credit Officer</span></div>
       <div class="doc"><h3>Drafted by Squad</h3>
-        Unrestricted cash at 31 October was <b>$4.6M</b> against a <b>$5.0M</b> minimum. The certificate's <b>$5.3M</b> includes <b>$0.7M</b> pledged for a letter of credit, which §1.1 excludes. Net burn averages <b>$0.65M</b> a month, so RML is about <b>7 months</b>. A Series B extension of <b>$8M</b> is signed and expected to close in December.
+        <div>Oct 31 unrestricted cash: <b>$4.6M</b> vs. <b>$5.0M</b> min (<b>$0.7M</b> LC-pledged cash excluded under §1.1).</div>
+        <div>Avg. burn: <b>$0.65M</b>/mo (<b>7 mo</b> RML); <b>$8M</b> Series B extension signed, closing Dec.</div>
         <div style="margin-top:8px;font-family:var(--f-ui);font-size:13px;color:var(--ink-2)">Options: one-time waiver conditioned on funding · reservation of rights · default notice</div>
       </div>
-      <div style="display:flex;flex-direction:column;gap:6px"><label class="lbl" for="view">Your view (required to route)</label><textarea class="field" id="view" placeholder="What do you recommend, and why?" ${s.routed ? "readonly" : ""}>${esc(run.view)}</textarea>${s.routed ? "" : `<button class="suggest" type="button" data-act="fill" data-to="view" data-text="${esc(SUGGESTED_VIEW)}">Start from Squad's suggestion</button>`}</div>
+      <div style="display:flex;flex-direction:column;gap:6px"><label class="lbl" for="view">Analyst recommendation</label><textarea class="field" id="view" placeholder="What do you recommend, and why?" ${s.routed ? "readonly" : ""}>${esc(run.view)}</textarea>${s.routed ? "" : `<button class="suggest" type="button" data-act="fill" data-to="view" data-text="${esc(SUGGESTED_VIEW)}">Start from Squad's suggestion</button>`}</div>
       <div class="email">
         <div class="hd"><span>To: cfo@datamarrow.example</span><span>From: Carly Reyes</span><span class="squadmark">drafted by Squad</span>${run.mailSent ? '<span class="tag ok" style="margin-left:auto">Sent</span>' : ""}</div>
         <label for="mail" style="position:absolute;left:-9999px">Email to Datamarrow's CFO</label>
-        <textarea id="mail" ${run.mailSent ? "readonly" : ""}>Hi Marcus,\n\nOur October test shows unrestricted cash of $4.6M against the $5.0M minimum; the $0.7M in the pledged account is excluded under §1.1. Could you send us the signed Series B extension term sheet?${run.certChoice === "email" ? " Could you also tell us why the certificate counted the cash held for the letter of credit?" : ""} We'll come back to you on next steps this week.\n\nThanks,\nCarly</textarea>
+        <textarea id="mail" ${run.mailSent ? "readonly" : ""}>Hi Marcus,\n\nOur Oct 31 covenant review shows $4.6M in unrestricted cash against the $5.0M minimum, since the $0.7M LC-pledged balance is excluded under §1.1. Could you share the signed $8M Series B extension term sheet${run.certChoice === "first" ? "" : " and confirm the LC cash line on the certificate"}? We'll follow up on next steps this week.\n\nBest,\nCarly, Credit Analyst</textarea>
       </div>
       ${run.mailSent ? '<div class="proto">Sent as Carly · prototype: nothing was really sent</div>' : ""}
       <div class="row">${run.mailSent ? "" : '<button class="btn" type="button" data-act="sendmail">Send email as Carly</button>'}${s.routed ? "" : '<button class="btn primary" type="button" data-act="route">Route to Helen Strand</button>'}<span class="meta">Squad never sends to a client on its own</span></div>
@@ -1173,10 +1189,10 @@ Carly's question: ${q}`;
       <div class="meta">Helen Strand · credit officer · 1 approval waiting${second ? " · back from Carly" : ""}</div>
       <div class="night anim">
         <div class="row"><span class="tag bad">Covenant miss</span><span class="muted">Datamarrow Inc · ${second ? "sent back by Carly Reyes at 10:52" : "routed by Carly Reyes at 9:52"}</span></div>
-        <div style="font-size:30px;font-weight:600;letter-spacing:-.02em;line-height:1.15;text-wrap:balance">Grant Datamarrow a one-time waiver, conditioned on the $8M extension closing by 15 December?</div>
+        <div style="font-size:30px;font-weight:600;letter-spacing:-.02em;line-height:1.15;text-wrap:balance">Grant Datamarrow a one-time waiver, conditioned on the $8M extension closing by December 15?</div>
         <div class="k3"><div><small>Unrestricted cash</small><b>$4.6M</b></div><div><small>Minimum</small><b>$5.0M</b></div><div><small>RML</small><b>7.1 mo</b></div></div>
         <div style="font-size:15px;color:#e1dbd0"><b style="color:#60a5fa">Carly recommends:</b> “${esc(run.view || SUGGESTED_VIEW)}”</div>
-        ${second ? `<div style="font-size:15px;color:#e1dbd0;border-top:1px solid var(--night-line);padding-top:14px"><b style="color:#60a5fa">You returned it:</b> “${esc(s.helenReason || run.helenReason)}”<br><b style="color:#60a5fa">Added since:</b> the signed term sheet: $8M from the two existing investors, closing 12 December. <button class="btn ghost" type="button" data-act="termsheet" style="color:#60a5fa;height:auto;padding:0">Open the term sheet</button></div>` : ""}
+        ${second ? `<div style="font-size:15px;color:#e1dbd0;border-top:1px solid var(--night-line);padding-top:14px"><b style="color:#60a5fa">You returned it:</b> “${esc(s.helenReason || run.helenReason)}”<br><b style="color:#60a5fa">Added since:</b> the signed term sheet: $8M from the two existing investors, closing December 12. <button class="btn ghost" type="button" data-act="termsheet" style="color:#60a5fa;height:auto;padding:0">Open the term sheet</button></div>` : ""}
         <div class="muted">Prepared by Squad · checked by Carly · every figure sourced · <button class="btn ghost" type="button" data-act="drawer" style="color:#60a5fa;height:auto;padding:0">see the evidence</button></div>
         <fieldset style="border:0;margin:0;padding:0;display:grid;gap:8px"><legend class="muted" style="margin-bottom:8px">Your decision</legend>
           <label class="opt"><input type="radio" name="hd" value="approve" ${s.helen === "approve" ? "checked" : ""}>Approve the conditional waiver</label>
@@ -1198,12 +1214,12 @@ Carly's question: ${q}`;
           <div style="text-align:center;font-weight:600">SUMMARY OF TERMS · SERIES B-2 PREFERRED</div>
           <div><b>Company:</b> <mark>Datamarrow Inc</mark></div>
           <div><b>Amount:</b> <mark>$8,000,000</mark>, from the Company's two existing lead investors</div>
-          <div><b>Closing:</b> on or before <mark>12 December 2026</mark></div>
-          <div><b>Signatures:</b> the Company and both investors, dated 17 November 2026</div>
+          <div><b>Closing:</b> on or before <mark>December 12, 2026</mark></div>
+          <div><b>Signatures:</b> the Company and both investors, dated November 17, 2026</div>
           <div style="margin-top:6px;text-align:center;font-family:var(--f-ui);font-size:10px;letter-spacing:.1em;color:var(--ink-3)">SYNTHETIC · FOR DEMONSTRATION</div>
         </div>
         <div class="verified">✓ Company name, amount and date found on page 1 by code</div>
-        <div class="trust">The waiver Carly proposes holds only if this $8M arrives by 15 December. Closing on 12 December leaves three days' margin.</div>
+        <div class="trust">The waiver Carly proposes holds only if this $8M arrives by December 15. Closing on December 12 leaves three days' margin.</div>
         <div>${dive("case:datamarrow")}</div>
       </div>`;
   }
@@ -1356,7 +1372,7 @@ Carly's question: ${q}`;
       case "sendmail": if ($("view")) run.view = $("view").value; run.mailSent = true; render(); return toast("Email sent as Carly · <b>recorded</b> · prototype: nothing was really sent");
       case "route": {
         const v = val("view").trim();
-        if (!v) { toast("Add your view before routing. You can start from Squad's suggestion."); return $("view").focus(); }
+        if (!v) { toast("Add your recommendation before routing. You can start from Squad's suggestion."); return $("view").focus(); }
         run.view = v; s.routed = true; render(); return speak();
       }
       case "toHelen": return go(7);
