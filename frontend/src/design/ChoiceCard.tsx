@@ -30,7 +30,8 @@ export function ChoiceCards({ label, value, onValueChange, choices, disabled, na
             'hover:border-ink-400 hover:bg-hover',
             // selected: a 2 px ink outline and the sunken tint (look audit, Approvals); ink is the interactive colour
             'data-[state=checked]:border-ink data-[state=checked]:bg-sunken data-[state=checked]:outline-2 data-[state=checked]:-outline-offset-1 data-[state=checked]:outline-ink',
-            'disabled:opacity-60 disabled:hover:border-hairline-strong disabled:hover:bg-surface',
+            // disabled: a dashed edge and the third ink, never opacity (look batch 3: words keep their contrast)
+            'data-[disabled]:cursor-not-allowed data-[disabled]:border-dashed data-[disabled]:hover:border-hairline-strong data-[disabled]:hover:bg-surface',
           )}
         >
           <span
@@ -40,7 +41,7 @@ export function ChoiceCards({ label, value, onValueChange, choices, disabled, na
             <RadioGroup.Indicator className="size-2 rounded-full bg-ink" />
           </span>
           <span className="min-w-0">
-            <span className="block text-body font-medium text-ink">{choice.label}</span>
+            <span className="block text-body font-medium text-ink group-data-[disabled]:text-ink-500">{choice.label}</span>
             {choice.hint ? <span className="block text-caption text-pretty text-ink-700">{choice.hint}</span> : null}
           </span>
         </RadioGroup.Item>

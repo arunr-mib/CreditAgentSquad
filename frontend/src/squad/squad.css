@@ -120,7 +120,7 @@
 .sq-option > * { min-width: 0; }
 .sq-optlabel { font-weight: 600; }
 .sq-option .sq-muted { overflow-wrap: anywhere; }
-.sq-options:disabled { opacity: 0.6; }
+.sq-options:disabled, .sq-options:disabled .sq-optlabel, .sq-options:disabled .sq-muted { color: var(--sq-ink3); } /* never opacity: it takes Warm paper's words under 3:1 */
 .sq-options:disabled .sq-option { cursor: default; }
 .sq-option input { grid-row: 1 / span 2; margin-top: 4px; }
 .sq-option input { grid-row: 1 / span 2; margin-top: 4px; }
