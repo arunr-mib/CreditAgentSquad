@@ -9,6 +9,7 @@ import { formatDate, formatFigure } from '@/design';
 import { RUNS_PAGE, useBriefing, useEvaluation, useLedgerActions, useOversightAgents, useOversightLedger, useOversightRuns } from '../api/hooks';
 import { threadHref } from '../links';
 import { Time } from '../thread/Time';
+import { DateField } from '../review/DateField';
 
 type Tab = 'activity' | 'ledger' | 'governance' | 'evaluations' | 'clock';
 const TABS: Array<[Tab, string]> = [['activity', 'Agent activity'], ['ledger', 'Ledger'], ['governance', 'Governance'], ['evaluations', 'Evaluations'], ['clock', 'Clock']];
@@ -201,7 +202,7 @@ function Clock() {
   return (
     <form aria-label="The demonstration clock" onSubmit={(ev) => { ev.preventDefault(); if (day) set.mutate(day); }}>
       <p>The working date is {clock.data?.today ? formatDate(clock.data.today) : 'not known'}.</p>
-      <label className="sq-field">Set the working date<input className="sq-input" type="date" value={day} onChange={(ev) => setDay(ev.target.value)} /></label>
+      <DateField label="Set the working date" value={day} onChange={setDay} className="sq-field" />
       <button type="submit" className="sq-btn" disabled={!day || set.isPending}>Set the date</button>
       {set.error ? <p role="alert">The server said: “{errorMessage(set.error)}”</p> : null}
     </form>

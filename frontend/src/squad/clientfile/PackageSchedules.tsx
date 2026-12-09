@@ -7,6 +7,7 @@ import { Button, Card, CardHeader, formatDate, Input, Select, StatusDot } from '
 import { schedulePeriod } from '@/domain/labels';
 import { Refusal } from '@/repair/FigureForm';
 import { Load } from '@/screens/parts';
+import { DateField } from '../review/DateField';
 
 /** A row of GET /package-schedules. */
 export interface PackageSchedule {
@@ -123,7 +124,7 @@ function NewSchedule({ borrowerId, borrowerName }: { borrowerId: string; borrowe
             </p>
           ) : null}
         </fieldset>
-        <Input label="First run (optional)" type="date" value={firstRun} onChange={(event) => setFirstRun(event.target.value)} hint="Left empty, the server takes the first date on or after today when a period falls due." />
+        <DateField label="First run (optional)" value={firstRun} onChange={setFirstRun} hint="Left empty, the server takes the first date on or after today when a period falls due." />
         {create.error ? <Refusal error={create.error} outcome="Not created" /> : null}
         <div aria-live="polite" className="text-body text-ink-700" data-schedule-created>
           {create.data ? (

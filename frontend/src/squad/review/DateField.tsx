@@ -24,7 +24,7 @@ export function readDay(text: string): string | null {
 
 /** A date field that shows the workspace's own format ("8 Dec 2026"), never the browser's mm/dd/yyyy (look audit,
  * Review room). `value` is the ISO date or ''; a typed day is read as it is written, and an unreadable one is said so. */
-export function DateField({ label, value, onChange, className }: { label: string; value: string; onChange: (iso: string) => void; className?: string }) {
+export function DateField({ label, value, onChange, className, hint }: { label: string; value: string; onChange: (iso: string) => void; className?: string; hint?: string }) {
   const [text, setText] = useState(value ? formatDate(value) : '');
   const [bad, setBad] = useState(false);
   // a change of value from outside (the form cleared, the workspace date arrived) re-draws the text, during render
@@ -40,6 +40,7 @@ export function DateField({ label, value, onChange, className }: { label: string
       className={className}
       value={text}
       placeholder={word('screen', 'date_example')}
+      hint={hint}
       error={bad ? word('screen', 'date_invalid') : undefined}
       onChange={(event) => {
         setText(event.target.value);
