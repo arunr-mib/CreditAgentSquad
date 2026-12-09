@@ -322,3 +322,28 @@ ul.sq-sr { list-style: none; margin: 0; padding: 0; }
 .sq-signals .sq-dotmark.sq-sev-medium, .sq-signals .sq-dotmark.sq-sev-low { background: transparent; border: none; }
 .sq-table td.sq-chev { vertical-align: middle; }
 .sq-chev svg { display: block; margin-left: auto; }
+/* Sign-in in the Squad look (owner, 8 Dec 2026): the presence mark, ink controls, a reserved problem line */
+.sq-signin { min-height: 100vh; }
+.sq-signin-main { margin: 0 auto; max-width: 1120px; min-height: 100vh; padding: 32px 16px; display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; align-items: center; gap: 40px; }
+@media (min-width: 768px) { .sq-signin-main { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 64px; padding: 48px 40px; } }
+.sq-signin-brand { display: flex; align-items: center; gap: 12px; }
+.sq-signin-product { font-size: var(--sq-text-20); font-weight: 650; color: var(--sq-ink); letter-spacing: -0.01em; }
+.sq-signin .sq-h1 { margin-top: 36px; }
+.sq-signin-lede { max-width: 44ch; margin: 4px 0 0; }
+.sq-signin-fields { margin-top: 24px; max-width: 360px; display: grid; gap: 14px; }
+.sq-signin-problem { min-height: 20px; margin: -4px 0 0; font-size: var(--sq-text-13); font-weight: 500; color: var(--sq-warn); line-height: 20px; }
+.sq-signin-submit { width: 100%; }
+.sq-signin-foot { margin-top: 40px; }
+.sq-signin-demo { padding: 14px 0 0; overflow: hidden; }
+.sq-signin-demo > .sq-h2 { margin: 0 16px 4px; }
+.sq-signin-demo > p { margin: 0 16px 12px; }
+.sq-signin-people { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--sq-line); }
+.sq-signin-people li + li { border-top: 1px solid var(--sq-line); }
+.sq-signin-person { width: 100%; min-height: 40px; display: grid; grid-template-columns: 10rem minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 6px 16px; background: none; border: 0; font: inherit; color: var(--sq-ink); text-align: left; cursor: pointer; }
+.sq-signin-person:hover, .sq-signin-person[aria-pressed='true'] { background: var(--sq-sunk); }
+.sq-signin-person:focus-visible { outline: 2px solid var(--sq-ink); outline-offset: -2px; }
+.sq-signin-name { font-weight: 500; }
+.sq-signin-use { justify-self: end; font-size: var(--sq-text-13); font-weight: 500; color: var(--sq-ink3); text-decoration: underline; text-underline-offset: 3px; }
+.sq-signin-person:hover .sq-signin-use, .sq-signin-person:focus-visible .sq-signin-use, .sq-signin-person[aria-pressed='true'] .sq-signin-use { color: var(--sq-ink); }
+.sq-signin-what { display: flex; flex-direction: column; line-height: 1.3; }
+@media (max-width: 640px) { .sq-signin-person { grid-template-columns: minmax(0, 1fr) auto; } .sq-signin-what { grid-column: 1; } .sq-signin-use { grid-row: 1; grid-column: 2; } }

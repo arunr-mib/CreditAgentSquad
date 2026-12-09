@@ -12,6 +12,18 @@ const LookContext = createContext<LookValue>({ look: 'night', setLook: () => {},
 export const useLook = () => useContext(LookContext);
 
 const storageKey = (userId: string) => `squad.look.${userId}`;
+/** The look last chosen on this device, by anyone: sign-in opens in it, before anyone is known (look batch 3). */
+export const LAST_LOOK_KEY = 'squad.look.last';
+
+/** The look sign-in shows: the one last chosen on this device if it is offered, else Night. */
+export function lastLook(): LookId {
+  try {
+    const value = localStorage.getItem(LAST_LOOK_KEY) as LookId | null;
+    return value && LOOK_IDS.includes(value) && isOffered(value) ? value : 'night';
+  } catch {
+    return 'night';
+  }
+}
 
 function remembered(userId: string | undefined): LookId | null {
   if (!userId) return null;
@@ -47,6 +59,7 @@ export function LookProvider({ children }: { children: ReactNode }) {
       setPicked({ userId, id });
       try {
         if (userId) localStorage.setItem(storageKey(userId), id);
+        localStorage.setItem(LAST_LOOK_KEY, id);
       } catch {
         /* a blocked store only means the choice is not remembered */
       }

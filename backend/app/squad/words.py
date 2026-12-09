@@ -288,6 +288,7 @@ SCREEN_WORDS = {
     "loan_earlier": "Earlier terms",
     "loan_no_terms": "No terms are in force",
     "review_title_placeholder": "Portfolio review",
+    "signin_use": "Use",
     "portfolio_status": "Status",
     "review_room_lede": "Before the meeting: sheets and commentary. During: decisions and actions. After: actions followed "
                         "to completion.",

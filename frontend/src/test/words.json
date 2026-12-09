@@ -218,6 +218,7 @@
     "reviews_empty_why": "A review sheet is built when the cycle reaches review preparation; reviews are held in the Review room.",
     "runs_empty_title": "No agent runs yet",
     "runs_empty_why": "Runs appear here as soon as a stage runs.",
+    "signin_use": "Use",
     "thread_empty_title": "Nothing has happened on this client yet",
     "thread_empty_why": "Documents, cases and Squad’s notes appear here as they arrive."
   },
