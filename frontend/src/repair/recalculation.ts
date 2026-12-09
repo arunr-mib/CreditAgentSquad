@@ -3,19 +3,19 @@
  * Nothing here decides anything: it restates the API's `recalculation` summary, sentence by sentence.
  */
 import type { CovenantRetest, Recalculation } from '@/api/schema';
-import { humanize, outcomeOf, quarterLabel } from '@/domain/labels';
+import { outcomeOf, quarterLabel } from '@/domain/labels';
 
 const plural = (count: number, one: string, many: string) => (count === 1 ? one : many);
 
 /** A covenant outcome in words; a test that did not exist before is said to be untested, not passed. */
 export function outcomeLabel(outcome: string | null): string {
   if (!outcome) return 'Not tested before';
-  return outcomeOf(outcome).label || humanize(outcome);
+  return outcomeOf(outcome).label;
 }
 
 export interface CovenantChange {
   /** The covenant's name where known, otherwise its identifier in sentence case. */
-  covenant: string;
+  covenant: string | null;
   period: string;
   before: string | null;
   after: string;
@@ -32,10 +32,12 @@ export interface RecalculationSummary {
   needsAttention: boolean;
 }
 
+/** The covenant by the name the server serves, or null until the names arrive (or when none names it): never its id,
+ * tidied or not (final review m3). The sentence then leaves the name out. */
 function change(test: CovenantRetest, names: Record<string, string>): CovenantChange {
-  const covenant = names[test.covenant_id] ?? humanize(test.covenant_id);
+  const covenant = names[test.covenant_id] ?? null;
   const period = quarterLabel(test.period_end);
-  return { covenant, period, before: test.before, after: test.after, sentence: `${covenant}, ${period}: ${outcomeLabel(test.before)} → ${outcomeLabel(test.after)}` };
+  return { covenant, period, before: test.before, after: test.after, sentence: `${covenant ? `${covenant}, ` : ''}${period}: ${outcomeLabel(test.before)} → ${outcomeLabel(test.after)}` };
 }
 
 /**

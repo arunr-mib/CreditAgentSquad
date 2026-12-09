@@ -1,8 +1,8 @@
 /**
  * The words the server serves for every identifier a screen shows (`GET /api/v1/words/labels`, built in
- * `backend/app/squad/words.py`). The browser keeps no table of words: it loads them once, before the first screen, and
- * an identifier the tables lack reads as its own words in sentence case. Colour, order and emphasis are presentation
- * and stay in the browser.
+ * `backend/app/squad/words.py`). The browser keeps no table of words: it loads them once, before the first screen. An
+ * identifier the tables lack is left out: it is never shown, raw or with its separators replaced (final fix round).
+ * Colour, order and emphasis are presentation and stay in the browser.
  */
 import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
@@ -55,17 +55,10 @@ export function wordTables(): WordTables | null {
   return loaded;
 }
 
-/** An identifier as its own words: "needs_person" reads "Needs person". Used only where the server has no word. */
-export function asWords(id: string | null | undefined): string {
-  if (!id) return '';
-  const text = id.replace(/[_.]+/g, ' ').trim();
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
-
-/** The served word for `key` in `table`, or the identifier as words. */
+/** The served word for `key` in `table`, or '' when no table names it: the screen leaves that part out. */
 export function word(table: FlatTable, key: string | null | undefined): string {
   if (!key) return '';
-  return loaded?.[table]?.[key] ?? asWords(key);
+  return loaded?.[table]?.[key] ?? '';
 }
 
 /** True when the server has a word for `key` in `table`. */
@@ -75,7 +68,7 @@ export function hasWord(table: FlatTable, key: string): boolean {
 
 export function outcomeWords(outcome: string | null | undefined): { label: string; explanation: string } {
   const known = outcome ? loaded?.covenant_outcomes?.[outcome] : undefined;
-  return known ?? { label: asWords(outcome), explanation: '' };
+  return known ?? { label: '', explanation: '' };
 }
 
 export function comparedWords(code: string): [string, string] | undefined {
@@ -83,7 +76,7 @@ export function comparedWords(code: string): [string, string] | undefined {
 }
 
 /** Loads the tables once, before anything that shows a word is drawn. If they cannot be loaded, screens still open
- * and show each identifier as words. The words are not secret: the route is open before sign-in (the sign-in list
+ * and leave out what they would have named. The words are not secret: the route is open before sign-in (the sign-in list
  * names each person's role). */
 export function WordsGate({ children }: { children: ReactNode }) {
   const q = useQuery({

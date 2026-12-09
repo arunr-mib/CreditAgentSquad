@@ -5,7 +5,6 @@ import { useWriteCommentary } from '@/api/hooks';
 import type { FactKind, ReviewSheetDetail } from '@/api/schema';
 import { Button, fieldLabelClass, formatFigure, Input, Popover, ProvenanceGlyph } from '@/design';
 import { word } from '@/api/words';
-import { humanize } from '@/domain/labels';
 import { cx } from '@/lib/cx';
 import { Refusal } from '@/repair/FigureForm';
 import { AgentBody } from '@/source/AgentBody';
@@ -35,7 +34,7 @@ export function sheetFigures(sheet: Pick<ReviewSheetDetail, 'facts' | 'content'>
   return Object.entries(sheet.facts)
     .map(([id, fact]) => ({
       id,
-      label: labels[id] ?? humanize(fact.key),
+      label: labels[id] ?? word('screen', 'figure_unnamed'),
       text: formatFigure(fact.unit === 'pct' ? mul(fact.value, '100') : fact.value, fact.unit).text,
       kind: fact.kind,
     }))

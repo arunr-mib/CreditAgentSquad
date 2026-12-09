@@ -35,8 +35,8 @@ export function RecalculationNote({ recalculation, borrowerId, subject, title = 
       {summary.changes.length > 0 ? (
         <ul className="mt-2 border-t border-ink" aria-label="Covenant outcomes that changed">
           {summary.changes.map((change) => (
-            <li key={`${change.covenant}-${change.period}`} aria-label={change.sentence} className="border-b border-hairline py-1.5 text-body last:border-b-0">
-              <span className="font-medium text-ink">{change.covenant}</span> <span className="tnum text-ink-500">· {change.period}</span>
+            <li key={`${change.covenant ?? ''}-${change.period}`} aria-label={change.sentence} className="border-b border-hairline py-1.5 text-body last:border-b-0">
+              {change.covenant ? <><span className="font-medium text-ink">{change.covenant}</span> <span className="tnum text-ink-500">· {change.period}</span></> : <span className="tnum text-ink-500">{change.period}</span>}
               <span className="mt-0.5 flex flex-wrap items-baseline gap-x-2">
                 <Outcome outcome={change.before} />
                 <span aria-hidden className="text-ink-500">

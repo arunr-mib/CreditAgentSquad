@@ -5,7 +5,7 @@
  */
 import type { FactSummary, FootingProblem, HeldCell, SpreadContext, SpreadLineApi } from '@/api/schema';
 import { comparedWords, hasWord, word } from '@/api/words';
-import { humanize, periodLabel } from '@/domain/labels';
+import { periodLabel } from '@/domain/labels';
 
 /* ── Reading the item's evidence ──────────────────────────────────────── */
 
@@ -85,10 +85,11 @@ export function describeLine(key: string, lines: SpreadLineApi[]): LineDescripti
   const comparative = key.endsWith(COMPARATIVE);
   const base = key.slice(stated ? STATED.length : 0, comparative ? key.length - COMPARATIVE.length : undefined);
   const line = lines.find((entry) => entry.key === base);
-  const [prefix = '', ...rest] = base.split('.');
+  const [prefix = ''] = base.split('.');
   return {
     base,
-    label: line?.label ?? humanize(rest.join(' ') || base),
+    // a key the spread's lines do not name (or not yet: they are loading) is left out, never tidied (final review m3)
+    label: line?.label ?? '',
     statement: statementLabel(line?.statement ?? prefix),
     qualifier: stated ? 'printed total' : comparative ? 'comparative column' : null,
     input: !stated && !comparative && (line ? !line.computed : true),
@@ -112,7 +113,7 @@ export function needsPerson(heldId: string | null, held: FactSummary | undefined
 /* ── Why a figure was held, in plain words ────────────────────────────── */
 
 /** A code check's reason for holding a figure, without the figure's own particulars. */
-export const holdReason = (reason: string) => (hasWord('hold_reasons', reason) ? word('hold_reasons', reason) : `${humanize(reason)}.`);
+export const holdReason = (reason: string) => (hasWord('hold_reasons', reason) ? word('hold_reasons', reason) : word('screen', 'hold_unknown'));
 
 export interface WhyHeld {
   sentence: string;

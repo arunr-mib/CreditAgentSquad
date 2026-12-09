@@ -110,23 +110,27 @@ describe('Trail', () => {
   const open = async () => userEvent.click(screen.getByRole('button', { name: /how i got here/i }));
 
   it('marks a failed run as failed, not as a tick', async () => {
-    hooks.trail = data({ steps: [{ n: 1, who: 'Spreading agent', role_line: 'reads', text: 'Ran read statements.', check: 'failed', run_id: 'r1' }, { n: 2, who: 'Code', role_line: 'c', text: 'Applied.', check: 'exact arithmetic', run_id: null }] });
+    hooks.trail = data({ steps: [{ n: 1, who: 'Spreading agent', role_line: 'reads', text: 'Read the figures from the statements.', check: 'Failed', failed: true, run_id: 'r1' }, { n: 2, who: 'Code', role_line: 'c', text: 'Calculated.', check: 'exact arithmetic', failed: false, run_id: null }] });
     mount();
     await open();
-    expect(screen.getByText('✗ failed')).toBeInTheDocument();
+    expect(screen.getByText('✗ Failed')).toBeInTheDocument();
     expect(screen.getByText('✓ exact arithmetic')).toBeInTheDocument();
-    expect(screen.queryByText('✓ failed')).not.toBeInTheDocument();
+    expect(screen.queryByText('✓ Failed')).not.toBeInTheDocument();
   });
 
-  it('shows the calculation with its inputs by fact id, and opens its results in the calculation, never printed raw', async () => {
+  // Final fix round (I1): this pinned the formula key on screen (`getByText('cov.min_cash')`). The calculation is now
+  // named by the server, and neither the formula key nor an input's key is shown.
+  it('names the calculation and its inputs in served words, never by their codes, and opens its results in the calculation', async () => {
     hooks.trail = data({
-      steps: [{ n: 1, who: 'Code', role_line: 'c', text: 'Applied cov.min_cash to 2 stored figures.', check: 'exact arithmetic', run_id: null }],
-      calculation: { id: 'c1', formula_key: 'cov.min_cash', inputs: [{ name: 'Unrestricted cash', key: 'cash', fact_id: 'f-123' }, { name: 'Floor', key: 'floor', value: 'n/a' }], outputs: { headroom: '4417' } },
+      steps: [{ n: 1, who: 'Code', role_line: 'c', text: 'Calculated Minimum Cash, as the terms define it, from 2 stored figures.', check: 'exact arithmetic', failed: false, run_id: null }],
+      calculation: { id: 'c1', formula_key: 'covenant.min_cash', label: 'Minimum Cash, as the terms define it', inputs: [{ label: 'Unrestricted cash', key: 'bs.cash_unrestricted', fact_id: 'f-123' }, { label: null, key: 'floor_code', value: 'n/a' }], outputs: { headroom: '4417' } },
     });
     mount();
     await open();
     const calc = screen.getByRole('group', { name: /calculation/i });
-    expect(within(calc).getByText('cov.min_cash')).toBeInTheDocument();
+    expect(within(calc).getByText('Minimum Cash, as the terms define it')).toBeInTheDocument();
+    expect(within(calc).queryByText(/covenant\.min_cash|min cash|bs\.cash_unrestricted|floor_code|floor code/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/covenant\.min_cash/)).not.toBeInTheDocument();
     expect(within(calc).getByText(/Unrestricted cash/)).toBeInTheDocument();
     expect(within(calc).getByTestId('body')).toHaveTextContent('{{fact:f-123}}');
     expect(within(calc).queryByText(/headroom/)).not.toBeInTheDocument(); // an output key, raw, with an unsourced figure
@@ -135,13 +139,15 @@ describe('Trail', () => {
     expect(sourceOpen).toHaveBeenCalledWith({ type: 'calculation', id: 'c1' });
   });
 
-  it('lists the checks that ran', async () => {
-    hooks.trail = data({ steps: [{ n: 1, who: 'A', role_line: 'r', text: 't', check: 'completed', run_id: null }], checks: [{ layer: 'numbers', check: 'figures_trace', action: 'passed', detail: 'All figures traced' }] });
+  // Final fix round (I1): this showed the raw layer, check and action codes; the checks are now served in words.
+  it('lists the checks that ran in served words, never their codes', async () => {
+    hooks.trail = data({ steps: [{ n: 1, who: 'A', role_line: 'r', text: 't', check: 'Completed', failed: false, run_id: null }], checks: [{ words: 'A figure did not trace to a stored fact', action_words: 'Left out', layer_words: 'Figures in the text' }] });
     mount();
     await open();
     const checks = screen.getByRole('list', { name: /checks/i });
-    expect(within(checks).getByText(/numbers/)).toBeInTheDocument();
-    expect(within(checks).getByText(/All figures traced/)).toBeInTheDocument();
+    expect(within(checks).getByText(/Figures in the text/)).toBeInTheDocument();
+    expect(within(checks).getByText(/A figure did not trace to a stored fact · Left out/)).toBeInTheDocument();
+    expect(within(checks).queryByText(/figure_untraceable|figure untraceable|dropped/i)).not.toBeInTheDocument();
   });
 
   it('says no agent ran when there is nothing at all', async () => {

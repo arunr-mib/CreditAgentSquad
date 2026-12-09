@@ -123,6 +123,9 @@ export interface GuardrailNote {
   check: string;
   action: 'passed' | 'changed' | 'blocked';
   detail: string;
+  /** The check and what was done, in the server's words (final fix round): the screen never tidies the codes. */
+  check_words?: string;
+  action_words?: string;
 }
 
 export interface AgentRecommendation {

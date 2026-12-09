@@ -72,16 +72,19 @@ describe('what was recalculated, in words', () => {
       },
       { total_leverage: 'Total Leverage Ratio' },
     );
-    expect(summary.changes.map((change) => change.sentence)).toEqual(['Total Leverage Ratio, Q3 2026: Compliant → Breach', 'Min liquidity, Q3 2026: Not tested before → Cannot test']);
+    // final review m3: a covenant whose name has not arrived is left out of the sentence, never shown as its tidied id
+    // (this pinned 'Min liquidity, Q3 2026: …')
+    expect(summary.changes.map((change) => change.sentence)).toEqual(['Total Leverage Ratio, Q3 2026: Compliant → Breach', 'Q3 2026: Not tested before → Cannot test']);
+    expect(summary.changes[1]?.covenant).toBeNull();
     expect(summary.sentences).toContain('1 covenant test was run again with the same outcome.');
     expect(summary.sentences).toContain('2 covenant outcomes changed. Earlier decisions and commentary used the old outcomes.');
     // The summary restates what code did; it never says the change was reviewed or resolved.
     expect(summary.sentences.join(' ')).not.toMatch(/resolved|reviewed|approved/i);
   });
 
-  it('shows an outcome it does not know in its own words', () => {
+  it('shows an outcome in the server’s words, and leaves out one it does not know', () => {
     expect(outcomeLabel('breach_reported_compliant')).toBe('Breach, reported compliant');
-    expect(outcomeLabel('waived_for_period')).toBe('Waived for period');
+    expect(outcomeLabel('waived_for_period')).toBe(''); // final fix round: never the tidied code ('Waived for period')
     expect(outcomeLabel(null)).toBe('Not tested before');
   });
 });
@@ -279,7 +282,8 @@ describe('reading a held spread’s evidence', () => {
     expect(describeLine('bs.accrued_liabilities', SPREAD.lines)).toEqual({ base: 'bs.accrued_liabilities', label: 'Accrued liabilities', statement: 'Balance sheet', qualifier: null, input: true, flow: false });
     expect(describeLine('stated.bs.total_assets', SPREAD.lines)).toMatchObject({ base: 'bs.total_assets', label: 'Total assets', qualifier: 'printed total', input: false });
     expect(describeLine('is.interest_expense@comparative', SPREAD.lines)).toMatchObject({ base: 'is.interest_expense', qualifier: 'comparative column', input: false });
-    expect(describeLine('cf.capex', [])).toMatchObject({ label: 'Capex', statement: 'Cash flow statement', input: true });
+    // final fix round: a key the lines do not name is left out (this pinned the tidied key, 'Capex')
+    expect(describeLine('cf.capex', [])).toMatchObject({ label: '', statement: 'Cash flow statement', input: true });
   });
 
   it('counts a line as waiting until a person has cleared it', () => {
@@ -306,7 +310,8 @@ describe('what a held figure needs, decided without the screen', () => {
       sentence: 'The figure is on the page, but its column could not be confirmed as the one for this period.',
       detail: 'two columns end 30 Sep',
     });
-    expect(whyHeld({ ...payable, reason: 'held_by_new_rule', detail: null, reads_as: null }, accrued, null).sentence).toBe('Held by new rule.');
+    // final fix round: a hold reason the server does not name reads as its served neutral words (this pinned 'Held by new rule.')
+    expect(whyHeld({ ...payable, reason: 'held_by_new_rule', detail: null, reads_as: null }, accrued, null).sentence).toBe('A check on this figure did not pass.');
   });
 
   it('offers one action first: file where the label says, reject a duplicate, keep as read, or enter what is missing', () => {
@@ -657,7 +662,7 @@ describe('the held-figures panel', () => {
     expect(total.getByText('The lines do not add to the printed total')).toBeInTheDocument();
     // The raw message carries typed figures; the amounts are shown as figures instead.
     expect(screen.queryByText(/64400000 against 64410000/)).toBeNull();
-    await userEvent.click(total.getByRole('button', { name: /\$64,400,000, Lines add to, Total assets/ }));
+    await userEvent.click(await total.findByRole('button', { name: /\$64,400,000, Lines add to, Total assets/ }));
     expect(open).toHaveBeenLastCalledWith(expect.objectContaining({ type: 'record', kind: 'calculated', value: '$64,400,000', rows: [['Lines add to', '$64,400,000'], ['Printed total', '$64,410,000'], ['Difference', '($10,000)']] }));
 
     const payable = within(document.querySelector('[data-check-row="bs.accounts_payable"]') as HTMLElement);

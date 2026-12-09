@@ -257,6 +257,8 @@ export interface Addback {
 export interface Calculation {
   id: string;
   formula_key: string;
+  /** What the calculation works out, by name ("Minimum Unrestricted Cash, as the terms define it"); null if unnamed. */
+  formula_label?: string | null;
   formula_version: string;
   engine_version: string;
   period_end: string;
@@ -296,6 +298,8 @@ export interface FactSource {
     label_text: string | null;
     scale_as_reported: number | null;
     connector: string | null;
+    /** The system of record by name, served; null when no table names it. */
+    connector_label?: string | null;
     record_ref: string | null;
     as_of: string | null;
     entered_by: string | null;

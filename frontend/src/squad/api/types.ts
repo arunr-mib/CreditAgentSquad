@@ -66,13 +66,16 @@ export interface Thread {
   open?: OpenLine[];
   months?: ThreadMonth[];
 }
-export interface TrailStep { n: number; who: string; role_line: string; text: string; check: string; run_id: string | null }
-export interface TrailInput { name?: string; key?: string; fact_id?: string; value?: unknown }
+/** One line of "How I got here", every word served (final fix round, I1). `failed` marks a run that did not complete. */
+export interface TrailStep { n: number; who: string; role_line: string; text: string; check: string; failed?: boolean; run_id: string | null }
+/** A calculation input: `label` is the served name of its stored line; the key is never shown. */
+export interface TrailInput { label?: string | null; key?: string; fact_id?: string; value?: unknown }
 export interface Trail {
   work_item_id: string;
   steps: TrailStep[];
-  calculation: { id: string; formula_key: string; inputs: TrailInput[]; outputs: Record<string, unknown> } | null;
-  checks: Array<{ layer: string | null; check: string | null; action: string | null; detail: string | null }>;
+  calculation: { id: string; formula_key: string; label: string | null; inputs: TrailInput[]; outputs: Record<string, unknown> } | null;
+  /** A guardrail check in words: what it found, and what was done about it ('' when no table names the action). */
+  checks: Array<{ words: string; action_words: string; layer_words: string }>;
 }
 /** A draft as returned by the draft routes; sending records who sent it and delivers nothing. */
 export type DraftMessage = Extract<ThreadMessage, { type: 'draft' }>;

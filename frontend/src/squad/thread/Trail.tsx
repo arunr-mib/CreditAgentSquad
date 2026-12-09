@@ -6,7 +6,6 @@ import { useSource } from '@/source/context';
 import { useTrail } from '../api/hooks';
 import type { Trail as TrailData } from '../api/types';
 
-const FAILED = /fail|error|abstain|refus|reject/i;
 const show = (value: unknown) => (typeof value === 'string' ? value : JSON.stringify(value));
 
 function Calculation({ calc }: { calc: NonNullable<TrailData['calculation']> }) {
@@ -14,12 +13,13 @@ function Calculation({ calc }: { calc: NonNullable<TrailData['calculation']> }) 
   const hasOutputs = Object.keys(calc.outputs ?? {}).length > 0;
   return (
     <div role="group" aria-label="Calculation" className="sq-calc">
-      <b className="sq-ident">{calc.formula_key}</b>
+      {/* the calculation by its served name; its formula key is never the label (final fix round, I1) */}
+      {calc.label ? <b>{calc.label}</b> : null}
       {calc.inputs.length > 0 ? (
         <ul className="sq-steps" aria-label="Inputs">
           {calc.inputs.map((input, i) => (
-            <li key={`${input.fact_id ?? input.key ?? i}`}>
-              <span>{input.name ?? input.key ?? 'Input'}: </span>
+            <li key={`${input.fact_id ?? input.key ?? ''}-${i}`}>
+              {input.label ? <span>{input.label}: </span> : null}
               {/* A stored fact shows as its figure with its source; only a stored value without a fact id is printed as stored. */}
               {input.fact_id ? <AgentBody text={`{{fact:${input.fact_id}}}`} /> : <span>{show(input.value ?? '')}</span>}
             </li>
@@ -60,7 +60,7 @@ export function Trail({ workItemId }: { workItemId: string }) {
                   <li key={s.n}>
                     <b>{s.who}</b> <small className="sq-faint">{s.role_line}</small>
                     <span>{s.text}</span>
-                    <span className={FAILED.test(s.check) ? 'sq-check sq-check-bad' : 'sq-check'}>{FAILED.test(s.check) ? '✗' : '✓'} {s.check}</span>
+                    {s.check ? <span className={s.failed ? 'sq-check sq-check-bad' : 'sq-check'}>{s.failed ? '✗' : '✓'} {s.check}</span> : null}
                   </li>
                 ))}
               </ol>
@@ -69,8 +69,8 @@ export function Trail({ workItemId }: { workItemId: string }) {
                 <ul className="sq-steps" aria-label="Checks that ran">
                   {data.checks.map((c, i) => (
                     <li key={i}>
-                      <span><b>{c.layer ?? 'check'}</b> {c.check ?? ''}{c.action ? ` · ${c.action}` : ''}</span>
-                      {c.detail ? <span className="sq-faint">{c.detail}</span> : null}
+                      {/* served words only: the check's codes and its free-text detail are not shown here */}
+                      <span>{c.layer_words ? <b>{c.layer_words}: </b> : null}{c.words}{c.action_words ? ` · ${c.action_words}` : ''}</span>
                     </li>
                   ))}
                 </ul>

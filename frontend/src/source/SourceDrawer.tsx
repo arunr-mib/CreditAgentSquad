@@ -251,12 +251,11 @@ function FactView({ id, onNavigate }: { id: string; onNavigate: () => void }) {
             <CalculationBreakdown calc={calculation} resultLabel={fact.label} resultUnit={fact.unit === 'pct' ? 'ratio' : fact.unit} selfContained />
           </div>
           <dl className="mt-2">
-            <Row label="Method">
-              <span className="ident">{calculation.formula_key}</span> · version <span className="ident">{calculation.formula_version}</span>
-            </Row>
+            {/* the method by its served name; its formula key and version are developer identifiers (final review m9) */}
+            {calculation.formula_label ? <Row label="Method">{calculation.formula_label}</Row> : null}
             {calculation.terms_version ? (
               <Row label="Terms in force">
-                Version <span className="tnum">{calculation.terms_version.version}</span>, {calculation.terms_version.status}, effective{' '}
+                Version <span className="tnum">{calculation.terms_version.version}</span>, {word('terms_statuses', calculation.terms_version.status).toLowerCase()}, effective{' '}
                 {formatDate(calculation.terms_version.effective_from)}
               </Row>
             ) : null}
@@ -282,7 +281,8 @@ function FactView({ id, onNavigate }: { id: string; onNavigate: () => void }) {
       {fact.kind === 'system' ? (
         <Section title="System of record">
           <dl>
-            <Row label="System">{fact.connector ? fact.connector.replace(/_/g, ' ') : 'Not recorded'}</Row>
+            {/* the system of record by its served name, never its connector code (final review m1) */}
+            <Row label="System">{fact.connector_label || word('screen', 'not_recorded')}</Row>
             <Row label="Record">
               <span className="ident">{fact.record_ref ?? 'Not recorded'}</span>
             </Row>
@@ -496,7 +496,7 @@ function CalculationView({ id, title }: { id: string; title?: string }) {
   if (isPending) return <LoadingBody label="Loading the calculation" />;
   if (error || !data) return <ErrorBody message={errorMessage(error)} />;
   const result = data.produced?.find((fact) => fact.key.endsWith('.value')) ?? data.produced?.[0];
-  const label = title ?? result?.label ?? data.formula_key;
+  const label = title ?? result?.label ?? data.formula_label ?? '';
   const shown = result ? toFact(result) : null;
   return (
     <>
@@ -546,12 +546,10 @@ function CalculationView({ id, title }: { id: string; title?: string }) {
       <LeftOut calc={data} />
       <Section title="Record">
         <dl>
-          <Row label="Method">
-            <span className="ident">{data.formula_key}</span> · version <span className="ident">{data.formula_version}</span>
-          </Row>
+          {data.formula_label ? <Row label="Method">{data.formula_label}</Row> : null}
           {data.terms_version ? (
             <Row label="Terms in force">
-              Version <span className="tnum">{data.terms_version.version}</span>, {data.terms_version.status}
+              Version <span className="tnum">{data.terms_version.version}</span>, {word('terms_statuses', data.terms_version.status).toLowerCase()}
             </Row>
           ) : null}
           <Row label="Engine">

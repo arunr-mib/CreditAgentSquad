@@ -341,3 +341,25 @@ describe('reading a document page by page', () => {
     expect(within(drawer).getByTestId('page')).toHaveTextContent('drawn page 2');
   });
 });
+
+// final review m1: the system of record is named by the server, never shown as its connector code or that code tidied
+describe('the source of a figure from the system of record', () => {
+  const EXPOSURE = summary({ id: 'f-sys-0001', key: 'exposure.outstanding', label: 'Outstanding', value: '1000', unit: 'usd', kind: 'system', calc_run_id: null });
+  const sys = (connector_label: string | null) => base(EXPOSURE, { fact: { ...base(EXPOSURE).fact, connector: 'core_loan_accounting', connector_label, record_ref: 'LN-1' } as FactSource['fact'] });
+
+  it('names the system in the server’s words', async () => {
+    mockApi({ [`/api/v1/ui/facts/${EXPOSURE.id}/source`]: sys('Core loan accounting system') });
+    const drawer = await openSource(EXPOSURE.id);
+    const section = await within(drawer).findByRole('region', { name: 'System of record' });
+    expect(section).toHaveTextContent('Core loan accounting system');
+    expect(section).not.toHaveTextContent(/core_loan_accounting|core loan accounting$/i);
+  });
+
+  it('says it is not recorded when the server names no system, never the code', async () => {
+    mockApi({ [`/api/v1/ui/facts/${EXPOSURE.id}/source`]: sys(null) });
+    const drawer = await openSource(EXPOSURE.id);
+    const section = await within(drawer).findByRole('region', { name: 'System of record' });
+    expect(section).not.toHaveTextContent(/core.loan.accounting/i);
+    expect(section).toHaveTextContent(/System\s*Not recorded/);
+  });
+});

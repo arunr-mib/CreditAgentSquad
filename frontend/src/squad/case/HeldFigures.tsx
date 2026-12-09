@@ -713,7 +713,7 @@ export function HeldFigures({ item, code, headingLevel: Heading = 'h3', mayRepai
                                 value={value}
                                 unit="usd"
                                 kind="calculated"
-                                label={`${label}, ${line?.label ?? 'the statement'}`}
+                                label={`${label}, ${line?.label || 'the statement'}`}
                                 source={{
                                   type: 'record',
                                   kind: 'calculated',

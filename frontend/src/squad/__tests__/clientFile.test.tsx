@@ -90,9 +90,11 @@ describe('ClientFile, more', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('The client list could not be loaded.');
   });
 
+  // final fix round: an unknown type reads as the served "other" type, never as its tidied code (this pinned 'New kind')
   it('shows an unknown document type the way the server words it', async () => {
     mount('/clients/QFL/file/documents');
-    expect(await screen.findByText('New kind')).toBeInTheDocument();
+    expect(await screen.findByText('Odd one')).toBeInTheDocument();
+    expect(screen.queryByText('New kind')).not.toBeInTheDocument();
   });
 
   it('says so for a document the link names that is not on file, and carries the quote to the drawer', async () => {

@@ -1,7 +1,8 @@
 import type { Calculation, CalcInputApi, CalcStep } from '@/api/schema';
 import type { Unit } from '@/api/types';
 import { formatDate } from '@/design';
-import { humanize, periodLabel } from '@/domain/labels';
+import { periodLabel } from '@/domain/labels';
+import { word } from '@/api/words';
 import { cx } from '@/lib/cx';
 import { FactFigure, SourcedFigure, StaticFigure } from './figures';
 
@@ -173,7 +174,7 @@ export function CalculationBreakdown({ calc, resultLabel, resultUnit, selfContai
               {calc.addbacks.map((addback, index) => (
                 <tr key={`${addback.name}-${index}`} className="border-b border-hairline last:border-b-0">
                   <th scope="row" className="py-1.5 text-left font-regular text-ink-700">
-                    {humanize(addback.name)}
+                    {word('screen', 'addback')}
                   </th>
                   <td className="py-1.5 text-right">
                     <StaticFigure value={addback.raw} unit="usd" kind="calculated" scale={1000} unitMark={false} />
