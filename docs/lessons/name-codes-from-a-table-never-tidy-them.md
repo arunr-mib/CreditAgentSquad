@@ -1,0 +1,5 @@
+A code on screen with its underscores replaced or title-cased ("kind equity round", "Rml", "Ran spread statements") is still a code; a label must come from an explicit table of served words, and a code nothing names is left out.
+
+Learned in the look-and-feel final fix round (9 Dec 2026): three fix rounds each closed the paths a reviewer named, and every "humanize" fallback left behind still reached a screen, often pinned by a test that asserted the tidied text. Rule: no fallback tidies a code, in the server or the browser; an unknown code returns "" or None, or a neutral served phrase ("A check ran", "A stored figure"); a test that walks a seeded book and compares every label against the known code sets (`backend/tests/squad/test_no_code_on_screen.py`) guards it, with completeness tests that read the codes from the source. A test that expects a tidied code is a bug in the test.
+
+Applies to: `backend/app/squad/words.py` and anything building a label or title (`describe_event`, trail, fact labels, signal titles), and every frontend `word()` or label fallback.
