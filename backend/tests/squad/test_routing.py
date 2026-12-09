@@ -88,7 +88,7 @@ def test_a_return_goes_back_to_the_router_with_the_reason_and_needs_her(db, worl
     return_work_item(db, item, user=world["officer"], reason="Attach the signed term sheet first.")
     assert item.assigned_to == world["analyst"].id and item.status == "open"
     mine = [i for i in build_briefing(db, world["analyst"])["items"] if i["work_item_id"] == str(item.id)]
-    assert mine and mine[0]["needs_you"] is True and mine[0]["state"] == "returned to you"
+    assert mine and mine[0]["needs_you"] is True and mine[0]["state"] == "Returned to you"
     officer = [i for i in build_briefing(db, world["officer"])["items"] if i["work_item_id"] == str(item.id)]
     assert not any(i["needs_you"] for i in officer)
 
@@ -111,9 +111,9 @@ def test_a_plain_assignment_is_never_read_as_a_return(db, world):
     item.assigned_to = world["analyst"].id  # assigned, never routed or returned
     db.flush()
     rows = [i for i in build_briefing(db, world["analyst"])["items"] if i["work_item_id"] == str(item.id)]
-    assert not any(i["state"] == "returned to you" for i in rows)
+    assert not any(i["state"] == "Returned to you" for i in rows)
     # send first (owner, 8 Dec 2026): never sent, so it is hers to send, not a return to answer
-    assert [i["state"] for i in rows] == ["yours to send"]
+    assert [i["state"] for i in rows] == ["Yours to send"]
 
 
 def test_a_case_never_routed_cannot_be_returned(db, world):

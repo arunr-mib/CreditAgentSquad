@@ -68,7 +68,7 @@ def test_a_row_says_its_state_only_where_it_differs_from_its_group(db, world):
     _review(db, world["other"])
     rows = {i["kind"]: i for i in build_briefing(db, world["analyst"])["items"]}
     assert rows["review"]["state"] == "waiting for you" and rows["review"]["row_state"] is None
-    assert rows["breach"]["row_state"] == "yours to send"
+    assert rows["breach"]["row_state"] == "Yours to send"  # batch 3: served in sentence case (re-review M-b)
 
 
 def test_the_lead_is_the_first_critical_or_high_item_that_needs_you_with_why_and_due_date(db, world):
@@ -97,10 +97,15 @@ def test_an_approval_row_says_how_long_it_has_waited(db, world):
     assert row["age_words"] == "sent today"
     from app.squad.cases import age_words
     today = date(2026, 12, 8)
-    assert age_words(datetime(2026, 12, 7, 23, 30, tzinfo=UTC), today) == "waiting 1 day"  # across midnight
-    assert age_words(datetime(2026, 12, 8, 0, 30, tzinfo=UTC), today) == "sent today"
-    assert age_words(datetime(2026, 12, 5, 9, 0, tzinfo=UTC), today) == "waiting 3 days"
-    assert age_words(datetime(2026, 12, 9, 1, 0, tzinfo=UTC), today) == "sent today"  # never a negative age
+    # batch 3 (re-review N1): the age counts from the workspace date stamped at sending; an unstamped send falls back
+    # to its ledger date, so these keep their meaning with the stamp absent
+    from app.squad.cases import _utc_date
+    def aged(at):
+        return age_words(None, today, fallback=_utc_date(at))
+    assert aged(datetime(2026, 12, 7, 23, 30, tzinfo=UTC)) == "waiting 1 day"  # across midnight
+    assert aged(datetime(2026, 12, 8, 0, 30, tzinfo=UTC)) == "sent today"
+    assert aged(datetime(2026, 12, 5, 9, 0, tzinfo=UTC)) == "waiting 3 days"
+    assert aged(datetime(2026, 12, 9, 1, 0, tzinfo=UTC)) == "sent today"  # never a negative age
 
 
 def test_approval_age_counts_calendar_days_on_the_workspace_clock(db, world):

@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ApprovalRow } from '../api/types';
 import { Approvals } from '../approvals/Approvals';
 
-const rows: ApprovalRow[] = [{ work_item_id: 'w1', borrower_id: 'b1', borrower_code: 'QFL', borrower_name: 'Quillfeather Labs, Inc.', title: 'Quillfeather Labs, Inc.: cash below minimum', subject: 'Cash below minimum', severity: 'high', due_date: null, view: 'Recommend reserving rights.', routed_by: 'Priya Raman', routed_at: '2026-11-21T09:00:00Z', returns: 0, age_words: 'waiting 3 days' }];
+const rows: ApprovalRow[] = [{ work_item_id: 'w1', borrower_id: 'b1', borrower_code: 'QFL', borrower_name: 'Quillfeather Labs, Inc.', title: 'Quillfeather Labs, Inc.: cash below minimum', subject: 'Cash below minimum', severity: 'high', due_date: null, view: 'Recommend reserving rights.', routed_by: 'Priya Raman', routed_at: '2026-11-21T09:00:00Z', returns: 0, age_words: 'waiting 3 days', sent_words: 'Sent by Priya Raman · waiting 3 days' }];
 vi.mock('../api/hooks', () => ({ useApprovals: () => ({ data: rows, isPending: false, error: null, refetch: vi.fn() }) }));
 vi.mock('../case/CasePanel', () => ({ CasePanel: ({ workItemId, sentShown }: { workItemId: string; sentShown?: boolean }) => <p>case {workItemId}{sentShown ? ' (sent shown above)' : ''}</p> }));
 vi.mock('../thread/Trail', () => ({ Trail: ({ workItemId }: { workItemId: string }) => <p>how Squad got here for {workItemId}</p> }));
@@ -79,8 +79,9 @@ describe('Approvals', () => {
     const row = await screen.findByRole('link', { name: /Cash below minimum/ });
     expect(row.querySelector('.sq-tag-attention')).toHaveTextContent('High');
     expect(row.querySelector('.sq-block')).toHaveTextContent('waiting 3 days · Priya Raman: Recommend reserving rights.');
-    // the title and the view keep to one line each, cut with an ellipsis; the full view is on the case (review I3)
-    expect(row.querySelector('.sq-rowtitle')).toHaveClass('sq-oneline');
+    // the view keeps to one line, cut with an ellipsis (review I3); the title may wrap once and is never cut to one
+    // line (batch 3, re-review M-c: "Revenue to Plan is in bre…" hid the subject)
+    expect(row.querySelector('.sq-rowtitle')).not.toHaveClass('sq-oneline');
     expect(row.querySelector('.sq-block')).toHaveClass('sq-oneline');
     expect(row.querySelector('.sq-block')).toHaveAttribute('title', 'Recommend reserving rights.');
   });
@@ -96,5 +97,20 @@ describe('Approvals', () => {
     // one "sent" line on the pane (review I3), with the server's age and no clock time beside it to contradict it (I1)
     expect(head.querySelector('.sq-casehead-meta')).toHaveTextContent(/^High\s*Sent by Priya Raman · waiting 3 days$/);
     expect(screen.getByText('case w1 (sent shown above)')).toBeInTheDocument();
+  });
+
+  it('the header line is the server’s, and says "sent" once on the day of sending (re-review M-a)', async () => {
+    atWidth(1440);
+    const saved = { ...rows[0]! };
+    Object.assign(rows[0]!, { age_words: 'sent today', sent_words: 'Sent by Priya Raman today' });
+    try {
+      mount('/approvals?case=w1');
+      await screen.findByText(/^case w1/);
+      const meta = document.querySelector('[data-case-header] .sq-casehead-meta') as HTMLElement;
+      expect(meta).toHaveTextContent(/^High\s*Sent by Priya Raman today$/);
+      expect(meta.textContent?.toLowerCase().split('sent').length).toBe(2);
+    } finally {
+      Object.assign(rows[0]!, saved);
+    }
   });
 });

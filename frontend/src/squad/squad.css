@@ -103,7 +103,6 @@
 .sq-calc { margin-top: 8px; }
 .sq-ident { font-family: 'JetBrains Mono Variable', ui-monospace, monospace; font-size: var(--sq-text-13); }
 
-.sq-tag-needs { border-color: var(--sq-ember); color: var(--sq-ink); font-weight: 600; }
 .sq-time { margin-left: auto; font-size: var(--sq-text-12); }
 
 .sq-composer { display: flex; gap: 8px; align-items: flex-end; padding: 12px 0; background: var(--sq-ground); flex-wrap: wrap; }
@@ -259,4 +258,3 @@ ul.sq-sr { list-style: none; margin: 0; padding: 0; }
 .sq-needsword { color: var(--sq-ink); font-weight: 600; font-size: var(--sq-text-13); white-space: nowrap; }
 .sq-dot-none { background: transparent; }
 .sq-oneline { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sq-leadtop .sq-state::first-letter { text-transform: uppercase; }

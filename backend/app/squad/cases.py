@@ -24,15 +24,26 @@ CANDIDATES = 10
 SEVERITY_RANK = {"critical": 0, "high": 1, "medium": 2, "low": 3}
 
 
-def age_words(since: datetime, today: date) -> str:
-    """How long a decision has waited for its approver, in calendar days: the UTC date it was sent (or raised, when it
-    came directly) against the workspace's today, `clock.today(db)`, the same clock that makes a report "12 days
-    overdue" on the home page. "sent today", "waiting 1 day" (sent 23:30, read 00:30 the next day), "waiting 3 days".
-    A send dated after today (a clock moved back) reads "sent today", never a negative age. Counted here, so the
-    browser counts nothing."""
-    sent = since.astimezone(UTC).date() if since.tzinfo else since.date()
-    days = max(0, (today - sent).days)
+def age_words(sent_on: date | None, today: date, *, fallback: date) -> str:
+    """How long a decision has waited for its approver, in calendar days on the workspace clock: the workspace's date
+    when it was sent (`sent_on`, stamped into the routed event at sending) against the workspace's today,
+    `clock.today(db)`, the same clock that makes a report "12 days overdue" on the home page. Like is compared with
+    like, so a seeded book date and the real date never mix (batch 2 re-review N1). A send recorded before the stamp
+    existed (or a case that came directly) falls back to `fallback`, its ledger date. Never a negative age: "sent
+    today", "waiting 1 day", "waiting 3 days". Counted here, so the browser counts nothing."""
+    start = sent_on or fallback
+    days = max(0, (today - start).days)
     return "sent today" if days == 0 else f"waiting {days} day{'s' if days != 1 else ''}"
+
+
+def sent_words(by: str, age: str) -> str:
+    """The Approvals case header's one line about the send: "Sent by Priya Raman today", "Sent by Priya Raman ·
+    waiting 3 days". "Sent" is said once (batch 2 re-review M-a)."""
+    return f"Sent by {by} today" if age == "sent today" else f"Sent by {by} · {age}"
+
+
+def _utc_date(at: datetime) -> date:
+    return at.astimezone(UTC).date() if at.tzinfo else at.date()
 
 
 def _history(db: Session, item_ids: list[str], names: dict[str, str]) -> dict[str, list[dict[str, Any]]]:
@@ -48,7 +59,8 @@ def _history(db: Session, item_ids: list[str], names: dict[str, str]) -> dict[st
             "kind": e.action.split(".", 1)[1], "seq": e.seq, "at": e.ts.isoformat(),
             "by": "Squad" if e.actor_type != "user" else names.get(e.actor_id, e.actor_id), "by_id": e.actor_id,
             "to": names.get(str(to)) if to else None, "to_id": str(to) if to else None,
-            "text": p.get("view") or p.get("reason") or p.get("note") or "", "document_id": p.get("document_id")})
+            "text": p.get("view") or p.get("reason") or p.get("note") or "", "document_id": p.get("document_id"),
+            "sent_on": p.get("sent_on")})
     return out
 
 
@@ -151,14 +163,16 @@ def build_approvals(db: Session, user: User) -> list[dict[str, Any]]:
         if not (routed_here or workflow.needs_approver(w)):
             continue
         b = borrowers[w.borrower_id]
+        stamped = date.fromisoformat(route["sent_on"]) if route and route.get("sent_on") else None
+        age = age_words(stamped, today,
+                        fallback=_utc_date(datetime.fromisoformat(route["at"]) if route else w.created_at))
         rows.append({"work_item_id": str(w.id), "borrower_id": str(b.id), "borrower_code": b.code,
                      "borrower_name": b.name, "title": w.title, "subject": subject_words(w.title, b.name),
                      "severity": w.severity,
                      "due_date": w.due_date.isoformat() if w.due_date else None,
                      "view": route["text"] if route else None, "routed_by": route["by"] if route else None,
                      "routed_at": route["at"] if route else None, "direct_words": _direct_words(db, w, user),
-                     "age_words": age_words(datetime.fromisoformat(route["at"]) if route else w.created_at,
-                                            today),
+                     "age_words": age, "sent_words": sent_words(route["by"], age) if route else None,
                      "returns": sum(1 for e in h if e["kind"] == "returned")})
     rows.sort(key=lambda r: (r["view"] is None, SEVERITY_RANK.get(r["severity"], 9), r["due_date"] or "9999-12-31"))
     return rows

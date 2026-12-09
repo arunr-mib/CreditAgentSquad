@@ -141,6 +141,11 @@ describe('AskMessage', () => {
     expect(screen.getByText('Squad remembers: Recurring revenue here is ARR. (Priya Raman)')).toBeInTheDocument();
   });
 
+  it('heads the question "Squad asks" in Squad’s colour, as home and the strip do (re-review M-g)', () => {
+    mount(<AskMessage message={ask()} focused={false} />);
+    expect(screen.getByText('Squad asks')).toHaveClass('sq-squadword');
+  });
+
   it('cannot be confirmed until an option is chosen', async () => {
     mount(<AskMessage message={ask()} focused={false} />);
     const confirm = screen.getByRole('button', { name: /confirm/i });

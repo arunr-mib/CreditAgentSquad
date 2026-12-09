@@ -14,7 +14,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core import ledger
+from app.core import clock, ledger
 from app.core.ledger import LedgerEvent
 from app.core.roles import Permission, can
 from app.domain.documents import DOCUMENT_TYPES, Document
@@ -135,7 +135,10 @@ def route_work_item(db: Session, item: WorkItem, *, user: User, to_user_id: uuid
     ledger.record(db, actor_type="user", actor_id=user.id, action=ROUTED, entity_type="work_item",
                   entity_id=item.id, payload={"borrower_id": item.borrower_id, "assigned_to": to.id,
                                               "previous_assigned_to": previous, "view": view,
-                                              "send": mark, **earlier})
+                                              "send": mark, **earlier,
+                                              # the workspace's date at sending: an approval's age is counted on
+                                              # this clock, never against the ledger's wall-clock instant
+                                              "sent_on": clock.today(db).isoformat()})
     db.flush()
     return item
 

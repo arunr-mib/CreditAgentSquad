@@ -160,6 +160,8 @@ export interface ApprovalRow {
   returns: number;
   /** "waiting 3 days", counted by the server from when it was sent. */
   age_words?: string;
+  /** The case header's one line about the send: "Sent by Priya Raman today", "Sent by Priya Raman · waiting 3 days". */
+  sent_words?: string | null;
 }
 
 export interface MeasurePoint { period_end: string; fact: FactSummary | null; note: string | null }

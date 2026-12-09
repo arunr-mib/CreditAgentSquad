@@ -145,7 +145,7 @@ def test_the_analyst_is_told_an_unsent_case_is_hers_to_send(db, world):
     assert thread["needs_you"] is True and thread["state_words"] == words.YOURS_TO_SEND
     b = build_briefing(db, world["analyst"])
     row = next(i for i in b["items"] if i["work_item_id"] == str(item.id))
-    assert row["needs_you"] is True and row["state"] == words.YOURS_TO_SEND.lower()
+    assert row["needs_you"] is True and row["state"] == words.YOURS_TO_SEND  # batch 3: one casing everywhere (re-review M-b)
     # once sent it is no longer hers: it is with the officer, who now has it in Approvals with the return form
     route_work_item(db, item, user=world["analyst"], to_user_id=world["officer"].id, view=VIEW)
     assert build_case(db, item, world["analyst"])["needs_you"] is False

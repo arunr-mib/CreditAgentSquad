@@ -166,10 +166,10 @@ describe('SquadHome', () => {
   });
 
   it('says "waiting for you" once, in the heading, and keeps a row state only where the server says it differs', async () => {
-    mount(briefing([item({ key: 'a', row_state: null }), item({ key: 'b', work_item_id: 'w2', title: 'Send this', state: 'yours to send', row_state: 'yours to send' })]));
+    mount(briefing([item({ key: 'a', row_state: null }), item({ key: 'b', work_item_id: 'w2', title: 'Send this', state: 'Yours to send', row_state: 'Yours to send' })]));
     await screen.findByText('2 need you');
     expect(screen.queryByText('waiting for you')).toBeNull();
-    expect(screen.getByText('yours to send')).toBeInTheDocument();
+    expect(screen.getByText('Yours to send')).toBeInTheDocument();
   });
 
   it('shows the severity word as a capsule on critical and high only', async () => {

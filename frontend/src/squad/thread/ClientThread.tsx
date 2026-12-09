@@ -43,7 +43,9 @@ function OpenStrip({ lines, code, onReveal }: { lines: OpenLine[]; code: string;
                 {l.severity === 'critical' || l.severity === 'high' ? <span className={severityTagClass(l.severity)}>{word('severities', l.severity)}</span> : null}
                 {/* Squad's question is Squad's colour with its mark, as on home; a state that needs this person is plain ink
                     semibold, never a capsule beside the severity capsule (owner ruling, review I2) */}
-                {l.kind === 'ask' ? <span className="sq-state sq-state-squad"><SquadMark size={14} /> {l.state}</span>
+                {/* lavender only for Squad's question itself; "Returned to you" or "Yours to send" on a question is the
+                    person's turn, so it is ink like any other needs-you state (re-review M-d) */}
+                {l.kind === 'ask' && l.state === 'Squad asks' ? <span className="sq-state sq-state-squad"><SquadMark size={14} /> {l.state}</span>
                   : l.needs_you ? <span className="sq-needsword">{l.state}</span> : <span className="sq-openstate sq-muted">{l.state}</span>}
               </>
             );

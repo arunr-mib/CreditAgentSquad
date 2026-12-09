@@ -307,6 +307,18 @@ describe('ClientThread', () => {
       expect(within(strip).getByRole('button', { name: /Draft to cfo@x\.example/ })).toBeInTheDocument();
     });
 
+    it('a question returned to the person is the person’s turn: ink, not Squad’s colour (re-review M-d)', async () => {
+      const base = folded();
+      state.thread = { ...base, open: [
+        { message_id: 'ask:2', work_item_id: 'w8', kind: 'ask', title: 'Which client is this file?', severity: 'medium', needs_you: true, state: 'Returned to you', month: '2026-11' },
+      ] };
+      mount();
+      const strip = await screen.findByRole('region', { name: 'Open on this client' });
+      const ask = within(strip).getByRole('link', { name: /Which client is this file/ });
+      expect(within(ask).getByText('Returned to you')).toHaveClass('sq-needsword');
+      expect(ask.querySelector('.sq-state-squad')).toBeNull();
+    });
+
     it('marks Squad’s question in Squad’s colour with its mark, and a draft’s dot by who wrote it (review I2, M6)', async () => {
       const base = folded();
       state.thread = { ...base, open: [

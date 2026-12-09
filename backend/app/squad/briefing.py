@@ -98,10 +98,10 @@ def build_briefing(db: Session, user: User) -> dict[str, Any]:
                 items.append({**base, "key": f"item:{w.id}", "kind": kind, "state": state, "needs_you": True,
                               "_due": w.due_date})
             elif rules.awaits_reroute(user, w):
-                items.append({**base, "key": f"item:{w.id}", "kind": kind, "state": "returned to you",
+                items.append({**base, "key": f"item:{w.id}", "kind": kind, "state": "Returned to you",
                               "needs_you": True, "_due": w.due_date})
             elif rules.yours_to_send(user, w):  # send first: the client's analyst sends it with her view
-                items.append({**base, "key": f"item:{w.id}", "kind": kind, "state": YOURS_TO_SEND.lower(),
+                items.append({**base, "key": f"item:{w.id}", "kind": kind, "state": YOURS_TO_SEND,
                               "needs_you": True, "_due": w.due_date})
             elif (rules.holds_permission(user, w) and not second_person_blocked and w.assigned_to is None
                   and borrowers[w.borrower_id].analyst_id is not None):  # the client's analyst's: listed, not counted

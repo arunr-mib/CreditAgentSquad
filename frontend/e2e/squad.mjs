@@ -88,7 +88,7 @@ journey('home: the count equals the items listed, and each item opens its own cl
  * case her home lists as hers to send to Helen Strand with a view, through the same API the route form posts to. A
  * covenant breach is sent only if nothing else is waiting: the hand-off journey needs one of hers still unsent. */
 async function sendOneCase(page) {
-  const toSend = (await api(page, '/me/briefing')).items.filter((i) => i.needs_you && i.state === 'yours to send');
+  const toSend = (await api(page, '/me/briefing')).items.filter((i) => i.needs_you && i.state === 'Yours to send');
   const cases = await Promise.all(toSend.map((i) => api(page, `/cases/${i.work_item_id}`)));
   cases.sort((x, y) => Number(x.item_type === 'covenant.breach') - Number(y.item_type === 'covenant.breach'));
   for (const c of cases) {

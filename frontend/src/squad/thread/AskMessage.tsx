@@ -41,7 +41,7 @@ export function AskMessage({ message, focused }: { message: Ask; focused: boolea
 
   return (
     <article className="sq-msg sq-card sq-squad" data-work-item={message.work_item_id} data-focused={focused ? 'true' : undefined} aria-current={focused ? 'true' : undefined}>
-      <header className="sq-msghead"><SquadMark size={22} /> <b>Squad asks</b> <Time ts={message.ts} /></header>
+      <header className="sq-msghead"><SquadMark size={22} /> <b className="sq-squadword">Squad asks</b> <Time ts={message.ts} /></header>
       <p>{message.question}</p>
       {open && !message.needs_you ? <p className="sq-muted">{message.state_words}</p> : null}
       {message.habits.length > 0 ? (
