@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router';
-import { render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { FactSource, FactSummary } from '@/api/schema';
@@ -175,6 +175,19 @@ describe('the source of a covenant threshold', () => {
     expect(within(drawer).queryByRole('region', { name: 'Calculation' })).toBeNull();
     // The record's check says where the figure comes from, in the pass tone.
     expect(within(drawer).getAllByText('From approved terms')).toHaveLength(2);
+  });
+
+  // final re-review N4: the terms version's status in the server's words, never its code
+  it('says the terms version’s status in the server’s words, and leaves out one it does not know', async () => {
+    const at = (status: string) => ({ ...TERM_SOURCE, term: { ...TERM_SOURCE.term!, terms_version: { ...TERM_SOURCE.term!.terms_version, status } } }) as FactSource;
+    mockApi({ [`/api/v1/ui/facts/${THRESHOLD.id}/source`]: at('proposed') });
+    let term = within(await openSource(THRESHOLD.id)).getByRole('region', { name: 'Term in force' });
+    expect(term).toHaveTextContent(/Version 2, proposed, not yet approved, effective 1 Jan 2026/);
+    cleanup();
+    mockApi({ [`/api/v1/ui/facts/${THRESHOLD.id}/source`]: at('under_legal_review') });
+    term = within(await openSource(THRESHOLD.id)).getByRole('region', { name: 'Term in force' });
+    expect(term).toHaveTextContent(/Version 2, effective 1 Jan 2026/);
+    expect(term).not.toHaveTextContent(/under.legal.review/i);
   });
 
   it('falls back to the calculation when the API sends no term (older API)', async () => {

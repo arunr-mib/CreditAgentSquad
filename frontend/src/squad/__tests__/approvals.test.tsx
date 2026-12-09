@@ -1,13 +1,13 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router';
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ApprovalRow } from '../api/types';
 import { Approvals } from '../approvals/Approvals';
 
 const rows: ApprovalRow[] = [{ work_item_id: 'w1', borrower_id: 'b1', borrower_code: 'QFL', borrower_name: 'Quillfeather Labs, Inc.', title: 'Quillfeather Labs, Inc.: cash below minimum', subject: 'Cash below minimum', severity: 'high', due_date: null, view: 'Recommend reserving rights.', routed_by: 'Priya Raman', routed_at: '2026-11-21T09:00:00Z', returns: 0, age_words: 'waiting 3 days', sent_words: 'Sent by Priya Raman · waiting 3 days' }];
 vi.mock('../api/hooks', () => ({ useApprovals: () => ({ data: rows, isPending: false, error: null, refetch: vi.fn() }) }));
-vi.mock('../case/CasePanel', () => ({ CasePanel: ({ workItemId, sentShown }: { workItemId: string; sentShown?: boolean }) => <p>case {workItemId}{sentShown ? ' (sent shown above)' : ''}</p> }));
+vi.mock('../case/CasePanel', () => ({ CasePanel: ({ workItemId, sentShown, directShown }: { workItemId: string; sentShown?: boolean; directShown?: boolean }) => <p>case {workItemId}{sentShown ? ' (sent shown above)' : ''}{directShown ? ' (direct shown above)' : ''}</p> }));
 vi.mock('../thread/Trail', () => ({ Trail: ({ workItemId }: { workItemId: string }) => <p>how Squad got here for {workItemId}</p> }));
 
 function mount(path: string) {
@@ -42,12 +42,18 @@ describe('Approvals', () => {
   });
 
   it('says a case whose client has no analyst came directly, in the server’s words (send first)', async () => {
-    rows.push({ ...rows[0]!, work_item_id: 'w2', borrower_name: 'Nobody’s Analytics, Inc.', view: null, routed_by: null, routed_at: null,
+    rows.push({ ...rows[0]!, work_item_id: 'w2', borrower_name: 'Nobody’s Analytics, Inc.', view: null, routed_by: null, routed_at: null, sent_words: null,
       direct_words: 'This client has no analyst, so this case came to you directly.' });
     try {
       mount('/approvals');
       const row = await screen.findByRole('link', { name: /Nobody’s Analytics/ });
       expect(row.querySelector('.sq-block')).toHaveTextContent('This client has no analyst, so this case came to you directly.');
+      // final re-review N2: opened, the header says it and the case below is told not to say it again
+      cleanup();
+      atWidth(1440);
+      mount('/approvals?case=w2');
+      expect(await screen.findByText('case w2 (direct shown above)')).toBeInTheDocument();
+      expect(screen.getAllByText('This client has no analyst, so this case came to you directly.')).toHaveLength(1); // the header (the list row says it after the age, in one line)
     } finally {
       rows.pop();
     }

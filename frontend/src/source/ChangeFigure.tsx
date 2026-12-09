@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useCorrectFact, useRejectFact } from '@/api/hooks';
+import { word } from '@/api/words';
 import type { FactChange, FactSource } from '@/api/schema';
 import { Button, formatFigure, ProvenanceGlyph, StatusDot } from '@/design';
 import { toFact } from '@/domain/labels';
@@ -63,7 +64,10 @@ export function ChangeFigure({ data }: { data: FactSource }) {
     const later = data.history.find((entry) => entry.relation === 'later' && CORRECTABLE.includes(entry.status));
     return (
       <div className="space-y-2" data-change-unavailable>
-        <p className="text-body text-pretty text-ink-700">This version is {fact.status}. Only the figure on file now can be corrected or rejected.</p>
+        {/* the status in the server's words, never its code (final re-review N4) */}
+        <p className="text-body text-pretty text-ink-700">
+          {word('fact_statuses', fact.status) ? `This version is ${word('fact_statuses', fact.status).toLowerCase()}.` : 'This version is not the figure on file.'} Only the figure on file now can be corrected or rejected.
+        </p>
         {later ? (
           <Button size="sm" onClick={() => source.open({ type: 'fact', id: later.id })}>
             Open the figure on file now

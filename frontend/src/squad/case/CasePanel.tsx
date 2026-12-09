@@ -266,7 +266,7 @@ function History({ c, sentShown }: { c: CaseView; sentShown: boolean }) {
 /** `sentShown`: a header above (Approvals) already says who sent the case and how long it has waited, so the panel
  * does not repeat the latest send or the view's time. `onReady`: called once the case has drawn, so a thread can bring
  * it into view when the page is finally long enough. */
-export function CasePanel({ workItemId, onOpenCase, sentShown = false, onReady }: { workItemId: string; onOpenCase: (id: string) => void; sentShown?: boolean; onReady?: () => void }) {
+export function CasePanel({ workItemId, onOpenCase, sentShown = false, directShown = false, onReady }: { workItemId: string; onOpenCase: (id: string) => void; sentShown?: boolean; directShown?: boolean; onReady?: () => void }) {
   const q = useCase(workItemId);
   const drawn = Boolean(q.data);
   useEffect(() => {
@@ -293,7 +293,8 @@ export function CasePanel({ workItemId, onOpenCase, sentShown = false, onReady }
           <figcaption className="sq-faint">{c.view.by}’s view{sentShown ? null : <> · <Time ts={c.view.at} /></>}</figcaption>
           <blockquote className="sq-quote">{c.view.text}</blockquote>
         </figure>
-      ) : c.direct_words ? (
+      ) : c.direct_words && !directShown ? (
+        // `directShown`: the header above (Approvals) already says the case came directly (final re-review N2)
         <p className="sq-muted">{c.direct_words}</p>
       ) : null}
       <History c={c} sentShown={sentShown} />

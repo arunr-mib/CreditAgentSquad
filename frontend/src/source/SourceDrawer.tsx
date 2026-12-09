@@ -373,7 +373,9 @@ function TermSection({ term, code, onNavigate }: { term: TermSource; code: strin
       </ol>
       <dl className="mt-2">
         <Row label="Terms version">
-          Version <span className="tnum">{term.terms_version.version}</span>, {term.terms_version.status}, effective {formatDate(term.terms_version.effective_from)}
+          {/* the status in the server's words; one it does not name is left out, never its code (final re-review N4) */}
+          Version <span className="tnum">{term.terms_version.version}</span>
+          {word('terms_statuses', term.terms_version.status) ? `, ${word('terms_statuses', term.terms_version.status).toLowerCase()}` : ''}, effective {formatDate(term.terms_version.effective_from)}
         </Row>
         {clause ? (
           <Row label="Clause of the step in force">

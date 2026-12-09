@@ -5,7 +5,8 @@ import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, errorMessage, onUnauthorized, request, withQuery } from '@/api/client';
 import type { Calculation, FactSummary } from '@/api/schema';
-import { formatTimestamp, humanize, periodLabel, quarterLabel, toFact } from '@/domain/labels';
+import * as labels from '@/domain/labels';
+import { formatTimestamp, periodLabel, quarterLabel, toFact } from '@/domain/labels';
 import { AgentBody, referencedFactIds } from '@/source/AgentBody';
 import { CalculationBreakdown } from '@/source/CalculationBreakdown';
 import { SourceContext, type SourceRef } from '@/source/context';
@@ -101,7 +102,8 @@ describe('labels and the fact adapter', () => {
     expect(quarterLabel('2026-09-30')).toBe('Q3 2026');
     expect(quarterLabel('2026-10-31')).toBe('31 Oct 2026');
     expect(formatTimestamp('2026-11-17T14:37:10.311+00:00')).toBe('17 Nov 2026, 14:37');
-    expect(humanize('covenant.reported_mismatch')).toBe('Covenant reported mismatch');
+    // final re-review N6: nothing tidies a code into words any more (this pinned humanize('covenant.reported_mismatch'))
+    expect('humanize' in labels).toBe(false);
   });
 });
 

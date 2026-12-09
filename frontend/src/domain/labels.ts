@@ -1,18 +1,13 @@
 /**
  * Plain words for the identifiers the API returns, and the adapter from an API fact to the
- * design system's `Fact`. Nothing here invents data: an unknown identifier is shown in sentence case.
+ * design system's `Fact`. Nothing here invents data: the words are the server's, and an identifier it does not name is
+ * left out, never tidied into words (final re-review N6).
  */
 import { mul } from '@/api/decimal';
 import type { FactSummary } from '@/api/schema';
 import type { CovenantOutcome, Fact, Provenance, Severity, StageId, StageStatus } from '@/api/types';
 import { formatDate, type StatusTone } from '@/design';
 import { outcomeWords, word } from '@/api/words';
-
-export function humanize(id: string | null | undefined): string {
-  if (!id) return '';
-  const text = id.replace(/[_.]+/g, ' ').trim();
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
 
 /* ── Severity ─────────────────────────────────────────────────────────── */
 

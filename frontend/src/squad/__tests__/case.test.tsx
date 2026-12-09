@@ -91,6 +91,14 @@ describe('CasePanel', () => {
     expect(screen.getByRole('button', { name: 'Record decision' })).toBeInTheDocument();
   });
 
+  // final re-review N2: on Approvals the header above already says it, so the panel says it once, the way sentShown works
+  it('does not repeat that a case came directly when the header above already says so', () => {
+    const direct = 'This client has no analyst, so this case came to you directly.';
+    state.view = { ...base, may_route: false, needs_you: true, direct_words: direct, decisions: base.decisions.map((d) => ({ ...d, permitted: true })) };
+    render(<CasePanel workItemId="w1" onOpenCase={state.openCase} directShown />);
+    expect(screen.queryByText(direct)).not.toBeInTheDocument();
+  });
+
   it('lets the analyst route with her view, and only once the view is written', async () => {
     panel();
     const send = screen.getByRole('button', { name: 'Send to Helen Strand' });

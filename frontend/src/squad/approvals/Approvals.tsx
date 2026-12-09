@@ -103,7 +103,7 @@ export function Approvals() {
   const pane = selected ? (
     <div className="sq-approvalcase">
       {current ? <CaseHeader row={current} /> : null}
-      <CasePanel workItemId={selected} sentShown={Boolean(current?.routed_by)} onOpenCase={(id) => void navigate({ to: '/approvals', search: { case: id } })} />
+      <CasePanel workItemId={selected} sentShown={Boolean(current?.routed_by)} directShown={!current?.sent_words && Boolean(current?.direct_words)} onOpenCase={(id) => void navigate({ to: '/approvals', search: { case: id } })} />
       <Trail workItemId={selected} />
       {current ? (
         <Link {...threadHref(current.borrower_code, selected)} className="sq-link">Open in {current.borrower_name}’s thread</Link>

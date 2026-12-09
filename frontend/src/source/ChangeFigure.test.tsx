@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { FactSource } from '@/api/schema';
@@ -90,6 +90,16 @@ describe('correcting or rejecting the figure in the source drawer', () => {
     expect(screen.queryByRole('button', { name: /Correct this figure|Reject this figure/ })).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Open the figure on file now' }));
     expect(open).toHaveBeenCalledWith({ type: 'fact', id: 'f-new' });
+  });
+
+  // final re-review N4: the version's status in the server's words; one it does not name is left out, never its code
+  it('says a version’s status in the server’s words, and never a status code it does not know', () => {
+    show(source({ status: 'rejected' }, []));
+    expect(screen.getByText('This version is rejected. Only the figure on file now can be corrected or rejected.')).toBeInTheDocument();
+    cleanup();
+    show(source({ status: 'held_for_audit' as never }, []));
+    expect(screen.getByText('This version is not the figure on file. Only the figure on file now can be corrected or rejected.')).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent(/held.for.audit/i);
   });
 
   it('records a correction with its reason, then shows the new figure and what was recalculated', async () => {

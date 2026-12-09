@@ -13,14 +13,16 @@ const h = vi.hoisted(() => ({
   verifyData: undefined as unknown, runs: null as unknown[] | null, agents: null as unknown[] | null, steps: null as unknown[] | null,
   ledger: null as unknown[] | null, evaluation: null as unknown, briefingError: null as Error | null, briefingRefetch: vi.fn(), runsAt: null as ((offset: number) => unknown[]) | null,
 }));
-const RUN = { id: 'r1', agent_name: 'covenant', task: 'investigate', agent_label: 'Covenant agent', task_label: 'Investigate', status_label: 'Abstained', borrower_name: 'Quillfeather Labs, Inc.', borrower_code: 'QFL', status: 'abstained', created_at: '2026-11-21T08:00:00Z', duration_ms: 1200, steps_count: 2, tool_calls: 5, input_tokens: 1234567, output_tokens: 20, error: null, guardrail_notes: [{ layer: 'narrative', check: 'figure_untraceable', action: 'dropped', detail: 'a typed figure', words: 'figure untraceable · dropped' }] };
-const STEPS = [{ id: 's1', n: 1, kind: 'tool', name: 'read_page', input_summary: 'page 4', output_summary: 'read', detail: {}, refused: false, duration_ms: 10 }];
+const RUN = { id: 'r1', agent_name: 'covenant', task: 'investigate', agent_label: 'Covenant agent', task_label: 'Investigate', status_label: 'Abstained', borrower_name: 'Quillfeather Labs, Inc.', borrower_code: 'QFL', status: 'abstained', created_at: '2026-11-21T08:00:00Z', duration_ms: 1200, steps_count: 2, tool_calls: 5, input_tokens: 1234567, output_tokens: 20, error: null, guardrail_notes: [{ layer: 'narrative', check: 'figure_untraceable', action: 'dropped', detail: 'a typed figure', words: 'A figure did not trace to a stored fact · Left out' }] };
+// the worded run detail (GET /runs/{id}): each step in served words; no input summary, which can carry figures with no source
+const STEPS = [{ id: 's1', n: 1, words: 'Tool: read a page' }];
 const EVENT = { seq: 7, id: 'e7', ts: '2026-11-21T08:00:00Z', actor_type: 'user', actor_id: 'u1', actor_name: 'Priya Raman', actor_label: 'Priya Raman', action: 'work_item.routed', entity_type: 'work_item', entity_id: 'w1', payload: {}, summary: '“Recommend reserving rights.”', hash: 'h', note: null };
 const page = (n: number) => Array.from({ length: n }, (_, i) => ({ ...EVENT, seq: 7 + (n - 1 - i), id: `e${i}` }));
 const EVAL = { source: 'file', id: null, suite: 'book', commit: 'c94f23b', borrowers: 20, mode: 'standin', standin: true, notice: 'Stand-in run: not model performance.', gate_passed: true, created_at: '2026-11-21T07:00:00Z', rows: [{ key: 'covenant_outcome_accuracy', label: 'Covenant outcome accuracy', value: '94.92', unit: 'pct' }, { key: 'exception_recall', label: 'Exception recall', value: null, unit: 'pct' }] };
 
 vi.mock('@/api/hooks', () => ({
-  useAgentRun: (id?: string | null) => ({ data: id ? { ...RUN, steps: h.steps ?? STEPS } : undefined }),
+  // the raw run (kind, name, input summary) must not be read by Oversight's steps (final re-review N1)
+  useAgentRun: (id?: string | null) => ({ data: id ? { ...RUN, steps: [{ id: 's1', n: 1, kind: 'tool', name: 'read_page', input_summary: 'page 4', output_summary: 'read', detail: {}, refused: false, duration_ms: 10 }] } : undefined }),
   useLedgerVerification: () => ({ data: h.verifyData, error: h.verifyError, isFetching: false, refetch: h.verifyRefetch }),
   useRolesAndPermissions: () => ({ data: { roles: [{ id: 'credit_officer', label: 'Credit officer', people: 1 }], permissions: [{ id: 'decide_breach', label: 'Decide the response to a breach', group: 'Exceptions', second_person: false }], grants: { credit_officer: ['decide_breach'] }, second_person: { rule: 'Two people.', applies_to: [] } }, isPending: false, error: null }),
   usePolicyRegister: () => ({ data: { sections: [], signal_rules: { version: '3', rules: [{ id: 'runway_below_watch', name: 'Runway below the watch level', severity: 'high', severity_label: 'High', trigger: 'Runway below 12 months; high severity below 9 months' }] }, agents: [] }, isPending: false, error: null }),
@@ -29,6 +31,7 @@ vi.mock('@/api/hooks', () => ({
 }));
 vi.mock('../api/hooks', () => ({
   RUNS_PAGE: 100,
+  useRunDetail: (id?: string | null) => ({ data: id ? { ...RUN, steps: h.steps ?? STEPS } : undefined }),
   useBriefing: () => (h.briefingError ? { data: undefined, error: h.briefingError, isPending: false, refetch: h.briefingRefetch } : { data: { oversight: { offered: h.offered } }, isPending: false, error: null, refetch: h.briefingRefetch }),
   useOversightRuns: (offset: number) => { h.runCalls.push(offset); return { data: h.runsAt?.(offset) ?? h.runs ?? [RUN], isPending: false, error: null }; },
   useOversightAgents: () => ({ data: h.agents ?? [{ id: 'a1', label: 'Covenant agent', name: 'covenant', version: '2', model: 'm', effort: 'high', max_steps: 12, tools: ['read_page'], prompt_sha256: 'abc', spec_sha256: 'def', purpose: 'Investigates a covenant result', active: true, runs: 4 }], isPending: false, error: null }),
@@ -66,11 +69,14 @@ describe('Oversight', () => {
     const table = await screen.findByRole('table', { name: 'Agent activity' });
     expect(within(table).getByText('Abstained')).toBeInTheDocument();
     expect(within(table).getByRole('link', { name: 'Quillfeather Labs, Inc.' })).toHaveAttribute('href', '/clients/QFL');
-    expect(within(table).getByText(/figure untraceable · dropped/)).toBeInTheDocument();
+    expect(within(table).getByText('A figure did not trace to a stored fact · Left out')).toBeInTheDocument();
     expect(within(table).getByRole('cell', { name: '5' })).toBeInTheDocument(); // tool calls, not the two stored steps
     expect(within(table).getByText('1,234,567 / 20')).toBeInTheDocument();
-    await userEvent.click(within(table).getByRole('button', { name: 'Steps of covenant investigate' }));
-    expect(await screen.findByText(/read_page · page 4/)).toBeInTheDocument();
+    // final re-review N1: the steps and their button are in served words (this pinned 'Steps of covenant investigate' and
+    // 'read_page · page 4'); the tool's code and the input summary are not on screen
+    await userEvent.click(within(table).getByRole('button', { name: 'Steps of Covenant agent Investigate' }));
+    expect(await screen.findByText('Tool: read a page')).toBeInTheDocument();
+    expect(table).not.toHaveTextContent(/read_page|page 4|covenant investigate/);
   });
 
   it('says so when no agent has run, when a run has no steps, and shows a failed run’s error', async () => {
@@ -81,7 +87,7 @@ describe('Oversight', () => {
     h.runs = [{ ...RUN, status: 'failed', status_label: 'Failed', error: 'The model did not answer.' }];
     h.steps = [];
     mount('/oversight/activity');
-    await userEvent.click(await screen.findByRole('button', { name: 'Steps of covenant investigate' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Steps of Covenant agent Investigate' }));
     expect(await screen.findByText('No steps were recorded for this run.')).toBeInTheDocument();
     expect(screen.getByText(/The model did not answer\./)).toBeInTheDocument();
   });

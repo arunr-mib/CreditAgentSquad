@@ -2,11 +2,11 @@
 import { Link, useParams } from '@tanstack/react-router';
 import { useState } from 'react';
 import { ApiError, errorMessage } from '@/api/client';
-import { useAgentRun, useClock, useLedgerVerification, usePolicyRegister, useRolesAndPermissions, useSetClock } from '@/api/hooks';
+import { useClock, useLedgerVerification, usePolicyRegister, useRolesAndPermissions, useSetClock } from '@/api/hooks';
 import { useAuth } from '@/auth/context';
 import { word } from '@/api/words';
 import { formatDate, formatFigure } from '@/design';
-import { RUNS_PAGE, useBriefing, useEvaluation, useLedgerActions, useOversightAgents, useOversightLedger, useOversightRuns } from '../api/hooks';
+import { RUNS_PAGE, useBriefing, useRunDetail, useEvaluation, useLedgerActions, useOversightAgents, useOversightLedger, useOversightRuns } from '../api/hooks';
 import { threadHref } from '../links';
 import { Time } from '../thread/Time';
 import { DateField } from '../review/DateField';
@@ -17,14 +17,14 @@ const PAGE = 100;
 const count = (n: number | string) => formatFigure(String(n), 'count', { dp: 0 }).text;
 
 function Steps({ id, error }: { id: string; error: string | null }) {
-  const run = useAgentRun(id);
+  const run = useRunDetail(id); // the worded run: each step in served words, never its codes or input summary (re-review N1)
   if (!run.data) return <p role="status" className="sq-muted">Reading the steps.</p>;
   return (
     <div>
       {error ? <p role="alert" className="sq-block">The run failed: {error}</p> : null}
       {run.data.steps.length === 0 ? <p className="sq-muted">No steps were recorded for this run.</p> : (
         <ol className="sq-plainlist">
-          {run.data.steps.map((s) => <li key={s.id}><span className="sq-mono">{s.n}</span> {s.kind} · {s.name}{s.input_summary ? ` · ${s.input_summary}` : ''}{s.refused ? ' · refused' : ''}</li>)}
+          {run.data.steps.map((s) => <li key={s.id}><span className="sq-mono">{s.n}</span> {s.words}</li>)}
         </ol>
       )}
     </div>
@@ -50,7 +50,7 @@ function Activity() {
                 <td><Time ts={r.created_at} /></td>
                 <td>
                   {r.agent_label} · <span className="sq-faint">{r.task_label}</span>{' '}
-                  <button type="button" className="sq-link" aria-expanded={open === r.id} aria-label={`Steps of ${r.agent_name} ${r.task}`} onClick={() => setOpen(open === r.id ? null : r.id)}>Steps</button>
+                  <button type="button" className="sq-link" aria-expanded={open === r.id} aria-label={`Steps of ${r.agent_label} ${r.task_label}`} onClick={() => setOpen(open === r.id ? null : r.id)}>Steps</button>
                   {open === r.id ? <Steps id={r.id} error={r.error} /> : null}
                 </td>
                 <td>{r.borrower_code && r.borrower_name ? <Link {...threadHref(r.borrower_code)} className="sq-link">{r.borrower_name}</Link> : <span className="sq-faint">No client</span>}</td>
