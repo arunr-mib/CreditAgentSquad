@@ -374,12 +374,15 @@ def _book_codes(db) -> set[str]:
     return codes
 
 
-_WRITTEN = ("file_name", "reason", "note", "question", "comment", "body", "subject", "text", "name")
+# Fields a person writes. Only a person's own event exempts them: code writes "name" (an agent spec's) and "reason" (a
+# run's end reason) too, and those must be named like any other label (final re-review N3).
+_WRITTEN = ("reason", "note", "question", "comment", "body", "subject", "text")
 
 
 def _book_served_and_written(db) -> tuple[set[str], set[str]]:
     """The names the book serves beyond the tables (template line labels, the covenants' names from their terms) and the
-    text people and senders wrote (case titles, documents' titles and file names, notes and reasons in the ledger)."""
+    text people and senders wrote: documents' titles and file names (the sender's), and the notes and reasons a person
+    wrote on their own ledger events. Nothing code writes is exempt, case titles included."""
     from app.calc import template
     from app.core.ledger import LedgerEvent
     from app.domain.documents import Document
@@ -390,7 +393,8 @@ def _book_served_and_written(db) -> tuple[set[str], set[str]]:
     written: set[str] = set()  # a case's title is not taken out: code writes most of them, and they are checked
     for title, file_name in db.execute(select(Document.title, Document.file_name)).all():
         written |= {title, file_name}
-    for (payload,) in db.execute(select(LedgerEvent.payload)).all():
+    people = select(LedgerEvent.payload).where(LedgerEvent.actor_type == "user")
+    for (payload,) in db.execute(people).all():
         for key, value in (payload or {}).items():
             if key in _WRITTEN and isinstance(value, str):
                 written.add(value)
@@ -482,3 +486,25 @@ def test_every_analyst_who_must_send_a_case_is_on_the_sign_in_panel(seeded):
             holders.add(db.get(User, borrower.analyst_id).email)
     assert "theo.lindqvist@bankofstoic.example" in holders
     assert holders <= panel, sorted(holders - panel)
+
+
+@pytest.mark.slow
+def test_only_what_a_person_or_a_sender_wrote_is_exempt_from_the_check(seeded):
+    """Final re-review N3: an agent spec's name and a run's end reason are written by code, so they are checked like any
+    label; a note a person wrote on their own event, and a document's title from its sender, are theirs."""
+    from app.core import ledger
+    from app.domain.documents import Document
+    from sqlalchemy import select
+    db, _ = seeded
+    ledger.record(db, actor_type="system", actor_id="runtime", action="agent_spec.registered", entity_type="agent_spec",
+                  entity_id="spec-n3", payload={"name": "brand_new_agent", "version": "1"})
+    ledger.record(db, actor_type="agent", actor_id="covenant@1", action="agent.run_failed", entity_type="agent_run",
+                  entity_id="run-n3", payload={"task": "investigate", "reason": "brand_new_reason"})
+    ledger.record(db, actor_type="user", actor_id="u-n3", action="work_item.decided", entity_type="work_item",
+                  entity_id="w-n3", payload={"note": "Spoke to the CFO on Tuesday."})
+    db.flush()
+    _, written = _book_served_and_written(db)
+    assert "brand_new_agent" not in written and "brand_new_reason" not in written
+    assert "Spoke to the CFO on Tuesday." in written
+    title = db.execute(select(Document.title)).scalars().first()
+    assert title in written

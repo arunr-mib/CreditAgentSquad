@@ -41,7 +41,10 @@ def calculation_sentence(label: str | None, count: int) -> str:
     """"Calculated Minimum Unrestricted Cash, as the terms define it, from 2 stored figures." The count is of the
     stored inputs the calculation read (counted here, so the browser counts nothing)."""
     figures = f"{count} stored figure{'' if count == 1 else 's'}"
-    return f"Calculated {label}, from {figures}." if label else f"Calculated a result from {figures}."
+    if not label:
+        return f"Calculated a result from {figures}."
+    # a label with its own clause ("…, as the terms define it") closes it with a comma; a plain name takes none
+    return f"Calculated {label}{',' if ',' in label else ''} from {figures}."
 
 
 def case_trail(db: Session, item: WorkItem) -> dict[str, Any]:

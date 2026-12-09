@@ -168,3 +168,17 @@ def test_no_signal_rule_reads_as_its_own_identifier_and_the_venture_rules_carry_
     assert listed["revenue_below_plan"]["trigger"] == "Revenue below 100% of plan"
     assert listed["runway_below_watch"]["name"] == "Runway below the watch level"
     assert listed["net_loss"]["severity_label"] == "High"
+
+
+def test_severities_read_from_the_served_severity_words_never_a_capitalised_code(client, people, monkeypatch):
+    """Final re-review N5: the signal rules' severity and the due-date row name severities from SEVERITY_WORDS, the table
+    the screens use; a severity it does not name is left out rather than capitalised."""
+    from app.squad import words
+    monkeypatch.setitem(words.SEVERITY_WORDS, "high", "Serious")
+    monkeypatch.delitem(words.SEVERITY_WORDS, "critical")
+    body = client.get("/api/v1/governance/policy").json()
+    listed = {r["id"]: r for r in body["signal_rules"]["rules"]}
+    assert listed["net_loss"]["severity_label"] == "Serious"
+    assert all(r["severity_label"] != "Critical" for r in listed.values())
+    due = {r["id"]: r for s in body["sections"] for r in s["rules"]}["work_item_due"]["setting"]
+    assert "Serious" in due and "Critical" not in due and "critical" not in due

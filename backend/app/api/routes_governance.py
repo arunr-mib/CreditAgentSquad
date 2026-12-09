@@ -32,6 +32,7 @@ from app.core.roles import _GRANTS, Permission, Role
 from app.domain import collateral_service, covenant_service, work_items
 from app.domain.org import User
 from app.publishing import content
+from app.squad import words as squad_words
 from app.squad.words import METRIC_WORDS
 
 router = APIRouter(tags=["governance"])
@@ -148,8 +149,10 @@ def _people_decide() -> list[dict[str, Any]]:
           for p, (what, detail, source) in SECOND_PERSON.items()],
         _rule("extraction_autonomy", "Document readings", setting, effect, "domain/stages.py"),
         _rule("work_item_due", "Time to decide an exception",
-              " · ".join(f"{severity.capitalize()} {days}" for severity, days in
-                         sorted(work_items.DUE_BUSINESS_DAYS.items(), key=lambda kv: kv[1])) + " business days",
+              # each severity by the screens' own word, never its code capitalised (final re-review N5)
+              " · ".join(f"{squad_words.SEVERITY_WORDS[severity]} {days}" for severity, days in
+                         sorted(work_items.DUE_BUSINESS_DAYS.items(), key=lambda kv: kv[1])
+                         if severity in squad_words.SEVERITY_WORDS) + " business days",
               "Each work item is due this many business days after it is raised, by its severity, counted from "
               "the workspace's date. A person may set a different date when assigning it.",
               "domain/work_items.py"),
@@ -295,7 +298,7 @@ def signal_trigger(rule: signals.SignalRule) -> str:
 
 def _signal_rules() -> list[dict[str, Any]]:
     return [{"id": rule.id, "name": _SIGNAL_NAME.get(rule.id) or content.SIGNAL_LABELS.get(rule.id) or "An early warning signal",
-             "severity": rule.severity, "severity_label": rule.severity.capitalize(),
+             "severity": rule.severity, "severity_label": squad_words.SEVERITY_WORDS.get(rule.severity, ""),
              "trigger": signal_trigger(rule)} for rule in signals.RULES]
 
 

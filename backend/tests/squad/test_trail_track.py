@@ -142,5 +142,7 @@ def test_the_calculation_step_reads_as_one_sentence_with_the_covenant_by_name():
     from app.squad.trail import calculation_sentence
     assert calculation_sentence("Minimum Unrestricted Cash, as the terms define it", 2) \
         == "Calculated Minimum Unrestricted Cash, as the terms define it, from 2 stored figures."
-    assert calculation_sentence("Runway", 1) == "Calculated Runway, from 1 stored figure."
+    # final re-review N7: the comma closes a label's own clause only; a short name takes none
+    assert calculation_sentence("Runway", 1) == "Calculated Runway from 1 stored figure."
+    assert calculation_sentence("Minimum Runway", 2) == "Calculated Minimum Runway from 2 stored figures."
     assert calculation_sentence(None, 3) == "Calculated a result from 3 stored figures."
