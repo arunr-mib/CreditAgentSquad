@@ -347,3 +347,7 @@ ul.sq-sr { list-style: none; margin: 0; padding: 0; }
 .sq-signin-person:hover .sq-signin-use, .sq-signin-person:focus-visible .sq-signin-use, .sq-signin-person[aria-pressed='true'] .sq-signin-use { color: var(--sq-ink); }
 .sq-signin-what { display: flex; flex-direction: column; line-height: 1.3; }
 @media (max-width: 640px) { .sq-signin-person { grid-template-columns: minmax(0, 1fr) auto; } .sq-signin-what { grid-column: 1; } .sq-signin-use { grid-row: 1; grid-column: 2; } }
+/* signals: a hanging indent, so a wrapped line and "Each period" sit under the words, not under the severity dot */
+.sq-signals > li { position: relative; padding-left: 18px; }
+.sq-signals > li + li { margin-top: 10px; }
+.sq-signals > li > .sq-dotmark { position: absolute; left: 0; top: 0.5em; }
