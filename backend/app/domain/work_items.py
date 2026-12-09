@@ -84,5 +84,6 @@ def raise_item(
     ledger.record(db, actor_type=actor[0], actor_id=actor[1], action="work_item.raised",
                   entity_type="work_item", entity_id=item.id,
                   payload={"type": item_type, "severity": severity, "title": title, "cycle_id": cycle_id,
-                           "due_date": item.due_date, **({"assigned_to": assigned_to} if assigned_to else {})})
+                           "due_date": item.due_date, "raised_on": clock.today(db).isoformat(),
+                           **({"assigned_to": assigned_to} if assigned_to else {})})
     return item

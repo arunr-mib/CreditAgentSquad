@@ -319,3 +319,24 @@ def test_a_case_names_its_signal_subject_and_its_certificate_lines_never_by_thei
     lines = client.get(f"/api/v1/work-items/{bb_case.id}").json()["evidence"]["lines"]
     assert [line["label"] for line in lines] == ["Eligible receivables"]
     assert lines[0]["label"] not in _slug_words("ar_eligible")
+
+
+def test_a_package_scope_is_served_in_words():
+    from app.squad.words import label_tables
+    assert label_tables()["package_scopes"] == {"borrower": "Client", "portfolio": "Portfolio", "meeting": "Meeting"}
+
+
+# Fix round 1 (m4): a case that comes straight to an approver (its client has no analyst) ages from the workspace date
+# it was raised on, never the real clock.
+def test_a_case_with_no_analyst_ages_from_the_workspace_date_it_was_raised(db, world):
+    world["borrower"].analyst_id = None
+    clock.set_today(db, date(2025, 1, 6))  # the real clock is long after this book date
+    item = _breach(db, world["borrower"])
+    event = db.execute(select(LedgerEvent).where(LedgerEvent.entity_id == str(item.id),
+                                                 LedgerEvent.action == "work_item.raised")).scalar_one()
+    assert event.payload["raised_on"] == "2025-01-06"
+    rows = [r for r in build_approvals(db, world["officer"]) if r["work_item_id"] == str(item.id)]
+    assert rows[0]["age_words"] == "sent today"
+    clock.set_today(db, date(2025, 1, 9))
+    rows = [r for r in build_approvals(db, world["officer"]) if r["work_item_id"] == str(item.id)]
+    assert rows[0]["age_words"] == "waiting 3 days"

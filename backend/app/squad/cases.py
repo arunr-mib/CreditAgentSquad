@@ -64,6 +64,16 @@ def _history(db: Session, item_ids: list[str], names: dict[str, str]) -> dict[st
     return out
 
 
+def _raised_on(db: Session, item_ids: list[str]) -> dict[str, str]:
+    """The workspace date each case was raised on, as stamped on its raise event (none before the stamp existed)."""
+    if not item_ids:
+        return {}
+    query = select(LedgerEvent).where(LedgerEvent.entity_type == "work_item", LedgerEvent.entity_id.in_(item_ids),
+                                      LedgerEvent.action == "work_item.raised")
+    return {e.entity_id: e.payload["raised_on"] for e in db.execute(query).scalars()
+            if isinstance(e.payload, dict) and e.payload.get("raised_on")}
+
+
 def _latest_route(history: list[dict[str, Any]]) -> dict[str, Any] | None:
     return next((h for h in reversed(history) if h["kind"] == "routed"), None)
 
@@ -156,6 +166,7 @@ def build_approvals(db: Session, user: User) -> list[dict[str, Any]]:
     history = _history(db, [str(w.id) for w in items], names)
     rows = []
     today = clock.today(db)
+    raised_on = _raised_on(db, [str(w.id) for w in items])
     for w in items:
         h = history[str(w.id)]
         route = _latest_route(h)
@@ -163,7 +174,8 @@ def build_approvals(db: Session, user: User) -> list[dict[str, Any]]:
         if not (routed_here or workflow.needs_approver(w)):
             continue
         b = borrowers[w.borrower_id]
-        stamped = date.fromisoformat(route["sent_on"]) if route and route.get("sent_on") else None
+        sent_on = route.get("sent_on") if route else raised_on.get(str(w.id))  # direct: the day it was raised (m4)
+        stamped = date.fromisoformat(sent_on) if sent_on else None
         age = age_words(stamped, today,
                         fallback=_utc_date(datetime.fromisoformat(route["at"]) if route else w.created_at))
         rows.append({"work_item_id": str(w.id), "borrower_id": str(b.id), "borrower_code": b.code,
