@@ -1,6 +1,6 @@
 # Handoff
 
-Current state of the build, for whoever (person or agent) continues it. Updated 2026-11-23.
+Current state of the build, for whoever (person or agent) continues it. Updated 2026-12-09.
 
 ## v2 "Credit Squad" (from 20 November 2026)
 
@@ -15,6 +15,33 @@ The owner chose to rebuild around the Squad experience (`docs/specs/2026-11-20-s
 | 4 Squad experience (`docs/plans/2026-11-20-phase-4-squad-experience.md`) | 4a done and merged (20 Nov). 4b done (22 Nov), **merge-ready on `slice-1/monitoring-cycle`; Phase 5 hosts it**: `docs/plans/2026-11-21-phase-4b-squad-approvals-and-client-file.md`, tasks 1–6; review room and packages kept in Squad, calendar removed; cockpit retired (v1 at git 2292b38); gathering on a return (5c). Gates of 22 Nov below |
 | (note) | Commit 3629d3e ("the server serves every label") does not build on its own: it also carries the `git mv` renames and the deletion of `squad/oversight/describeEvent.ts`, so `tsc` fails at that commit (23 missing modules). It builds from 5e9ed95 on. History is not rewritten; bisect across 3629d3e..5e9ed95 as one step |
 | 5 Hosted release (Vercel project `credit-squad`, schema `squad2`) and the owner's walk-through | **Hosted and tested (24 Nov): `https://credit-squad.vercel.app`**, agents off, on a freshly loaded book. Open: the owner's walk-through and triage of its findings. Section "Hosted v2" below |
+
+## Look-and-feel pass and "send first" (8 to 9 December 2026; no model call; not deployed)
+
+- **What it is.** The pass the owner's walk left open (W28). Audit and requirements: `docs/product/look-and-feel-audit-2026-12-08.md`. Owner decisions: `docs/owner-questions.md`, "Look-and-feel pass" and "Send first". All of it is on `slice-1/monitoring-cycle` (8a32383..8660378), pushed. **Not deployed: `credit-squad.vercel.app` still runs the old rule and the old screens. Not in `main`.**
+- **Three batches.** Foundation (tokens, Night and Warm paper only, ink controls, Inter); the five most-seen screens (home, thread with the "Open on this client" strip and months folded, case and key figures, evidence drawer, Approvals); the rest (client file with a Documents filter and grouping, History by day, My Portfolio, Review room, Oversight, sign-in, every W28 placeholder).
+- **Send first.** A credit officer cannot decide an approver-permission case before the client's analyst has sent it with a view. One predicate: `workflow.awaits_sending` in `backend/app/domain/workflow.py`. Routed ledger events carry `payload.send`; older unmarked routes count as sent. A client with no analyst stays open to the officer directly. A case whose holder no longer has the client is taken over, never stuck.
+- **Approval age.** Counted in calendar days from the workspace date stamped on the event when the case was sent (or raised, when it came straight to the officer) to `clock.today(db)`. Older events without the stamp fall back to their ledger date.
+- **No code on screen.** Every label is named by the server from a table of words; an unknown code is left out, never tidied. Guard: `backend/tests/squad/test_no_code_on_screen.py` walks every seeded client's History, ledger, trail and signals. Lesson: `docs/lessons/`.
+- **How it was checked.** Each batch: an implementer, an independent review, a fix round. Then a final review of the whole pass, one fix round, a scoped re-review, and a last small round that the controller read as a diff (not re-reviewed).
+  - Final reviewer's own run at 2ec93fb: pytest 2056 passed, 2 skipped; vitest 776; ruff, typecheck and lint clean.
+  - Last implementer's report at 8660378: pytest 2068 passed, 2 skipped; vitest 785; `e2e:squad` 29 of 29; `e2e:repair` 6 of 6; a11y and contrast pass.
+- **Not verified.**
+  - Nothing on the hosted site: `e2e:smoke` was not run against the new screens (`e2e/hosted-smoke.mjs` was edited to expect the new agents-off note).
+  - Any screen after a live agent run: guardrail notes and Oversight's agent-activity steps are covered by unit tests only.
+  - The last small round (2fa0f4e, 8660378) had no independent review.
+  - Screenshots are local only (git-ignored): `docs/product/screens/audit-2026-12-08/`.
+- **Things a later session would trip on.**
+  - The seed has no client without an analyst; the "came to you directly" Approvals state was staged in a scratch database for its screenshot.
+  - Theo Lindqvist is now on the sign-in panel: three critical breaches are his to send.
+  - Batch 2 commits carry an Opus co-author trailer; later ones Fable. History is not rewritten.
+- **Backlog from the reviews.**
+  - Two clocks show at once: the workspace date is 19 Nov while the thread folds months by real event time ("December 2026").
+  - Every addback gets one generic label in the calculation breakdown (not reachable in the seed).
+  - `workflow.fail_stage` imports from `app.squad.words` (domain reaching into squad).
+  - Cool slate, Lavender mist and Sage looks come back once they pass a contrast scan.
+- **Open owner questions:** `docs/owner-questions.md`, "Open after the look-and-feel pass".
+- **Next:** the owner's answers; then, on the owner's word, deploy to hosted v2 with `scripts/hosted/deploy-v2.sh` and run the hosted smoke; then the second walk.
 
 ## The owner's walk and its fixes (24 November 2026; no model call)
 

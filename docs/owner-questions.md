@@ -175,3 +175,13 @@ Audit: `docs/product/look-and-feel-audit-2026-12-08.md`. Three batches: foundati
 
 - **Rule:** a credit officer cannot decide a case before the client's analyst has sent it to her with a view. Until then it is not in Approvals. Before this, an unsent breach was open to any officer (built that way on purpose; two tests pinned it).
 - **Controller rulings, told to the owner the same day (change on the owner's word):** the rule covers every item that needs an approver's permission, not only breaches; a client with no named analyst has nobody who may send, so its cases stay open to the officer directly and the screen says so.
+
+## Open after the look-and-feel pass (9 Dec 2026)
+
+None blocks the work; each has a recommendation.
+1. **Evidence before sending.** May a credit officer attach evidence to a case the analyst has not yet sent? Today she can. Recommendation: leave it.
+2. **Breach severity.** Should a covenant breach show as critical (red) rather than high (amber)? Recommendation: red.
+3. **The "Open on this client" strip.** Fixed while the thread scrolls, or scrolling with it as now? Recommendation: leave it scrolling.
+4. **"Only my clients" in My Portfolio.** Ticked by default as the audit asked; a portfolio manager who also owns clients sees only their own at first. Should the default depend on role? Recommendation: unticked for portfolio managers.
+5. **Evidence drawer units.** Whole dollars everywhere except the calculation table, which is in thousands. Recommendation: whole dollars in the table too.
+6. **A returned case after an analyst change.** It lands with the former analyst first, then the approver may take it over. The alternative is to send it straight to the client's current analyst. Recommendation: as built.
