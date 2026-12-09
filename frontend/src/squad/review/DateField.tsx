@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { word } from '@/api/words';
 import { formatDate, Input } from '@/design';
 
@@ -27,12 +27,13 @@ export function readDay(text: string): string | null {
 export function DateField({ label, value, onChange, className }: { label: string; value: string; onChange: (iso: string) => void; className?: string }) {
   const [text, setText] = useState(value ? formatDate(value) : '');
   const [bad, setBad] = useState(false);
-  useEffect(() => {
-    // a reset from outside (the form cleared, the workspace date arrived) shows the new value
+  // a change of value from outside (the form cleared, the workspace date arrived) re-draws the text, during render
+  const [shownFor, setShownFor] = useState(value);
+  if (value !== shownFor) {
+    setShownFor(value);
     if (value && readDay(text) !== value) setText(formatDate(value));
     if (!value && readDay(text)) setText('');
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only an outside change of value re-draws the text
-  }, [value]);
+  }
   return (
     <Input
       label={label}
