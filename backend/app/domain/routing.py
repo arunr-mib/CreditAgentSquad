@@ -96,7 +96,7 @@ def route_work_item(db: Session, item: WorkItem, *, user: User, to_user_id: uuid
     _require_open(item)
     if not can(user.role, Permission.MANAGE_ACTIONS):
         raise PermissionError("Your role cannot route cases (manage_actions).")
-    taking_back = picks_up(db, item, user_id=user.id)  # send first: the client's analyst takes back an unsent case
+    taking_back = picks_up(db, item, user_id=user.id)  # a case whose holder may not act on it is taken over
     if item.assigned_to is not None and item.assigned_to != user.id and not taking_back:
         raise ValueError("This case is with someone else; only they can send it on.")
     owned = (client_refusal(db, item.borrower_id, user_id=user.id, user_role=user.role) if taking_back

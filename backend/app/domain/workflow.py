@@ -483,21 +483,54 @@ def sender_refusal(db: Session, item: WorkItem, *, user_id) -> PermissionError |
     return PermissionError(only_the_analyst_sends_words(analyst.name))
 
 
+def holder_gone(db: Session, item: WorkItem) -> bool:
+    """The person an open case is with no longer holds its client (an analyst whose client it is not, or not any more,
+    e.g. after a change of analyst): she may not act on it, so someone must be able to take it over."""
+    from app.domain.org import User
+
+    if item.status != "open" or item.assigned_to is None:
+        return False
+    holder = db.get(User, item.assigned_to)
+    return holder is not None and _not_her_client(db, item.borrower_id, user_id=holder.id,
+                                                  user_role=holder.role) is not None
+
+
 def picks_up(db: Session, item: WorkItem, *, user_id) -> bool:
-    """The client's analyst may take back an unsent case that is with someone else, to send it: the holder may not
-    decide what she has not sent, so otherwise nobody could act (e.g. assigned while the client had no analyst)."""
+    """Who may take over an open case that is with someone else, so that a case is never where nobody can act:
+    - the client's analyst, for an unsent case (she sends it: the holder may not decide what she has not sent);
+    - the client's analyst, for any case whose holder no longer holds the client;
+    - with no analyst on the client, an approver, for a case whose holder no longer holds the client (send first's
+      exception: an approver acts directly). An approver never takes over a client that has an analyst, so taking
+      over never makes a case count as sent that the analyst has not sent."""
+    from app.domain.org import User
+
+    if item.status != "open" or item.assigned_to is None or str(item.assigned_to) == str(user_id):
+        return False
     analyst = unsent(db, item)
-    return analyst is not None and str(analyst.id) == str(user_id) and item.assigned_to is not None and \
-        str(item.assigned_to) != str(user_id)
+    if analyst is not None:
+        return str(analyst.id) == str(user_id)
+    if not holder_gone(db, item):
+        return False
+    borrower = _client(db, item)
+    if borrower is not None and borrower.analyst_id is not None:
+        return str(borrower.analyst_id) == str(user_id)
+    user = db.get(User, user_id)
+    return user is not None and user.role != ANALYST
 
 
 def return_target(db: Session, item: WorkItem, route, *, returner_id) -> uuid.UUID:
-    """Who a returned case goes back to: the client's analyst now when the route was the analyst's send (so a change
-    of analyst never leaves it with someone who no longer holds the client), else the person who routed it."""
+    """Who a returned case goes back to: the person who routed it, unless she no longer holds the client (her send
+    stands, but a change of analyst moved the client); then the client's analyst now. With no analyst on the client it
+    goes back to the router all the same, and an approver may take it over (`picks_up`)."""
+    from app.domain.org import User
+
     borrower = _client(db, item)
     router = uuid.UUID(route.actor_id)
     analyst = borrower.analyst_id if borrower is not None else None
-    if (route.payload or {}).get("send") == "analyst" and analyst is not None and str(analyst) != str(returner_id):
+    sender = db.get(User, router)
+    gone = sender is not None and _not_her_client(db, item.borrower_id, user_id=sender.id,
+                                                  user_role=sender.role) is not None
+    if gone and analyst is not None and str(analyst) != str(returner_id):
         return analyst
     return router
 

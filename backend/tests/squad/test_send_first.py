@@ -239,6 +239,80 @@ def test_the_clients_analyst_picks_up_an_unsent_case_held_by_someone_else(db, wo
                                      decision="no_action") is None
 
 
+# ---- fix round 2: a case held by someone who no longer holds the client is never stuck ----
+
+def _refused_route(db, item, user, to):
+    with pytest.raises((PermissionError, ValueError)):
+        with db.begin_nested():
+            route_work_item(db, item, user=user, to_user_id=to.id, view=VIEW)
+
+
+def test_a_case_returned_to_the_analyst_is_taken_over_by_the_new_analyst_after_a_change(db, world):
+    """(a) Priya sends, Li returns it to her, then Tomas becomes the client's analyst: Priya no longer holds the client,
+    so Tomas takes the case over and sends it on. An approver gains nothing: the client has an analyst."""
+    item = _breach(db, world["borrower"], permission="approve_terms", title="Terms need approval")
+    li, tomas, helen = _user(db, "li.zhang"), _user(db, "tomas.keller"), world["officer"]
+    route_work_item(db, item, user=world["analyst"], to_user_id=li.id, view=VIEW)
+    return_work_item(db, item, user=li, reason="Attach the amendment.")
+    assert item.assigned_to == world["analyst"].id
+    _name_analyst(db, world["borrower"], tomas)
+    _refused_route(db, item, world["analyst"], li)  # not her client now
+    _refused_route(db, item, helen, li)  # an approver may not take over a client that has an analyst
+    assert build_case(db, item, helen)["may_route"] is False
+    assert build_case(db, item, tomas)["may_route"] is True
+    route_work_item(db, item, user=tomas, to_user_id=li.id, view="Amendment attached.")
+    assert workflow.decision_refusal(db, item, user_id=li.id, user_role=li.role, decision="no_action") is None
+
+
+def test_a_case_returned_after_the_analyst_was_cleared_goes_to_an_approver_directly(db, world):
+    """(b) Priya sends, the client's analyst is cleared, then Li returns it: it lands with Priya, who no longer holds the
+    client, and the client has nobody to send, so an approver takes it over directly (send first's exception)."""
+    item = _breach(db, world["borrower"], permission="approve_terms", title="Terms need approval")
+    li, helen = _user(db, "li.zhang"), world["officer"]
+    route_work_item(db, item, user=world["analyst"], to_user_id=li.id, view=VIEW)
+    world["borrower"].analyst_id = None
+    db.flush()
+    return_work_item(db, item, user=li, reason="Attach the amendment.")
+    _refused_route(db, item, world["analyst"], li)
+    assert build_case(db, item, helen)["may_route"] is True
+    route_work_item(db, item, user=helen, to_user_id=li.id, view="Amendment checked; back to you.")
+    assert workflow.decision_refusal(db, item, user_id=li.id, user_role=li.role, decision="no_action") is None
+
+
+def test_a_return_of_an_older_unmarked_route_goes_to_the_new_analyst(db, world):
+    """(c) A route recorded before send first (no mark) by Priya, then Tomas becomes the analyst, then Li returns it:
+    it goes to Tomas, who holds the client now, and he can send it on."""
+    from app.core import ledger
+
+    item = _breach(db, world["borrower"], permission="approve_terms", title="Terms need approval")
+    li, tomas = _user(db, "li.zhang"), _user(db, "tomas.keller")
+    item.assigned_to = li.id
+    ledger.record(db, actor_type="user", actor_id=world["analyst"].id, action=workflow.ROUTED, entity_type="work_item",
+                  entity_id=item.id, payload={"borrower_id": item.borrower_id, "assigned_to": li.id, "view": VIEW})
+    db.flush()
+    _name_analyst(db, world["borrower"], tomas)
+    assert build_case(db, item, li)["return_to"] == "Tomas Keller"
+    return_work_item(db, item, user=li, reason="Attach the amendment.")
+    assert item.assigned_to == tomas.id
+    route_work_item(db, item, user=tomas, to_user_id=li.id, view="Amendment attached.")
+    assert workflow.decision_refusal(db, item, user_id=li.id, user_role=li.role, decision="no_action") is None
+
+
+def test_an_unsent_case_held_by_a_former_analyst_is_still_sent_only_by_the_new_one(db, world):
+    """Taking over never lets an approver make a case count as sent: an unsent case left with Priya after a change of
+    analyst is Tomas's to send; an approver can neither take it over nor decide it."""
+    item = _breach(db, world["borrower"], permission="approve_terms", title="Terms need approval")
+    li, tomas, helen = _user(db, "li.zhang"), _user(db, "tomas.keller"), world["officer"]
+    item.assigned_to = world["analyst"].id
+    db.flush()
+    _name_analyst(db, world["borrower"], tomas)
+    _refused_route(db, item, helen, li)
+    _refused_route(db, item, li, helen)
+    assert workflow.awaits_sending(db, item).id == tomas.id
+    route_work_item(db, item, user=tomas, to_user_id=li.id, view=VIEW)
+    assert workflow.decision_refusal(db, item, user_id=li.id, user_role=li.role, decision="no_action") is None
+
+
 # ---- fix round 1, M3: the line under a case one may not decide is served ----
 
 def test_the_line_for_a_case_not_yours_is_served_and_says_yet_when_it_waits_for_the_send(db, world):

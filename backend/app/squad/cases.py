@@ -81,7 +81,7 @@ def build_case(db: Session, item: WorkItem, viewer: User) -> dict[str, Any]:
     holds = bool(is_open and owns and item.assigned_to in (None, viewer.id))
     waiting_for_match = bool(holds and routing.open_match_questions(db, item))
     sends = workflow.sender_refusal(db, item, user_id=viewer.id) is None  # send first: only the analyst sends it first
-    taking_back = is_open and workflow.picks_up(db, item, user_id=viewer.id)  # the analyst takes back an unsent case
+    taking_back = is_open and workflow.picks_up(db, item, user_id=viewer.id)  # a case whose holder may not act on it
     may_route = bool((holds or taking_back) and manages and sends and route_to and not waiting_for_match)
     may_return = bool(is_open and route and item.assigned_to == viewer.id
                       and route["to_id"] == str(viewer.id) and route["by_id"] != str(viewer.id))
