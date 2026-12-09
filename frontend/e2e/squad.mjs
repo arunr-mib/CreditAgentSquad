@@ -264,6 +264,52 @@ journey('direct URL: ?case= lands on the same focused card the home item does, f
   }
 });
 
+journey('key figures: with the evidence drawer open, no figure overlaps or runs into another, at 1024, 1280, 1440 and 1920', async ({ browser }) => {
+  // batch 2 review C1: at 1440 the drawer left the case about 520 px wide and four tiles of 124 px ran into each other
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  await signIn(page, ANALYST);
+  let target = null;
+  for (const i of (await api(page, '/me/briefing')).items.filter((x) => x.work_item_id)) {
+    const c = await api(page, `/cases/${i.work_item_id}`);
+    if (c.item_type?.startsWith('covenant.')) { target = { code: i.borrower_code, id: i.work_item_id }; break; }
+  }
+  assert(target, 'the seeded book should leave the analyst an open covenant case with key figures');
+  for (const width of [1024, 1280, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`${BASE}/clients/${target.code}?case=${target.id}`);
+    const figures = page.locator('[data-focused="true"] [data-key-figures]');
+    await figures.waitFor();
+    await figures.locator('button').first().click();
+    await page.locator('[data-source-drawer]').waitFor();
+    await page.waitForTimeout(400); // the stage is pushed aside; the container query settles
+    const problems = await figures.evaluate((section) => {
+      // what is drawn, not the boxes that hold it: each label, value and note's own ink, measured with a Range
+      const ink = (el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); };
+      const meet = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+      const out = [];
+      const parts = [];
+      for (const tile of section.querySelectorAll('[data-figure-tile]')) {
+        const t = tile.getBoundingClientRect();
+        for (const el of tile.children) {
+          const r = ink(el);
+          if (r.width === 0) continue;
+          // a figure's button reaches 4 px past its text on each side (its hover pad): allow that much, no more
+          if (r.left < t.left - 5 || r.right > t.right + 5) out.push(`"${el.textContent}" runs outside its tile`);
+          parts.push({ text: el.textContent, r });
+        }
+      }
+      for (let i = 0; i < parts.length; i += 1)
+        for (let j = i + 1; j < parts.length; j += 1)
+          if (meet(parts[i].r, parts[j].r)) out.push(`"${parts[i].text}" overlaps "${parts[j].text}"`);
+      return out;
+    });
+    assert(problems.length === 0, `key figures collide with the drawer open at ${width}px: ${problems.join('; ')}`);
+    await page.keyboard.press('Escape');
+  }
+  await context.close();
+});
+
 journey('evidence: a document opens beside the thread and pushes it aside, at every width', async ({ browser }) => {
   for (const width of WIDTHS) {
     const context = await browser.newContext({ viewport: { width, height: 900 } });

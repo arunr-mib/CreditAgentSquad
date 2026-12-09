@@ -7,12 +7,13 @@ import type { ReactNode } from 'react';
 
 /**
  * The figures sit in a container that measures itself, not the window, so they hold their shape when the evidence
- * drawer pushes the conversation aside (look audit, evidence drawer). From 480 px of panel width they are tiles on a
- * grid that line up and wrap together; below it each figure is a row, label left and value right. A value never
- * wraps. Each tile draws its own right and bottom rule just outside itself, and the frame clips the rules that would
- * fall on its edge, so no rule is left loose.
+ * drawer pushes the conversation aside (look audit, evidence drawer). Below 480 px of panel width each figure is a row,
+ * label left and value right. From 480 px they are tiles that wrap by their content: a tile is never narrower than its
+ * value (`min-content`, and a value never wraps), so with the drawer open at 1280 or 1440 four figures become two rows
+ * of two rather than running into each other (review C1). Each tile draws its own right and bottom rule just outside
+ * itself, and the frame clips the rules that would fall on its edge, so no rule is left loose.
  */
-const GRID = 'grid grid-cols-1 @min-[480px]:grid-cols-[repeat(auto-fit,minmax(124px,1fr))] border-t border-hairline';
+const GRID = 'flex flex-col @min-[480px]:flex-row @min-[480px]:flex-wrap border-t border-hairline';
 
 const text = (value: unknown): string | null => (typeof value === 'string' && value ? value : null);
 
@@ -20,7 +21,7 @@ function Tile({ label, note, children }: { label: string; note?: ReactNode; chil
   return (
     <div
       data-figure-tile
-      className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 px-3 py-2 shadow-[1px_0_0_var(--hairline),0_1px_0_var(--hairline)] @min-[480px]:block @min-[480px]:py-2.5"
+      className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 px-3 py-2 shadow-[1px_0_0_var(--hairline),0_1px_0_var(--hairline)] @min-[480px]:block @min-[480px]:min-w-min @min-[480px]:flex-[1_1_180px] @min-[480px]:py-2.5"
     >
       <p className="eyebrow col-start-1 row-start-1">{label}</p>
       <p className="col-start-2 row-span-2 row-start-1 mt-0.5 text-right text-heading leading-tight font-semibold whitespace-nowrap text-ink @min-[480px]:text-left">
