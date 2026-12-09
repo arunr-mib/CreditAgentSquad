@@ -66,6 +66,13 @@ describe('running a stage by hand', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
+  it('says agents are off, never "(model null)", when no model is connected and no reason came (fix round 1, m9)', async () => {
+    show(SPREADING_NEXT, ['run_agents'], { model_connected: false, reason: '' });
+    expect(await screen.findByText('Agents are off on this site: no model is connected.')).toBeVisible();
+    expect(screen.queryByText(/model null/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
   it('names the stage it will run and says the run is billable and recorded', async () => {
     show(SPREADING_NEXT, ['run_agents'], { model_connected: true, reason: '' });
     expect(await screen.findByText(/Each run is billable and is recorded in the ledger in your name\./)).toBeVisible();

@@ -168,8 +168,9 @@ def build_briefing(db: Session, user: User) -> dict[str, Any]:
                                                    FundingEvent.expected_close <= horizon)).scalars():
         if f.borrower_id in borrowers:
             items.append({**ref(f.borrower_id), "key": f"funding:{f.id}", "kind": "funding",
-                          "title": f"{FUNDING_KIND_WORDS.get(f.kind, f.kind.replace('_', ' ').capitalize())} "
-                                   f"expected to close {f.expected_close:%d %B}",
+                          # m11: the workspace's date style; a kind with no word is "Funding", never its tidied code
+                          "title": f"{FUNDING_KIND_WORDS.get(f.kind, 'Funding')} "
+                                   f"expected to close {f.expected_close.day} {f.expected_close:%b %Y}",
                           "state": FUNDING_STATUS_WORDS.get(f.status, f.status), "severity": "low", "needs_you": False, "work_item_id": None,
                           "why": None, "due_date": f.expected_close.isoformat(),
                           "_due": f.expected_close})

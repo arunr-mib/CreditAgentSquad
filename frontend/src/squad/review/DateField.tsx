@@ -39,7 +39,7 @@ export function DateField({ label, value, onChange, className, hint }: { label: 
       label={label}
       className={className}
       value={text}
-      placeholder={word('screen', 'date_example')}
+      placeholder={word('screen', 'date_hint')}
       hint={hint}
       error={bad ? word('screen', 'date_invalid') : undefined}
       onChange={(event) => {

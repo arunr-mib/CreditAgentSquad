@@ -315,11 +315,12 @@ SCREEN_WORDS = {
     "documents_image_only": "image only", "portfolio_mine_only": "Only my clients",
     "portfolio_none_yours": "None of these clients is yours.", "portfolio_no_analyst": "No analyst",
     "terms_no_correction": "No correction yet", "not_measured": "Not measured",
+    "agents_off": "Agents are off on this site: no model is connected.",
     "signin_use": "Use",
     "portfolio_status": "Status",
     "review_room_lede": "Before the meeting: sheets and commentary. During: decisions and actions. After: actions followed "
                         "to completion.",
-    "date_example": "8 Dec 2026",
+    "date_hint": "Day Month Year",  # a hint, not a value that reads like a date and goes stale (fix round 1, m8)
     "date_invalid": "Write the date as 8 Dec 2026.",
     "no_recommendation": "No agent recommendation is attached. The evidence above was produced by code.",
     "no_recommendation_agents_off": "Agents are off here, so no agent has looked at this case. The evidence above was "

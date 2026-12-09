@@ -174,6 +174,7 @@ def test_home_shows_a_funding_event_in_words_not_its_stored_status(db, world):
     db.flush()
     row = next(i for i in build_briefing(db, world["analyst"])["items"] if i["kind"] == "funding")
     assert row["state"] == "Signed" and "equity_round" not in row["title"] and "Equity round" in row["title"]
+    assert row["title"] == "Equity round expected to close 30 Nov 2026"  # fix round 1 (m11): the workspace's date style
 
 
 # ---- Greeting (audit 50: "Hello, Platform.") ----

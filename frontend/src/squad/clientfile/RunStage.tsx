@@ -1,3 +1,4 @@
+import { word } from '@/api/words';
 import { Link } from '@tanstack/react-router';
 import { errorMessage } from '@/api/client';
 import { useAgentsStatus, useRunCycle } from '@/api/hooks';
@@ -30,8 +31,8 @@ export function RunStage({ cycle, code }: { cycle: Cycle; code?: string }) {
 
   // agents off (no model on this site): no dead button and no squeezed sentence; one full-width line in the server's
   // words, the same line the thread and home show (look audit 30, W28 "the agents-off sentence by Run")
-  if (status.data && !connected && status.data.reason) {
-    return <div data-run-stage className="sq-runstage"><AgentsOff reason={status.data.reason} /></div>;
+  if (status.data && !connected) {  // with no reason served, the served agents-off line, never "(model null)" (m9)
+    return <div data-run-stage className="sq-runstage"><AgentsOff reason={status.data.reason || word('screen', 'agents_off')} /></div>;
   }
   return (
     <div data-run-stage className="sq-runstage">

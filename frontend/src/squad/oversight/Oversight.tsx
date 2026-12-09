@@ -202,7 +202,7 @@ function Clock() {
   return (
     <form aria-label="The demonstration clock" onSubmit={(ev) => { ev.preventDefault(); if (day) set.mutate(day); }}>
       <p>The working date is {clock.data?.today ? formatDate(clock.data.today) : 'not known'}.</p>
-      <DateField label="Set the working date" value={day} onChange={setDay} className="sq-field" />
+      <DateField label="Set the working date" value={day} onChange={setDay} className="sq-field sq-datefield" />
       <button type="submit" className="sq-btn" disabled={!day || set.isPending}>Set the date</button>
       {set.error ? <p role="alert">The server said: “{errorMessage(set.error)}”</p> : null}
     </form>
