@@ -1,10 +1,11 @@
 """Look and feel, batch 2 (8 Dec 2026): the groups, lead, counts and words the five most-seen screens show are served
 by the read model, so the browser neither sorts by its own rule nor counts. "Needs you" is the engine's flag
 (`rules.needs`); every other group is where an item already lands in the briefing."""
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 from app.agents.covenant import ITEM_TYPES as COVENANT_AGENT_ITEMS
 from app.core import clock
+from app.domain.monitoring import COVENANT_AGENT_ITEM_TYPES
 from app.domain.routing import route_work_item
 from app.domain.work_items import raise_item
 from app.squad.briefing import build_briefing
@@ -45,8 +46,10 @@ def test_every_item_names_its_group_from_the_engines_flag(db, world):
     # not yet sent to her: it waits on the analyst, so it is listed under "Waiting on others", never counted
     assert officer["breach"]["group"] == "waiting" and officer["breach"]["needs_you"] is False
     assert officer["review"]["group"] == "waiting"
-    assert all(i["group"] == ("needs_you" if i["needs_you"] else i["group"])
-               for i in build_briefing(db, world["officer"])["items"])
+    officer_items = build_briefing(db, world["officer"])["items"]
+    assert all(i["needs_you"] for i in officer_items if i["group"] == "needs_you")
+    assert {i["kind"]: i["group"] for i in officer_items if not i["needs_you"]} == {
+        "breach": "waiting", "review": "waiting", "signal": "watching"}
 
 
 def test_the_groups_are_counted_by_the_server(db, world):
@@ -93,9 +96,21 @@ def test_an_approval_row_says_how_long_it_has_waited(db, world):
     [row] = build_approvals(db, world["officer"])
     assert row["age_words"] == "sent today"
     from app.squad.cases import age_words
-    now = datetime(2026, 12, 8, 12, tzinfo=UTC)
-    assert age_words(now - timedelta(days=1, hours=1), now) == "waiting 1 day"
-    assert age_words(now - timedelta(days=3), now) == "waiting 3 days"
+    today = date(2026, 12, 8)
+    assert age_words(datetime(2026, 12, 7, 23, 30, tzinfo=UTC), today) == "waiting 1 day"  # across midnight
+    assert age_words(datetime(2026, 12, 8, 0, 30, tzinfo=UTC), today) == "sent today"
+    assert age_words(datetime(2026, 12, 5, 9, 0, tzinfo=UTC), today) == "waiting 3 days"
+    assert age_words(datetime(2026, 12, 9, 1, 0, tzinfo=UTC), today) == "sent today"  # never a negative age
+
+
+def test_approval_age_counts_calendar_days_on_the_workspace_clock(db, world):
+    """The age is counted against `clock.today(db)`, the same "today" that makes a report "12 days overdue" on the
+    home page: a demo that moves the clock forward ages every approval with it."""
+    item = _breach(db, world["borrower"])
+    route_work_item(db, item, user=world["analyst"], to_user_id=world["officer"].id, view=VIEW)
+    sent = datetime.fromisoformat(build_approvals(db, world["officer"])[0]["routed_at"]).date()
+    clock.set_today(db, sent + timedelta(days=2))
+    assert build_approvals(db, world["officer"])[0]["age_words"] == "waiting 2 days"
 
 
 def test_a_thread_pins_what_is_open_and_folds_history_by_month(db, world):
@@ -153,6 +168,17 @@ def test_a_case_says_whether_an_agent_recommendation_was_expected(db, world):
     Agent's item types); a review or a signal never gets one, so saying so there is noise."""
     breach = _breach(db, world["borrower"])
     review = _review(db, world["other"])
-    assert "covenant.breach" in COVENANT_AGENT_ITEMS
+    assert COVENANT_AGENT_ITEMS is COVENANT_AGENT_ITEM_TYPES  # one list: the agent reads the domain's
+    assert "covenant.breach" in COVENANT_AGENT_ITEM_TYPES
     assert build_case(db, breach, world["analyst"])["recommendation_expected"] is True
     assert build_case(db, review, world["analyst"])["recommendation_expected"] is False
+
+
+def test_an_unsent_draft_on_the_strip_says_who_wrote_it(db, world):
+    """The strip marks a draft as Squad's (lavender dot) only when Squad wrote it, as the draft card does."""
+    from app.squad.drafts import create_draft
+    create_draft(db, borrower_id=world["borrower"].id, to="finance@client.example", subject="October MRR report",
+                 body="Could you send it?")
+    [line] = [o for o in build_thread(db, world["borrower"].id, world["analyst"])["open"] if o["kind"] == "draft"]
+    assert line["created_by_kind"] == "squad"
+

@@ -26,6 +26,9 @@ STAGES = (
 STAGE_STATUSES = ("pending", "running", "needs_person", "done", "skipped", "failed")
 COVENANT_OUTCOMES = ("compliant", "compliant_variance", "breach", "breach_reported_compliant", "cannot_test")
 RECOMMENDATIONS = ("resolve", "escalate", "request", "abstain")
+# the kinds of case the Covenant Agent investigates and writes a recommendation on; the agent and the read model
+# (which says "no agent recommendation" only where one was expected) both read this one list
+COVENANT_AGENT_ITEM_TYPES = ("covenant.breach", "covenant.reported_mismatch")
 
 
 class Cycle(Base, IdMixin, CreatedMixin):

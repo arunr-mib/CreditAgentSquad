@@ -1,19 +1,19 @@
 """One case as a person sees it: the question, the router's view, what happened to it, and what this person may do
 next. Every "may" is the engine's predicate (`workflow.decision_refusal`) read for this viewer; nothing here decides
 who may act. Attachments are read from the ledger, the only record of them."""
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.agents.covenant import ITEM_TYPES as COVENANT_AGENT_ITEMS
+from app.core import clock
 from app.core.ledger import LedgerEvent
 from app.core.roles import Permission, can
 from app.domain import gathering, routing, workflow
 from app.domain.credit import Borrower
 from app.domain.documents import Document
-from app.domain.monitoring import WorkItem
+from app.domain.monitoring import COVENANT_AGENT_ITEM_TYPES, WorkItem
 from app.domain.org import User
 from app.domain.routing import ROUTING_ACTIONS, may_receive
 from app.domain.work_items import offered
@@ -24,10 +24,14 @@ CANDIDATES = 10
 SEVERITY_RANK = {"critical": 0, "high": 1, "medium": 2, "low": 3}
 
 
-def age_words(since: datetime, now: datetime) -> str:
-    """How long a decision has waited for its approver, in whole days since it was sent (or raised, when it came
-    directly): "sent today", "waiting 1 day", "waiting 3 days". Counted here, so the browser counts nothing."""
-    days = max(0, (now - since).days)
+def age_words(since: datetime, today: date) -> str:
+    """How long a decision has waited for its approver, in calendar days: the UTC date it was sent (or raised, when it
+    came directly) against the workspace's today, `clock.today(db)`, the same clock that makes a report "12 days
+    overdue" on the home page. "sent today", "waiting 1 day" (sent 23:30, read 00:30 the next day), "waiting 3 days".
+    A send dated after today (a clock moved back) reads "sent today", never a negative age. Counted here, so the
+    browser counts nothing."""
+    sent = since.astimezone(UTC).date() if since.tzinfo else since.date()
+    days = max(0, (today - sent).days)
     return "sent today" if days == 0 else f"waiting {days} day{'s' if days != 1 else ''}"
 
 
@@ -124,7 +128,7 @@ def build_case(db: Session, item: WorkItem, viewer: User) -> dict[str, Any]:
         "may_route": may_route, "may_return": may_return, "may_attach": may_attach, "may_repair": may_repair,
         "route_blocked_words": "Confirm which document first" if waiting_for_match else None,
         # an agent investigates only these kinds of case; elsewhere "no recommendation" is not news
-        "recommendation_expected": item.item_type in COVENANT_AGENT_ITEMS,
+        "recommendation_expected": item.item_type in COVENANT_AGENT_ITEM_TYPES,
     }
 
 
@@ -139,6 +143,7 @@ def build_approvals(db: Session, user: User) -> list[dict[str, Any]]:
              if w.borrower_id in borrowers and rules.yours(user, w, borrowers[w.borrower_id])]
     history = _history(db, [str(w.id) for w in items], names)
     rows = []
+    today = clock.today(db)
     for w in items:
         h = history[str(w.id)]
         route = _latest_route(h)
@@ -153,7 +158,7 @@ def build_approvals(db: Session, user: User) -> list[dict[str, Any]]:
                      "view": route["text"] if route else None, "routed_by": route["by"] if route else None,
                      "routed_at": route["at"] if route else None, "direct_words": _direct_words(db, w, user),
                      "age_words": age_words(datetime.fromisoformat(route["at"]) if route else w.created_at,
-                                            datetime.now(UTC)),
+                                            today),
                      "returns": sum(1 for e in h if e["kind"] == "returned")})
     rows.sort(key=lambda r: (r["view"] is None, SEVERITY_RANK.get(r["severity"], 9), r["due_date"] or "9999-12-31"))
     return rows

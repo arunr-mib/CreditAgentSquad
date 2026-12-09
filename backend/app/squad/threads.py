@@ -113,7 +113,9 @@ SEVERITY_RANK = {"critical": 0, "high": 1, "medium": 2, "low": 3}
 def _month_of(m: dict[str, Any]) -> str:
     """The month a message belongs to, "2024-09": a document by the day the client sent it (its own record; a seeded
     or uploaded book puts every file on record at once), a group of arrivals by the last of those days, anything else
-    by its own instant."""
+    by its own instant. Two clocks meet here on purpose: a document's day is the book's (the client's own record),
+    while a case, a question, a draft or a decision falls in the month it happened on the wall clock, the ledger's
+    time. So under a demo clock moved forward, cases raised by a run land in the real month."""
     if m["type"] == "document" and m.get("received_date"):
         return str(m["received_date"])[:7]
     if m["type"] == "arrivals":
@@ -185,7 +187,7 @@ def _open_strip(db: Session, messages: list[dict[str, Any]], items: dict[str, Wo
             rows.append({"message_id": m["id"], "work_item_id": m.get("work_item_id"), "kind": "draft",
                          "title": f"Draft to {m['to']}: {m['subject']}", "severity": None,
                          "needs_you": bool(m.get("may_write")), "state": "Not sent", "month": m["month"],
-                         "_order": order})
+                         "created_by_kind": m.get("created_by_kind"), "_order": order})
     rows.sort(key=lambda r: (SEVERITY_RANK.get(r["severity"] or "", 4), r["_order"]))
     for r in rows:
         r.pop("_order")

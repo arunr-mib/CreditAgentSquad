@@ -27,7 +27,7 @@ from app.domain.agents import AgentStep
 from app.domain.credit import Borrower, Facility
 from app.domain.documents import Document, DocumentPage
 from app.domain.facts import CalcRun, Fact
-from app.domain.monitoring import CovenantTest, Cycle, WorkItem
+from app.domain.monitoring import COVENANT_AGENT_ITEM_TYPES, CovenantTest, Cycle, WorkItem
 from app.domain.terms import TermsVersion
 from app.domain.terms_service import resolve_document
 from app.guardrails.narrative import FactView, Note, References, check_narrative, render, sections_printed
@@ -35,7 +35,7 @@ from app.guardrails.numbers import extract_figures, same_number
 from app.guardrails.policy import PolicySettings, apply_policy
 from app.guardrails.quotes import quote_on_page
 
-ITEM_TYPES = ("covenant.breach", "covenant.reported_mismatch")
+ITEM_TYPES = COVENANT_AGENT_ITEM_TYPES  # defined in app.domain.monitoring, read there by the case read model
 MAX_EXPLANATION_WORDS = 150
 Recommendation = Literal["resolve", "escalate", "request", "abstain"]
 Tag = Literal["amendment_addback", "period_mismatch", "missing_waiver", "borrower_calc_error", "true_breach", "other"]
