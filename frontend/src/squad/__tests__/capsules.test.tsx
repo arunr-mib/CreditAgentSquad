@@ -30,12 +30,22 @@ describe('capsules do not wrap', () => {
     expect(rule('.sq-msghead')).toMatch(/flex-wrap:\s*wrap/);
   });
 
-  it('an actionable state is a capsule; a sentence of state is plain text', () => {
+  it('an actionable state is plain ink semibold text, never a capsule; a sentence of state is muted text', () => {
+    // owner ruling (9 Dec 2026, batch 2 review I2): only severity is a capsule here, so "Needs your call" beside
+    // "Critical" cannot read as a second red capsule
     const { rerender } = render(<CaseHead message={kase} state={{ text: 'Needs your call', needsYou: true }} />);
-    expect(screen.getByText('Needs your call')).toHaveClass('sq-tag', 'sq-tag-needs');
+    expect(screen.getByText('Needs your call')).toHaveClass('sq-needsword');
+    expect(screen.getByText('Needs your call')).not.toHaveClass('sq-tag');
     rerender(<CaseHead message={kase} state={{ text: kase.state_words, needsYou: false }} />);
     const sentence = screen.getByText(kase.state_words);
     expect(sentence).not.toHaveClass('sq-tag');
     expect(sentence).toHaveClass('sq-muted');
   });
+
+  it('a medium or low case shows no severity capsule on its heading, as on home and the strip (review M13)', () => {
+    render(<CaseHead message={{ ...kase, severity: 'medium' }} state={{ text: kase.state_words, needsYou: false }} />);
+    expect(screen.getByText('Medium')).not.toHaveClass('sq-tag');
+    expect(screen.getByText('Medium')).toHaveClass('sq-sr');
+  });
 });
+

@@ -1,12 +1,13 @@
 // frontend/src/squad/thread/ClientThread.tsx
 import { ClientOwner } from '../shell/ClientOwner';
 import { Link, useParams, useSearch } from '@tanstack/react-router';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useBorrowerByCode } from '@/api/hooks';
 import { word } from '@/api/words';
 import { useThread } from '../api/hooks';
 import type { OpenLine, Thread } from '../api/types';
 import { clientFile, threadHref } from '../links';
+import { SquadMark } from '../mark/SquadMark';
 import { severityTagClass } from '../severity';
 import { Composer } from './Composer';
 import { MessageView } from './messages';
@@ -35,10 +36,15 @@ function OpenStrip({ lines, code, onReveal }: { lines: OpenLine[]; code: string;
           {lines.map((l) => {
             const body = (
               <>
-                {l.severity ? <span className={`sq-dotmark sq-sev-${l.severity}`} aria-hidden /> : <span className="sq-dotmark sq-dot-squad" aria-hidden />}
+                {/* the dot is severity (critical, high); a draft gets Squad's dot only when Squad wrote it (review M6) */}
+                {l.severity ? <span className={`sq-dotmark sq-sev-${l.severity}`} aria-hidden />
+                  : <span className={l.created_by_kind === 'squad' ? 'sq-dotmark sq-dot-squad' : 'sq-dotmark sq-dot-none'} aria-hidden />}
                 <span className="sq-grow sq-openttl">{l.title}</span>
                 {l.severity === 'critical' || l.severity === 'high' ? <span className={severityTagClass(l.severity)}>{word('severities', l.severity)}</span> : null}
-                {l.needs_you ? <span className="sq-tag sq-tag-needs">{l.state}</span> : <span className="sq-openstate sq-muted">{l.state}</span>}
+                {/* Squad's question is Squad's colour with its mark, as on home; a state that needs this person is plain ink
+                    semibold, never a capsule beside the severity capsule (owner ruling, review I2) */}
+                {l.kind === 'ask' ? <span className="sq-state sq-state-squad"><SquadMark size={14} /> {l.state}</span>
+                  : l.needs_you ? <span className="sq-needsword">{l.state}</span> : <span className="sq-openstate sq-muted">{l.state}</span>}
               </>
             );
             return (
@@ -73,17 +79,15 @@ export function ClientThread() {
     scrolled.current = focusId;
     // To the start of what is new for this case, not the bottom of the thread; once per case, so a poll never re-scrolls.
     scrollSoon('[data-focused="true"]');
-    // Once more when the case panel has drawn (audit 10a): before that the page may be too short to bring the case up.
-    let tries = 0;
-    const timer = setInterval(() => {
-      tries += 1;
-      if (document.querySelector('[data-focused="true"] [data-case]')) {
-        clearInterval(timer);
-        scrollSoon('[data-focused="true"]');
-      } else if (tries > 40) clearInterval(timer);
-    }, 100);
-    return () => clearInterval(timer);
   }, [focusId, thread.data, toggled]);
+  // Once more when the case panel says it has drawn (audit 10a): before that the page may be too short to bring the
+  // case up. Once per case, whatever the thread's polls do meanwhile (review M9).
+  const panelScrolled = useRef<string | undefined>(undefined);
+  const onCaseReady = useCallback(() => {
+    if (!focusId || panelScrolled.current === focusId) return;
+    panelScrolled.current = focusId;
+    scrollSoon('[data-focused="true"]');
+  }, [focusId]);
 
   const opened = useRef<string | undefined>(undefined);
   useEffect(() => {
@@ -121,7 +125,7 @@ export function ClientThread() {
   };
   const view = (m: Message) => (
     <div key={m.id} data-message-id={m.id}>
-      <MessageView message={m} thread={messages} borrowerCode={borrower.code}
+      <MessageView message={m} thread={messages} borrowerCode={borrower.code} onCaseReady={onCaseReady}
         focused={Boolean(focusId) && 'work_item_id' in m && m.work_item_id === focusId && (m.type === 'case' || m.type === 'ask')} />
     </div>
   );

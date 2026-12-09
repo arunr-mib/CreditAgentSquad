@@ -36,19 +36,22 @@ function OnFile({ received, ts }: { received?: string | null; ts: string }) {
   return <span className="sq-faint">{received ? `received ${formatDate(received)} · ` : ''}put on file <Time ts={ts} /></span>;
 }
 
-/** A case's heading: the title, the severity capsule, and its state. Only an actionable state ("Needs your call") is a
- * capsule; any other state ("With Helen Strand", "Not yet sent to a credit officer…") is plain secondary text, so no
- * capsule ever holds a sentence or wraps. */
+/** A case's heading: the title, the severity capsule (critical and high only; medium and low are words for a screen
+ * reader), and its state. A state that needs this person ("Needs your call") is plain ink semibold text (owner ruling
+ * 9 Dec 2026), so it never reads as a second severity capsule; any other state is muted secondary text. */
 export function CaseHead({ message, state }: { message: Extract<ThreadMessage, { type: 'case' }>; state: { text: string; needsYou: boolean } }) {
   return (
     <header className="sq-msghead">
-      <b>{message.subject ?? message.title}</b> <span className={severityTagClass(message.severity)}>{word('severities', message.severity)}</span>{' '}
-      {state.needsYou ? <span className="sq-tag sq-tag-needs">{state.text}</span> : <span className="sq-muted">{state.text}</span>} <Time ts={message.ts} />
+      <b>{message.subject ?? message.title}</b>{' '}
+      {message.severity === 'critical' || message.severity === 'high'
+        ? <span className={severityTagClass(message.severity)}>{word('severities', message.severity)}</span>
+        : <span className="sq-sr">{word('severities', message.severity)}</span>}{' '}
+      {state.needsYou ? <span className="sq-needsword">{state.text}</span> : <span className="sq-muted">{state.text}</span>} <Time ts={message.ts} />
     </header>
   );
 }
 
-export function MessageView({ message, focused, borrowerCode, thread = [] }: { message: ThreadMessage; focused: boolean; borrowerCode: string; thread?: ThreadMessage[] }) {
+export function MessageView({ message, focused, borrowerCode, thread = [], onCaseReady }: { message: ThreadMessage; focused: boolean; borrowerCode: string; thread?: ThreadMessage[]; onCaseReady?: () => void }) {
   const source = useSource();
   const navigate = useNavigate();
   switch (message.type) {
@@ -73,7 +76,7 @@ export function MessageView({ message, focused, borrowerCode, thread = [] }: { m
             )}
             <Link to={clientFile(borrowerCode)} className="sq-link" aria-label={`Open in client file: ${message.title}`}>Open in client file</Link>
           </div>
-          {focused ? <CasePanel workItemId={message.work_item_id} onOpenCase={(id) => void navigate(threadHref(borrowerCode, id))} /> : null}
+          {focused ? <CasePanel workItemId={message.work_item_id} onOpenCase={(id) => void navigate(threadHref(borrowerCode, id))} onReady={onCaseReady} /> : null}
           <Trail workItemId={message.work_item_id} />
         </article>
       );

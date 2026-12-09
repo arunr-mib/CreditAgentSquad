@@ -13,8 +13,8 @@ export interface BriefingItem {
   severity: 'low' | 'medium' | 'high' | 'critical';
   needs_you: boolean;
   work_item_id: string | null;
-  /** Where the row is listed, from the engine's flag (`rules.needs`): absent from an older server. */
-  group?: 'needs_you' | 'waiting' | 'watching' | 'decided';
+  /** Where the row is listed, from the engine's flag (`rules.needs`), always served by `briefing.py`. */
+  group: 'needs_you' | 'waiting' | 'watching' | 'decided';
   /** The state the row shows, or null where the group heading already says it ("waiting for you"). */
   row_state?: string | null;
   /** The case's question, for the lead card's one line of why. */
@@ -52,7 +52,7 @@ export type ThreadMessage = MessageBase &
     | { type: 'qa'; question: string; answer: string; fact_ids: string[]; citations: Array<{ document_id: string; page: number }>; status: string; run_id: string; asked_by: string }
   );
 /** One line of "Open on this client": an open case or question, or an unsent draft. */
-export interface OpenLine { message_id: string; work_item_id: string | null; kind: 'case' | 'ask' | 'draft'; title: string; severity: string | null; needs_you: boolean; state: string; month: string }
+export interface OpenLine { message_id: string; work_item_id: string | null; kind: 'case' | 'ask' | 'draft'; title: string; severity: string | null; needs_you: boolean; state: string; month: string; created_by_kind?: 'squad' | 'user' | null }
 /** A month of history, folded to one counted line; only the newest is open on arrival. */
 export interface ThreadMonth { month: string; label: string; summary: string; count: number; expanded: boolean }
 export interface Thread {

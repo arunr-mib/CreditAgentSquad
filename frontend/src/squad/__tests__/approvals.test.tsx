@@ -7,7 +7,7 @@ import { Approvals } from '../approvals/Approvals';
 
 const rows: ApprovalRow[] = [{ work_item_id: 'w1', borrower_id: 'b1', borrower_code: 'QFL', borrower_name: 'Quillfeather Labs, Inc.', title: 'Quillfeather Labs, Inc.: cash below minimum', subject: 'Cash below minimum', severity: 'high', due_date: null, view: 'Recommend reserving rights.', routed_by: 'Priya Raman', routed_at: '2026-11-21T09:00:00Z', returns: 0, age_words: 'waiting 3 days' }];
 vi.mock('../api/hooks', () => ({ useApprovals: () => ({ data: rows, isPending: false, error: null, refetch: vi.fn() }) }));
-vi.mock('../case/CasePanel', () => ({ CasePanel: ({ workItemId }: { workItemId: string }) => <p>case {workItemId}</p> }));
+vi.mock('../case/CasePanel', () => ({ CasePanel: ({ workItemId, sentShown }: { workItemId: string; sentShown?: boolean }) => <p>case {workItemId}{sentShown ? ' (sent shown above)' : ''}</p> }));
 vi.mock('../thread/Trail', () => ({ Trail: ({ workItemId }: { workItemId: string }) => <p>how Squad got here for {workItemId}</p> }));
 
 function mount(path: string) {
@@ -27,7 +27,7 @@ describe('Approvals', () => {
     mount('/approvals?case=w1');
     expect(await screen.findByText('1 decision waits for you')).toBeInTheDocument();
     expect(screen.getByText(/Recommend reserving rights/)).toBeInTheDocument();
-    expect(screen.getByText('case w1')).toBeInTheDocument();
+    expect(screen.getByText(/^case w1/)).toBeInTheDocument();
     expect(screen.getByText('how Squad got here for w1')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /open in quillfeather labs, inc\.’s thread/i })).toHaveAttribute('href', '/clients/QFL?case=w1');
   });
@@ -56,7 +56,7 @@ describe('Approvals', () => {
   it('side by side at 1440 and wider, the first (most serious) decision is open before anyone chooses', async () => {
     atWidth(1440);
     mount('/approvals');
-    expect(await screen.findByText('case w1')).toBeInTheDocument();
+    expect(await screen.findByText(/^case w1/)).toBeInTheDocument();
     expect(screen.getByRole('list', { name: 'Decisions waiting' })).toBeInTheDocument();
     expect(screen.queryByText(/Choose a decision/)).not.toBeInTheDocument();
   });
@@ -69,7 +69,7 @@ describe('Approvals', () => {
     expect(document.querySelector('.sq-split')).toBeNull();
     unmount();
     mount('/approvals?case=w1');
-    expect(await screen.findByText('case w1')).toBeInTheDocument();
+    expect(await screen.findByText(/^case w1/)).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'Decisions waiting' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'All decisions' })).toHaveAttribute('href', '/approvals');
   });
@@ -79,16 +79,22 @@ describe('Approvals', () => {
     const row = await screen.findByRole('link', { name: /Cash below minimum/ });
     expect(row.querySelector('.sq-tag-attention')).toHaveTextContent('High');
     expect(row.querySelector('.sq-block')).toHaveTextContent('waiting 3 days · Priya Raman: Recommend reserving rights.');
+    // the title and the view keep to one line each, cut with an ellipsis; the full view is on the case (review I3)
+    expect(row.querySelector('.sq-rowtitle')).toHaveClass('sq-oneline');
+    expect(row.querySelector('.sq-block')).toHaveClass('sq-oneline');
+    expect(row.querySelector('.sq-block')).toHaveAttribute('title', 'Recommend reserving rights.');
   });
 
   it('the case pane opens on a header: the client, the title, the severity, and who sent it and when', async () => {
     atWidth(1440);
     mount('/approvals?case=w1');
-    await screen.findByText('case w1');
+    await screen.findByText(/^case w1/);
     const head = document.querySelector('[data-case-header]') as HTMLElement;
     expect(head).toHaveTextContent('Quillfeather Labs, Inc.');
     expect(head.querySelector('h2')).toHaveTextContent('Cash below minimum');
     expect(head.querySelector('.sq-tag-attention')).toHaveTextContent('High');
-    expect(head).toHaveTextContent(/Sent by Priya Raman .* · waiting 3 days/);
+    // one "sent" line on the pane (review I3), with the server's age and no clock time beside it to contradict it (I1)
+    expect(head.querySelector('.sq-casehead-meta')).toHaveTextContent(/^High\s*Sent by Priya Raman · waiting 3 days$/);
+    expect(screen.getByText('case w1 (sent shown above)')).toBeInTheDocument();
   });
 });

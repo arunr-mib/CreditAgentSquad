@@ -600,7 +600,7 @@ function LeftOut({ calc, thousands = false }: { calc: Calculation; thousands?: b
       </ul>
       {reported ? (
         <p className="mt-2 text-body text-ink">
-          The reported figure, <InlineFact id={reported.id} text={`${fmt(reported)}${thousands && reported.unit === 'usd' ? ' thousand' : ''}`} kind={reported.kind} label={reported.label} />, includes{' '}
+          The reported figure, <InlineFact id={reported.id} text={fmt(reported)} kind={reported.kind} label={reported.label} />, includes{' '}
           {rows.length === 1 ? 'this line' : 'these lines'}: it equals this calculation’s result plus {rows.length === 1 ? 'it' : 'them'}. Checked by code.
         </p>
       ) : null}

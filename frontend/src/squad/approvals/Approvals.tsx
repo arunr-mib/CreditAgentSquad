@@ -6,7 +6,6 @@ import type { ApprovalRow } from '../api/types';
 import { CasePanel } from '../case/CasePanel';
 import { threadHref } from '../links';
 import { severityTagClass } from '../severity';
-import { Time } from '../thread/Time';
 import { Trail } from '../thread/Trail';
 
 const waits = (n: number) => (n === 1 ? '1 decision waits for you' : `${n} decisions wait for you`);
@@ -34,8 +33,10 @@ function Severity({ severity }: { severity: string }) {
   );
 }
 
-/** The case pane's header: the client, the case title, its severity, and who sent it and when (or that it came
- * directly), all from the approvals row the server served. */
+/** The case pane's header: the client, the case title, its severity, and who sent it with how long it has waited (or
+ * that it came directly), all from the approvals row the server served. This is the one "sent" line on the pane: the
+ * case below does not repeat it (review I3). The age is counted by the server in calendar days on the workspace clock,
+ * so no clock time is set beside it to contradict it (review I1). */
 function CaseHeader({ row }: { row: ApprovalRow }) {
   return (
     <header className="sq-casehead" data-case-header="">
@@ -44,11 +45,7 @@ function CaseHeader({ row }: { row: ApprovalRow }) {
       <p className="sq-casehead-meta">
         <Severity severity={row.severity} />
         {row.routed_by ? (
-          <span className="sq-muted">
-            Sent by {row.routed_by}
-            {row.routed_at ? <> <Time ts={row.routed_at} /></> : null}
-            {row.age_words ? ` · ${row.age_words}` : null}
-          </span>
+          <span className="sq-muted">Sent by {row.routed_by}{row.age_words ? ` · ${row.age_words}` : null}</span>
         ) : row.direct_words ? (
           <span className="sq-muted">{row.direct_words}</span>
         ) : null}
@@ -85,9 +82,11 @@ export function Approvals() {
           <Link to="/approvals" search={{ case: r.work_item_id }} className="sq-row" aria-current={r.work_item_id === selected ? 'true' : undefined}>
             <span className={`sq-dotmark sq-sev-${r.severity}`} aria-hidden />
             <span className="sq-grow sq-rowtext">
-              <span className="sq-rowtitle"><b>{r.borrower_name}</b><span className="sq-muted"> · {r.subject ?? r.title}</span></span>
+              {/* one line each (review I3): the title, then the age and the view, cut with an ellipsis; the full
+                  text is on the case, and in the row's title for a pointer */}
+              <span className="sq-rowtitle sq-oneline" title={`${r.borrower_name} · ${r.subject ?? r.title}`}><b>{r.borrower_name}</b><span className="sq-muted"> · {r.subject ?? r.title}</span></span>
               {r.view || r.direct_words || r.age_words ? (
-                <span className="sq-faint sq-block">
+                <span className="sq-faint sq-block sq-oneline" title={r.view ?? r.direct_words ?? undefined}>
                   {r.age_words ? <span className="sq-age">{r.age_words}</span> : null}
                   {r.age_words && (r.view || r.direct_words) ? ' · ' : null}
                   {r.view ? `${r.routed_by}: ${r.view}` : r.direct_words}
@@ -104,7 +103,7 @@ export function Approvals() {
   const pane = selected ? (
     <div className="sq-approvalcase">
       {current ? <CaseHeader row={current} /> : null}
-      <CasePanel workItemId={selected} onOpenCase={(id) => void navigate({ to: '/approvals', search: { case: id } })} />
+      <CasePanel workItemId={selected} sentShown={Boolean(current?.routed_by)} onOpenCase={(id) => void navigate({ to: '/approvals', search: { case: id } })} />
       <Trail workItemId={selected} />
       {current ? (
         <Link {...threadHref(current.borrower_code, selected)} className="sq-link">Open in {current.borrower_name}’s thread</Link>

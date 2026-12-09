@@ -241,6 +241,26 @@ describe('CasePanel', () => {
     expect(screen.queryByText(/case composer/)).not.toBeInTheDocument();
   });
 
+  it('under a header that already says who sent it (Approvals), repeats neither the latest send nor the view’s time (review I3)', () => {
+    const sent = { kind: 'routed' as const, seq: 2, at: '2026-11-21T09:00:00Z', by: 'Priya Raman', by_id: 'u1', to: 'Helen Strand', to_id: 'u2', text: 'v', document_id: null };
+    const earlier = { ...sent, seq: 1, kind: 'returned' as const, by: 'Helen Strand', to: 'Priya Raman' };
+    state.view = { ...base, view: { text: 'Recommend reserving rights.', by: 'Priya Raman', at: '2026-11-21T09:00:00Z' }, history: [earlier, sent] };
+    const { unmount } = panel();
+    expect(screen.getAllByRole('listitem').filter((li) => /sent this to/.test(li.textContent ?? ''))).toHaveLength(1);
+    unmount();
+    render(<CasePanel workItemId="w1" onOpenCase={state.openCase} sentShown />);
+    const history = screen.getByRole('list', { name: 'What happened to this case' });
+    expect(history).not.toHaveTextContent(/sent this to/);
+    expect(history).toHaveTextContent(/returned this to/);
+    expect(screen.getByText(/’s view/).textContent).toBe('Priya Raman’s view');
+  });
+
+  it('says once that it has drawn, so a thread can bring it into view (review M9)', () => {
+    const onReady = vi.fn();
+    render(<CasePanel workItemId="w1" onOpenCase={state.openCase} onReady={onReady} />);
+    expect(onReady).toHaveBeenCalledTimes(1);
+  });
+
   it('names each refusal by what it means', () => {
     expect(refusal(new ApiError(403, 'no')).title).toBe('Not recorded: this is not yours to do');
     expect(refusal(new ApiError(409, 'Confirm which document first.')).title).toBe('Not recorded');

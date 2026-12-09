@@ -301,8 +301,28 @@ describe('ClientThread', () => {
       const link = within(strip).getByRole('link', { name: /Cash below minimum/ });
       expect(link).toHaveAttribute('href', '/clients/QFL?case=w1');
       expect(within(link).getByText('Critical')).toHaveClass('sq-tag-breach');
-      expect(within(link).getByText('Yours to send')).toHaveClass('sq-tag-needs');
+      // owner ruling (9 Dec): the needs-you state is plain ink semibold text, not a capsule beside the severity capsule
+      expect(within(link).getByText('Yours to send')).toHaveClass('sq-needsword');
+      expect(within(link).getByText('Yours to send')).not.toHaveClass('sq-tag');
       expect(within(strip).getByRole('button', { name: /Draft to cfo@x\.example/ })).toBeInTheDocument();
+    });
+
+    it('marks Squad’s question in Squad’s colour with its mark, and a draft’s dot by who wrote it (review I2, M6)', async () => {
+      const base = folded();
+      state.thread = { ...base, open: [
+        { message_id: 'ask:1', work_item_id: 'w9', kind: 'ask', title: 'How should I map this line?', severity: 'medium', needs_you: true, state: 'Squad asks', month: '2026-11' },
+        { message_id: 'draft:d1', work_item_id: null, kind: 'draft', title: 'Draft to cfo@x.example: October MRR', severity: null, needs_you: true, state: 'Not sent', month: '2026-11', created_by_kind: 'user' },
+        { message_id: 'draft:d2', work_item_id: null, kind: 'draft', title: 'Draft to ops@x.example: Bank statement', severity: null, needs_you: true, state: 'Not sent', month: '2026-11', created_by_kind: 'squad' },
+      ] };
+      mount();
+      const strip = await screen.findByRole('region', { name: 'Open on this client' });
+      const ask = within(strip).getByRole('link', { name: /How should I map this line/ });
+      expect(within(ask).getByText(/Squad asks/).closest('.sq-state-squad')).not.toBeNull();
+      expect(within(ask).queryByText('Squad asks', { selector: '.sq-tag' })).toBeNull();
+      const byPerson = within(strip).getByRole('button', { name: /cfo@x\.example/ });
+      const bySquad = within(strip).getByRole('button', { name: /ops@x\.example/ });
+      expect(byPerson.querySelector('.sq-dot-squad')).toBeNull();
+      expect(bySquad.querySelector('.sq-dot-squad')).not.toBeNull();
     });
 
     it('folds older months to one counted line and opens only the newest', async () => {

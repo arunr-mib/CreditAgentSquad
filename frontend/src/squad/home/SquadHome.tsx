@@ -17,8 +17,8 @@ const count = (n: number) => (n === 1 ? '1 needs you' : `${n} need you`);
 /** Severity is a capsule only where it changes what a person does first: critical and high (look audit 02). */
 const LOUD = new Set(['critical', 'high']);
 
-/** The row's group, as the server names it; an older server sends none, and then its own flag decides. */
-const groupOf = (i: BriefingItem) => i.group ?? (i.needs_you ? 'needs_you' : i.kind === 'decided' ? 'decided' : 'watching');
+/** The row's group, as the server names it (`briefing.py`): the browser holds no second rule for it. */
+const groupOf = (i: BriefingItem) => i.group;
 
 function Severity({ severity }: { severity: string }) {
   return LOUD.has(severity)
@@ -132,7 +132,8 @@ export function SquadHome() {
       <h2 className="sq-lede">{needs.length ? count(needs.length) : 'Nothing needs you.'}</h2>
       {needs.length > 0 ? (
         <section aria-labelledby="sq-needs-h">
-          <h2 id="sq-needs-h" className="sq-h2">Needs you{counts ? ` · ${counts.needs_you}` : ''}</h2>
+          {/* the lede above already says how many: the heading does not repeat it */}
+          <h2 id="sq-needs-h" className="sq-h2">Needs you</h2>
           <ul className="sq-list" aria-label="Needs you">
             {lead ? <Lead item={lead} /> : null}
             {needs.filter((i) => i !== lead).map((i) => <Row key={i.key} item={i} />)}
@@ -147,7 +148,7 @@ export function SquadHome() {
       ) : null}
       {clients.length > 0 ? (
         <details className="sq-group sq-watching">
-          <summary className="sq-h2">Watching{counts ? ` · ${counts.watching} ${counts.watching === 1 ? 'client' : 'clients'}` : ''}</summary>
+          <summary><h2 className="sq-h2 sq-summaryh">Watching{counts ? ` · ${counts.watching} ${counts.watching === 1 ? 'client' : 'clients'}` : ''}</h2></summary>
           <ul className="sq-watchlist" aria-label="Watching">
             {clients.map(([id, name]) => {
               const rows = watching.filter((i) => i.borrower_id === id);
@@ -166,13 +167,13 @@ export function SquadHome() {
       ) : null}
       {decided.length > 0 ? (
         <details className="sq-group">
-          <summary className="sq-h2">Recently decided</summary>
+          <summary><h2 className="sq-h2 sq-summaryh">Recently decided</h2></summary>
           <ul className="sq-list" aria-label="Recently decided">{decided.map((i) => <Row key={i.key} item={i} />)}</ul>
         </details>
       ) : null}
       {overnight.length > 0 ? (
         <details className="sq-group">
-          <summary className="sq-h2">What Squad did overnight ({overnight.length})</summary>
+          <summary><h2 className="sq-h2 sq-summaryh">What Squad did overnight ({overnight.length})</h2></summary>
           <ul className="sq-list" aria-label="Overnight">
             {overnight.map((o) => (
               <li key={`${o.agent_name}|${o.finished_at}|${o.borrower_id}`} className="sq-card sq-squad">

@@ -16,9 +16,12 @@ vi.mock('../presence/Presence', () => ({ usePresence: () => ({ beginWork: workin
 vi.mock('@/source/AgentBody', () => ({ AgentBody: ({ text }: { text: string }) => <p>{text}</p> }));
 
 const priya: ApiUser = { id: 'u1', email: 'p@x', name: 'Priya Raman', title: '', role: 'analyst', permissions: [] };
+// test data in the server's shape: every item carries its group, as `briefing.py` serves it (the page derives none)
+const groupFor = (i: Partial<BriefingItem>): BriefingItem['group'] =>
+  i.needs_you !== false ? 'needs_you' : i.kind === 'decided' ? 'decided' : i.kind === 'signal' || i.kind === 'funding' ? 'watching' : 'waiting';
 const item = (over: Partial<BriefingItem>): BriefingItem => ({
   key: 'k', kind: 'review', borrower_id: 'b1', borrower_code: 'QFL', borrower_name: 'Quillfeather Labs, Inc.', title: 'Confirm revenue',
-  state: 'waiting for you', severity: 'medium', needs_you: true, work_item_id: 'w1', ...over,
+  state: 'waiting for you', severity: 'medium', needs_you: true, work_item_id: 'w1', group: groupFor(over), ...over,
 });
 const briefing = (items: BriefingItem[], overnight: Briefing['overnight'] = []): Briefing => ({
   as_of: '2026-11-20', needs_you: items.filter((i) => i.needs_you).length, items, overnight, open_clients: [], approvals: { offered: false, waiting: 0 }, oversight: { offered: false },
@@ -146,13 +149,16 @@ describe('SquadHome', () => {
     expect(screen.getByText(/statement reader agent/i)).toBeInTheDocument();
   });
 
-  it('splits Needs you from Waiting on others by the server’s group, with the server’s counts in the headings', async () => {
+  it('splits Needs you from Waiting on others by the server’s group, with the server’s counts said once', async () => {
     const b = briefing([
       item({ key: 'a', group: 'needs_you', row_state: null }),
       item({ key: 'w', work_item_id: 'w5', needs_you: false, group: 'waiting', severity: 'critical', title: 'Cash below minimum', state: 'Not yet sent to you. Priya Raman, the client’s analyst, sends it with a view first' }),
     ]);
     mount({ ...b, counts: { needs_you: 1, waiting: 1, watching: 0, decided: 0 } });
-    expect(await screen.findByRole('heading', { name: 'Needs you · 1' })).toBeInTheDocument();
+    // the count is said once, in the lede; the Needs you heading does not repeat it (review M11)
+    expect(await screen.findByRole('heading', { name: 'Needs you' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '1 needs you' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Needs you · 1' })).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Waiting on others · 1' })).toBeInTheDocument();
     const waiting = screen.getByRole('list', { name: 'Waiting on others' });
     expect(within(waiting).getByRole('link')).toHaveTextContent('Not yet sent to you. Priya Raman');
@@ -226,4 +232,18 @@ describe('SquadHome', () => {
       mockBriefing.isPending = false;
     }
   });
+
+  it('names the folded groups as headings, so a screen reader can move between them (review M12)', async () => {
+    mount(briefing([item({ key: 's', kind: 'signal', needs_you: false, work_item_id: null })]));
+    expect(await screen.findByRole('heading', { name: /^Watching/ })).toBeInTheDocument();
+  });
+
+  it('draws a severity dot only for critical and high; medium and low keep the space but no mark (review M1)', async () => {
+    const { container } = mount(briefing([item({ key: 'm', severity: 'medium' }), item({ key: 'h', severity: 'high', work_item_id: 'w2' })]));
+    await screen.findByRole('list', { name: 'Needs you' });
+    const css = (await import('../squad.css?raw')).default;
+    expect(css).toMatch(/\.sq-row \.sq-dotmark\.sq-sev-medium[^{]*\{[^}]*background: transparent/);
+    expect(container.querySelector('.sq-dotmark.sq-sev-high')).not.toBeNull();
+  });
 });
+

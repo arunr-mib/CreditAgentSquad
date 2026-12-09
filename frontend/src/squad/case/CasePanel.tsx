@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { ApiError, errorMessage } from '@/api/client';
 import { word } from '@/api/words';
 import { useWorkItem } from '@/api/hooks';
@@ -246,11 +246,14 @@ function Attachments({ c }: { c: CaseView }) {
   );
 }
 
-function History({ c }: { c: CaseView }) {
-  if (c.history.length === 0) return null;
+function History({ c, sentShown }: { c: CaseView; sentShown: boolean }) {
+  // where a header above already says who sent it (Approvals), the latest send is not said again (review I3)
+  const lastSent = sentShown ? c.history.map((h) => h.kind).lastIndexOf('routed') : -1;
+  const shown = c.history.filter((_, i) => i !== lastSent);
+  if (shown.length === 0) return null;
   return (
     <ol className="sq-plainlist sq-faint" aria-label="What happened to this case">
-      {c.history.map((h) => (
+      {shown.map((h) => (
         <li key={h.seq}>{h.by} {word('case_history', h.kind).toLowerCase()}{h.kind === 'evidence_attached' ? '' : ` ${h.to ?? ''}`} · <Time ts={h.at} /></li>
       ))}
     </ol>
@@ -260,8 +263,15 @@ function History({ c }: { c: CaseView }) {
 /** One case, in place in the thread or beside the Approvals list: the router's view, the evidence (each row opens its
  * source), what the agent recommended or that it recommended nothing, open questions that may change the result, and
  * only the actions the server allows this person. `onOpenCase` opens a related case where the panel is shown. */
-export function CasePanel({ workItemId, onOpenCase }: { workItemId: string; onOpenCase: (id: string) => void }) {
+/** `sentShown`: a header above (Approvals) already says who sent the case and how long it has waited, so the panel
+ * does not repeat the latest send or the view's time. `onReady`: called once the case has drawn, so a thread can bring
+ * it into view when the page is finally long enough. */
+export function CasePanel({ workItemId, onOpenCase, sentShown = false, onReady }: { workItemId: string; onOpenCase: (id: string) => void; sentShown?: boolean; onReady?: () => void }) {
   const q = useCase(workItemId);
+  const drawn = Boolean(q.data);
+  useEffect(() => {
+    if (drawn) onReady?.();
+  }, [drawn, onReady]);
   const detail = useWorkItem(workItemId);
   const [answer, setAnswer] = useState<CopilotReply | null>(null);
   // agents off: the thread already says so once; a case offers no Ask that cannot answer
@@ -280,13 +290,13 @@ export function CasePanel({ workItemId, onOpenCase }: { workItemId: string; onOp
     <section className="sq-case" aria-label={`Case: ${c.title}`} data-case={c.work_item_id} data-item-status={c.status}>
       {c.view ? (
         <figure className="sq-view">
-          <figcaption className="sq-faint">{c.view.by}’s view · <Time ts={c.view.at} /></figcaption>
+          <figcaption className="sq-faint">{c.view.by}’s view{sentShown ? null : <> · <Time ts={c.view.at} /></>}</figcaption>
           <blockquote className="sq-quote">{c.view.text}</blockquote>
         </figure>
       ) : c.direct_words ? (
         <p className="sq-muted">{c.direct_words}</p>
       ) : null}
-      <History c={c} />
+      <History c={c} sentShown={sentShown} />
       <NeedsList needs={c.needs} label="What was asked for" />
       {detail.data ? <KeyFigures item={detail.data} /> : null}
       {detail.data ? <ItemEvidence item={detail.data} code={c.borrower.code} headingLevel="h4" omitKeyFigures /> : null}

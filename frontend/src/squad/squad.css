@@ -245,3 +245,18 @@ ul.sq-sr { list-style: none; margin: 0; padding: 0; }
 .sq-back { display: inline-block; margin-bottom: 12px; }
 .sq-approvalcase { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .sq-approvalcase > .sq-case, .sq-approvalcase > .sq-casehead { align-self: stretch; }
+
+/* Fix round 1 (batch 2 review). A severity dot only where severity calls for action: critical red, high amber. Medium
+   and low keep the dot's space, so rows line up, but draw nothing (review M1: a grey or hollow dot had no legend). */
+.sq-row .sq-dotmark.sq-sev-medium, .sq-row .sq-dotmark.sq-sev-low,
+.sq-lead .sq-dotmark.sq-sev-medium, .sq-lead .sq-dotmark.sq-sev-low,
+.sq-watchrow .sq-dotmark.sq-sev-medium, .sq-watchrow .sq-dotmark.sq-sev-low,
+.sq-openrow .sq-dotmark.sq-sev-medium, .sq-openrow .sq-dotmark.sq-sev-low { background: transparent; border: none; }
+/* headings inside a disclosure's summary: the summary keeps its marker, the heading its look (review M12) */
+.sq-summaryh { display: inline; margin: 0; }
+.sq-group > summary:has(> .sq-summaryh) { margin-top: 18px; }
+/* the needs-you state is plain ink semibold text, never a capsule beside a severity capsule (owner ruling, review I2) */
+.sq-needsword { color: var(--sq-ink); font-weight: 600; font-size: var(--sq-text-13); white-space: nowrap; }
+.sq-dot-none { background: transparent; }
+.sq-oneline { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sq-leadtop .sq-state::first-letter { text-transform: uppercase; }
