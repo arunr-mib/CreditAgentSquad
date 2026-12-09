@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import type { Thread, ThreadMessage } from '../api/types';
 import { ClientThread } from '../thread/ClientThread';
 
@@ -209,8 +209,14 @@ describe('ClientThread', () => {
   });
 
   it('scrolls to the focused case once, not on every update', async () => {
+    // set-up (fix round 1): let any frame an earlier test queued run before the mock goes in, and put the original back
+    // after, so no other test's scroll is counted here and this mock is not left for the next test
+    const frames = () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+    await frames();
+    const original = Element.prototype.scrollIntoView;
     const scroll = vi.fn();
     Element.prototype.scrollIntoView = scroll;
+    onTestFinished(async () => { await frames(); Element.prototype.scrollIntoView = original; });
     state.thread = thread([messages[0]!]);
     const view = mount('?case=w1');
     await screen.findByText('October compliance certificate');
