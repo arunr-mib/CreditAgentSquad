@@ -27,6 +27,7 @@ from app.domain.monitoring import BorrowingBaseReview, CovenantTest, Cycle, Sign
 from app.domain.org import User
 from app.domain.reviews import Action, ReviewSheet
 from app.domain.terms import ReportingObligation, TermsVersion
+from app.squad.names import SubjectNames
 from app.squad.words import (
     BASE_OUTCOME_WORDS,
     action_words,
@@ -936,9 +937,12 @@ def borrower_timeline(borrower_id: uuid.UUID, limit: int = 300, include_routine:
         query = query.where(LedgerEvent.action.notin_(_QUIET_ACTIONS))
     users = {str(u.id): u.name for u in db.execute(select(User)).scalars()}
     titles = {str(d.id): d.title for d in db.execute(select(Document).where(Document.borrower_id == borrower.id)).scalars()}
+    subjects, fact_labels = SubjectNames(db), _Labels(db)  # covenants and fact keys by name, never by id (I1)
     return [{**row(e, exclude=("prev_hash",)), "actor_name": users.get(e.actor_id),
              "actor_label": actor_words(e.actor_type, e.actor_id, users), "action_label": action_words(e.action),
              "event_label": event_words(e.action), "day": e.ts.astimezone(UTC).date().isoformat(),
              "document_title": titles.get(e.entity_id) if e.entity_type == "document" else None,
-             "summary": describe_event(e.action, e.payload, titles.get(e.entity_id) if e.entity_type == "document" else None)}
+             "summary": describe_event(e.action, e.payload, titles.get(e.entity_id) if e.entity_type == "document" else None,
+                                       subject_name=lambda code: subjects.name(borrower.id, code),
+                                       key_label=lambda key: fact_labels.label_key(key, borrower.id))}
             for e in db.execute(query).scalars()]

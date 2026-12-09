@@ -213,3 +213,109 @@ def test_the_portfolio_lists_the_most_consequential_status_first_with_its_words(
     rows = [r for r in venture["rows"] if r["code"] in {"LOW", "MID", "CRT"}]
     assert [r["code"] for r in rows] == ["CRT", "LOW", "MID"]
     assert [(r["status"], r["status_words"]) for r in rows] == [("critical", "Critical"), ("low", "Low"), (None, None)]
+
+
+# ---- Fix round 1, I1: a covenant or requirement code never reaches a screen as a slug ----
+
+def _slug_words(code: str) -> list[str]:
+    plain = code.replace("_", " ").replace("-", " ")
+    return [plain, plain.capitalize(), plain.lower()]
+
+
+def _covenant_on_file(db, borrower, covenant_id="min_runway_months", name="Minimum Runway"):
+    from decimal import Decimal
+
+    from app.domain.credit import Facility
+    from app.domain.monitoring import CovenantTest
+    fac = Facility(borrower_id=borrower.id, code=f"{borrower.code}-TL", name="Term loan", facility_type="term_loan",
+                   commitment=Decimal("1000000"))
+    db.add(fac)
+    db.flush()
+    db.add(CovenantTest(borrower_id=borrower.id, facility_id=fac.id, covenant_id=covenant_id, covenant_name=name,
+                        period_end=date(2026, 10, 31), outcome="pass"))
+    db.flush()
+
+
+def test_history_names_a_covenant_and_a_signal_subject_by_their_terms_names_never_a_slug(db, client, world):
+    from app.core import ledger
+
+    from .conftest import sign_in
+    _covenant_on_file(db, world["borrower"])
+    item = _breach(db, world["borrower"])
+    ledger.record(db, actor_type="system", actor_id="cycle", action="covenant.tested", entity_type="work_item",
+                  entity_id=item.id, payload={"covenant": "min_runway_months", "outcome": "compliant_variance"})
+    ledger.record(db, actor_type="system", actor_id="cycle", action="signal.raised", entity_type="work_item",
+                  entity_id=item.id, payload={"rule": "covenant_cushion_falling", "subject": "min_runway_months"})
+    ledger.record(db, actor_type="system", actor_id="cycle", action="fact.recorded", entity_type="work_item",
+                  entity_id=item.id, payload={"key": "cov.min_runway_months.value", "period_end": "2026-10-31"})
+    db.commit()
+    sign_in(client, "priya.raman")
+    rows = client.get(f"/api/v1/ui/borrowers/{world['borrower'].id}/timeline", params={"include_routine": True}).json()
+    tested = next(r for r in rows if r["action"] == "covenant.tested")
+    raised = next(r for r in rows if r["action"] == "signal.raised")
+    recorded = next(r for r in rows if r["action"] == "fact.recorded")
+    assert "Minimum Runway" in tested["summary"] and "(Minimum Runway)" in raised["summary"]
+    assert "Minimum Runway" in recorded["summary"]
+    for r in (tested, raised, recorded):
+        for slug in [*_slug_words("min_runway_months"), "cov.min_runway_months.value"]:
+            assert slug not in r["summary"], (slug, r["summary"])
+
+
+def test_a_covenant_with_no_test_on_file_is_named_from_its_kind_never_its_slug():
+    from app.squad.words import describe_event
+    text = describe_event("covenant.tested", {"covenant": "min_unrestricted_cash", "outcome": "breach"})
+    assert "Minimum unrestricted cash" in text and "Min unrestricted cash" not in text
+
+
+def test_a_signal_row_carries_its_subject_in_words(db, client, world):
+    from app.domain.monitoring import Signal
+
+    from .conftest import sign_in
+    _covenant_on_file(db, world["borrower"])
+    db.add(Signal(borrower_id=world["borrower"].id, period_end=date(2026, 10, 31), rule_id="covenant_cushion_falling",
+                  rule_version="1", severity="medium", basis={"subject": "min_runway_months"}, status="open"))
+    db.commit()
+    sign_in(client, "priya.raman")
+    rows = client.get("/api/v1/signals", params={"borrower_id": str(world["borrower"].id)}).json()
+    assert [r["subject_label"] for r in rows] == ["Minimum Runway"]
+    for r in rows:
+        assert r["subject_label"] not in _slug_words("min_runway_months")
+
+
+# ---- Fix round 1, minors ----
+
+def test_the_runway_measure_is_labelled_runway_without_repeating_its_unit(db, world):
+    from app.squad import client_file
+    from app.squad.portfolio import SECTIONS
+    assert dict((t, label) for t, _, label in SECTIONS)["vc-1"] == "Runway"
+    assert client_file.measure_series(db, world["borrower"])["label"] == "Runway"
+
+
+def test_review_sheet_action_and_commentary_section_codes_are_served_in_words():
+    from app.squad.words import label_tables
+    tables = label_tables()
+    assert tables["review_statuses"] == {"draft": "Draft, not yet approved", "ready": "Ready for review",
+                                         "reviewed": "Reviewed", "released": "Released"}
+    assert tables["action_statuses"] == {"open": "Open", "in_progress": "In progress", "done": "Done",
+                                         "cancelled": "Cancelled"}
+    assert tables["commentary_sections"]["performance"] == "Financial performance"
+    assert set(tables["commentary_sections"]) == {"summary", "performance", "covenants", "collateral", "risks",
+                                                  "outlook", "note"}
+
+
+def test_a_case_names_its_signal_subject_and_its_certificate_lines_never_by_their_codes(db, client, world):
+    from .conftest import sign_in
+    _covenant_on_file(db, world["borrower"])
+    signal_case = raise_item(db, borrower_id=world["borrower"].id, item_type="signal.covenant_cushion_falling",
+                             title="t", severity="medium", question="q?", allowed_decisions=["reviewed"],
+                             evidence={"basis": {"subject": "min_runway_months"}})
+    bb_case = raise_item(db, borrower_id=world["borrower"].id, item_type="bb.certificate_mismatch", title="t",
+                         severity="high", question="q?", allowed_decisions=["bank_figures_stand"],
+                         evidence={"lines": [{"line": "ar_eligible", "computed": "1", "certificate": "2"}]})
+    db.commit()
+    sign_in(client, "priya.raman")
+    evidence = client.get(f"/api/v1/work-items/{signal_case.id}").json()["evidence"]
+    assert evidence["subject_label"] == "Minimum Runway"
+    lines = client.get(f"/api/v1/work-items/{bb_case.id}").json()["evidence"]["lines"]
+    assert [line["label"] for line in lines] == ["Eligible receivables"]
+    assert lines[0]["label"] not in _slug_words("ar_eligible")

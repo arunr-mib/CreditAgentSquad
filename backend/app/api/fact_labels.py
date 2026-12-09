@@ -10,6 +10,7 @@ from app.api.serialize import plain
 from app.calc import template
 from app.domain.facts import Fact
 from app.domain.monitoring import CovenantTest
+from app.squad.words import covenant_kind_words
 
 SYSTEM_LABELS = {
     "sys.revolver_outstanding": "Line of credit, outstanding",
@@ -36,10 +37,13 @@ class FactLabels:
             rows = self.db.execute(select(CovenantTest.covenant_id, CovenantTest.covenant_name)
                                    .where(CovenantTest.borrower_id == borrower_id).distinct()).all()
             self._covenants[borrower_id] = dict(rows)
-        return self._covenants[borrower_id].get(covenant_id) or _pretty(covenant_id)
+        return self._covenants[borrower_id].get(covenant_id) or covenant_kind_words(covenant_id) or _pretty(covenant_id)
 
     def label(self, fact: Fact) -> str:
-        key = fact.key
+        return self.label_key(fact.key, fact.borrower_id)
+
+    def label_key(self, key: str, borrower_id: uuid.UUID) -> str:
+        """A fact key's label for a borrower, without the fact itself (the client file's history reads ledger keys)."""
         if key in SYSTEM_LABELS:
             return SYSTEM_LABELS[key]
         stated = key.startswith(template.STATED_PREFIX)
@@ -48,7 +52,7 @@ class FactLabels:
             return f"{line.label}, as stated" if stated else line.label
         parts = key.split(".")
         if parts[0] in ("cov", "cert") and len(parts) >= 3:
-            name = self.covenant_name(fact.borrower_id, ".".join(parts[1:-1]))
+            name = self.covenant_name(borrower_id, ".".join(parts[1:-1]))
             suffix = {
                 ("cov", "value"): "", ("cov", "threshold"): ", threshold in force", ("cov", "headroom_pct"): ", headroom",
                 ("cert", "value"): ", reported on the certificate", ("cert", "threshold"): ", requirement on the certificate",

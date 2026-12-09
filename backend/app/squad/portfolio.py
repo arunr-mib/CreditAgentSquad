@@ -18,7 +18,7 @@ from app.domain.org import User
 from app.squad.client_file import NOT_MEANINGFUL, measure_series
 from app.squad.words import SEVERITY_WORDS
 
-SECTIONS = (("vc-1", "Innovation clients", "Runway (months)"),
+SECTIONS = (("vc-1", "Innovation clients", "Runway"),
             ("ci-1", "Commercial and industrial clients", "Tightest covenant headroom"))
 
 

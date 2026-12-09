@@ -1,5 +1,6 @@
 """One mapping from a stored decision to the words people read, past tense, for the briefing and the thread."""
 import re
+from collections.abc import Callable
 from datetime import date
 from typing import Any
 
@@ -135,6 +136,22 @@ _ROLE_WORDS = {k: v.lower() for k, v in ROLE_WORDS.items()}
 # Final review I4: every table of words a screen shows lives here and is served (`GET /words/labels`); the browser
 # keeps no table of its own. Colour, order and emphasis stay in the browser: they are presentation, not words.
 SEVERITY_WORDS = {"critical": "Critical", "high": "High", "medium": "Medium", "low": "Low"}
+# A covenant by its kind, used only where the client's terms and tests name no covenant with that id (fix round 1, I1):
+# a screen never shows the id itself.
+COVENANT_KIND_WORDS = {
+    "coverage": "Coverage ratio", "leverage": "Leverage ratio", "current_ratio": "Current ratio",
+    "min_tangible_net_worth": "Minimum tangible net worth", "min_liquidity": "Minimum liquidity",
+    "max_capex": "Maximum capital expenditure", "debt_to_tnw": "Debt to tangible net worth",
+    "min_unrestricted_cash": "Minimum unrestricted cash", "min_runway_months": "Minimum runway",
+    "revenue_vs_plan": "Revenue to plan", "custom": "A covenant",
+}
+
+
+def covenant_kind_words(code: str) -> str | None:
+    """A covenant id that is one of the standard kinds, in words; None for any other id."""
+    return COVENANT_KIND_WORDS.get(code.replace("-", "_"))
+
+
 COVENANT_OUTCOME_WORDS = {
     "breach_reported_compliant": {"label": "Breach, reported compliant",
                                   "explanation": "The calculated value fails the test and the certificate claims "
@@ -288,6 +305,7 @@ SCREEN_WORDS = {
     "loan_earlier": "Earlier terms",
     "loan_no_terms": "No terms are in force",
     "review_title_placeholder": "Portfolio review",
+    "trail_open_calculation": "Open the calculation",
     "signin_use": "Use",
     "portfolio_status": "Status",
     "review_room_lede": "Before the meeting: sheets and commentary. During: decisions and actions. After: actions followed "
@@ -304,6 +322,14 @@ SCREEN_WORDS = {
 }
 
 
+# Review sheet and action states, and commentary sections, as a screen says them (fix round 1, review m6).
+REVIEW_STATUS_WORDS = {"draft": "Draft, not yet approved", "ready": "Ready for review", "reviewed": "Reviewed",
+                       "released": "Released"}
+ACTION_STATUS_WORDS = {"open": "Open", "in_progress": "In progress", "done": "Done", "cancelled": "Cancelled"}
+COMMENTARY_SECTION_WORDS = {"summary": "Summary", "performance": "Financial performance", "covenants": "Covenants",
+                            "collateral": "Collateral", "risks": "Risks", "outlook": "Outlook", "note": "Note"}
+
+
 def label_tables() -> dict[str, Any]:
     """Every table of words the browser shows, in one payload (`GET /words/labels`)."""
     return {
@@ -317,6 +343,8 @@ def label_tables() -> dict[str, Any]:
         "funding_statuses": FUNDING_STATUS_WORDS, "terms_statuses": TERMS_STATUS_WORDS,
         "facility_types": FACILITY_TYPE_WORDS, "document_kinds": DOCUMENT_KIND_WORDS,
         "document_standings": DOCUMENT_STANDING_WORDS, "screen": SCREEN_WORDS,
+        "review_statuses": REVIEW_STATUS_WORDS, "action_statuses": ACTION_STATUS_WORDS,
+        "commentary_sections": COMMENTARY_SECTION_WORDS,
     }
 
 
@@ -360,10 +388,18 @@ def figure_free(text: str) -> bool:
     return not check_narrative(text, {})
 
 
-def describe_event(action: str, payload: dict[str, Any] | None, document_title: str | None = None) -> str:
+def describe_event(action: str, payload: dict[str, Any] | None, document_title: str | None = None, *,
+                   subject_name: Callable[[str], str | None] | None = None,
+                   key_label: Callable[[str], str | None] | None = None) -> str:
     """A ledger event's payload in a few plain words: the decision and its reason first, then whatever else is there.
-    The one source for Oversight's ledger and the client file's history; the browser keeps no table of its own."""
+    The one source for Oversight's ledger and the client file's history; the browser keeps no table of its own.
+    `subject_name` names a covenant or reporting requirement by id (the client's terms and tests), and `key_label` a
+    fact key; without them, or where they know nothing, a covenant is named by its kind and anything else is left
+    out. An id is never printed (fix round 1, I1)."""
     payload = payload or {}
+
+    def named(code: str) -> str | None:
+        return (subject_name(code) if subject_name else None) or covenant_kind_words(code)
 
     def text(key: str) -> str | None:
         value = payload.get(key)
@@ -376,14 +412,17 @@ def describe_event(action: str, payload: dict[str, Any] | None, document_title: 
         parts.append(f"“{text('reason')}”")
     if text("title") and figure_free(str(text("title"))):  # a title is shown unsourced: one with a figure is dropped
         parts.append(str(text("title")))
-    if text("key"):
-        parts.append(str(text("key")))
+    key_words = key_label(str(text("key"))) if text("key") and key_label else None
+    if key_words:
+        parts.append(key_words)
     covenant = text("covenant") or text("covenant_id")
-    if covenant:
-        parts.append(_plain(covenant).capitalize())
+    covenant_words = named(covenant) if covenant else None
+    if covenant_words:
+        parts.append(covenant_words)
     rule = text("rule") or text("rule_id")
     if rule:
-        parts.append(f"{signal_words(rule)}{f' ({_plain(str(text('subject')))})' if text('subject') else ''}")
+        subject_words = named(str(text("subject"))) if text("subject") else None
+        parts.append(f"{signal_words(rule)}{f' ({subject_words})' if subject_words else ''}")
     if text("outcome"):
         outcome = str(text("outcome"))
         parts.append(COVENANT_OUTCOME_WORDS.get(outcome, {}).get("label") or _plain(outcome))

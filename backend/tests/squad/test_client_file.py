@@ -44,7 +44,7 @@ def test_runway_comes_from_the_stored_covenant_test_even_without_metric_rml(db, 
     _test(db, b, fac, "min_runway_months", ENDS[0], value_fact=fact)
     _test(db, b, fac, "min_runway_months", ENDS[1], note="not_meaningful_cash_flow_positive")
     series = measure_series(db, b)
-    assert series["kind"] == "rml" and series["label"] == "Runway (months)"
+    assert series["kind"] == "rml" and series["label"] == "Runway"  # the values say "months" (fix round 1, m1)
     assert [p["period_end"] for p in series["points"]] == [e.isoformat() for e in ENDS]
     assert series["points"][0]["fact"]["id"] == str(fact.id) and series["points"][0]["note"] is None
     assert series["points"][1]["fact"] is None and series["points"][1]["note"] == "Not meaningful: cash-flow positive"

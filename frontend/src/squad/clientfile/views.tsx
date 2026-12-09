@@ -8,7 +8,7 @@ import {
 } from '@/api/hooks';
 import type { BorrowerRow, FactSummary, LedgerEvent } from '@/api/schema';
 import type { MeasurePoint, MeasureSeries } from '../api/types';
-import { asWords, word } from '@/api/words';
+import { word } from '@/api/words';
 import { formatDate } from '@/design';
 import { outcomeOf } from '@/domain/labels';
 import { RunStage } from '@/squad/clientfile/RunStage';
@@ -192,7 +192,7 @@ export function Covenants({ borrower }: Props) {
         <thead><tr><th scope="col">Covenant</th><th scope="col" className="sq-num">Value</th><th scope="col" className="sq-num">Reported</th><th scope="col" className="sq-num">Limit</th><th scope="col" className="sq-num">Headroom</th><th scope="col">Outcome</th></tr></thead>
         <tbody>
           {current.map((t) => {
-            const note = t.note ? (noteWords[t.note] ?? t.note.replace(/_/g, ' ')) : null;
+            const note = t.note ? (noteWords[t.note] ?? null) : null; // a note code with no served word is not shown (fix round 1, I1)
             return (
               <tr key={t.id}>
                 <th scope="row">{t.covenant_name}{t.terms_version ? <span className="sq-faint"> · terms v{t.terms_version.version}</span> : null}</th>
@@ -327,7 +327,7 @@ export function Reviews({ borrower }: Props) {
       ) : (
         <ul className="sq-plainlist" aria-label="Review sheets">
           {sheets.data.map((s) => (
-            <li key={s.id}><button type="button" className="sq-link" aria-expanded={open === s.id} onClick={() => setOpen(open === s.id ? null : s.id)}>Review for the period ended {formatDate(s.period_end)}</button> · <span className="sq-faint">{s.status === 'draft' ? 'draft, not yet approved' : asWords(s.status)}</span> · <Link to="/review-room" search={{ sheet: s.id }} className="sq-link">Open in the review room</Link></li>
+            <li key={s.id}><button type="button" className="sq-link" aria-expanded={open === s.id} onClick={() => setOpen(open === s.id ? null : s.id)}>Review for the period ended {formatDate(s.period_end)}</button> · <span className="sq-faint">{word('review_statuses', s.status)}</span> · <Link to="/review-room" search={{ sheet: s.id }} className="sq-link">Open in the review room</Link></li>
           ))}
         </ul>
       )}

@@ -1,6 +1,8 @@
 // frontend/src/squad/thread/Trail.tsx
 import { useState } from 'react';
+import { word } from '@/api/words';
 import { AgentBody } from '@/source/AgentBody';
+import { useSource } from '@/source/context';
 import { useTrail } from '../api/hooks';
 import type { Trail as TrailData } from '../api/types';
 
@@ -8,7 +10,8 @@ const FAILED = /fail|error|abstain|refus|reject/i;
 const show = (value: unknown) => (typeof value === 'string' ? value : JSON.stringify(value));
 
 function Calculation({ calc }: { calc: NonNullable<TrailData['calculation']> }) {
-  const outputs = Object.entries(calc.outputs ?? {});
+  const source = useSource();
+  const hasOutputs = Object.keys(calc.outputs ?? {}).length > 0;
   return (
     <div role="group" aria-label="Calculation" className="sq-calc">
       <b className="sq-ident">{calc.formula_key}</b>
@@ -23,10 +26,10 @@ function Calculation({ calc }: { calc: NonNullable<TrailData['calculation']> }) 
           ))}
         </ul>
       ) : null}
-      {outputs.length > 0 ? (
-        <ul className="sq-steps" aria-label="Outputs">
-          {outputs.map(([key, value]) => <li key={key}><span>{key.replace(/_/g, ' ')}: {show(value)}</span></li>)}
-        </ul>
+      {/* the results are stored facts with their sources: they open in the calculation, never printed raw here with
+          their codes for names (fix round 1, review m6) */}
+      {hasOutputs ? (
+        <p><button type="button" className="sq-link" onClick={() => source.open({ type: 'calculation', id: calc.id })}>{word('screen', 'trail_open_calculation')}</button></p>
       ) : null}
     </div>
   );

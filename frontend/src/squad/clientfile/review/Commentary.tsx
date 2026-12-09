@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { CommentaryRow, ReviewSheetDetail } from '@/api/schema';
 import { useAuth } from '@/auth/context';
 import { AgentNote, Button, Select, StatusDot } from '@/design';
-import { humanize } from '@/domain/labels';
+import { word } from '@/api/words';
 import { AgentBody } from '@/source/AgentBody';
 import { Notice } from '@/screens/parts';
 import { CommentaryEditor, SECTIONS } from './CommentaryEditor';
@@ -18,7 +18,7 @@ function Saved({ section, warnings, onDismiss }: { section: string; warnings: st
     <div data-commentary-saved={section}>
       <Notice
         tone={warnings.length > 0 ? 'attention' : 'neutral'}
-        title={warnings.length > 0 ? `${humanize(section)} saved as a draft, with ${warnings.length} ${warnings.length === 1 ? 'warning' : 'warnings'} from the server` : `${humanize(section)} saved as a draft`}
+        title={warnings.length > 0 ? `${word('commentary_sections', section)} saved as a draft, with ${warnings.length} ${warnings.length === 1 ? 'warning' : 'warnings'} from the server` : `${word('commentary_sections', section)} saved as a draft`}
         action={
           <Button size="sm" variant="quiet" onClick={onDismiss}>
             Dismiss
@@ -64,7 +64,7 @@ export function Commentary({ sheet }: { sheet: ReviewSheetDetail }) {
   const editButton = (row: CommentaryRow) =>
     mayEdit ? (
       <div className="mt-2">
-        <Button size="sm" iconLeft={<Pencil size={12} aria-hidden />} aria-label={`Edit ${humanize(row.section).toLowerCase()}`} onClick={() => setEditing(row.section)}>
+        <Button size="sm" iconLeft={<Pencil size={12} aria-hidden />} aria-label={`Edit ${word('commentary_sections', row.section).toLowerCase()}`} onClick={() => setEditing(row.section)}>
           Edit
         </Button>
       </div>
@@ -78,15 +78,15 @@ export function Commentary({ sheet }: { sheet: ReviewSheetDetail }) {
           {editing === row.section ? (
             <CommentaryEditor sheet={sheet} section={row.section} version={row.version} initialBody={row.body} onSaved={done(row.section)} onCancel={() => setEditing(null)} />
           ) : row.written_by_agent ? (
-            <AgentNote agent="Review Agent" headline={`${humanize(row.section)}, version ${row.version}`} state={row.status === 'approved' ? 'approved' : 'draft'} approvedBy={sheet.approved_by_name ?? undefined} runId={row.agent_run_id?.slice(0, 8)}>
+            <AgentNote agent="Review Agent" headline={`${word('commentary_sections', row.section)}, version ${row.version}`} state={row.status === 'approved' ? 'approved' : 'draft'} approvedBy={sheet.approved_by_name ?? undefined} runId={row.agent_run_id?.slice(0, 8)}>
               <AgentBody text={row.body} />
               {editButton(row)}
             </AgentNote>
           ) : row.written_by_code ? (
-            <section aria-label={`${humanize(row.section)}, written by code`} className="rounded-md border border-hairline-strong px-4 py-3" data-written-by-code>
+            <section aria-label={`${word('commentary_sections', row.section)}, written by code`} className="rounded-md border border-hairline-strong px-4 py-3" data-written-by-code>
               <div className="flex items-center justify-between gap-3 text-caption">
                 <span className="font-semibold text-ink">
-                  {humanize(row.section)}, version {row.version} · Written by code, no agent
+                  {word('commentary_sections', row.section)}, version {row.version} · Written by code, no agent
                 </span>
                 <StatusDot tone={row.status === 'approved' ? 'pass' : 'attention'}>{row.status === 'approved' ? 'Approved' : 'Draft, not yet approved'}</StatusDot>
               </div>
@@ -94,10 +94,10 @@ export function Commentary({ sheet }: { sheet: ReviewSheetDetail }) {
               {editButton(row)}
             </section>
           ) : (
-            <section aria-label={`${humanize(row.section)}, written by ${row.author_name ?? 'a person'}`} className="rounded-md border border-hairline-strong px-4 py-3">
+            <section aria-label={`${word('commentary_sections', row.section)}, written by ${row.author_name ?? 'a person'}`} className="rounded-md border border-hairline-strong px-4 py-3">
               <div className="flex items-center justify-between gap-3 text-caption">
                 <span className="font-semibold text-ink">
-                  {humanize(row.section)}, version {row.version} · {row.author_name ?? 'A person'}
+                  {word('commentary_sections', row.section)}, version {row.version} · {row.author_name ?? 'A person'}
                 </span>
                 <StatusDot tone={row.status === 'approved' ? 'pass' : 'attention'}>{row.status === 'approved' ? 'Approved' : 'Draft, not yet approved'}</StatusDot>
               </div>
@@ -113,7 +113,7 @@ export function Commentary({ sheet }: { sheet: ReviewSheetDetail }) {
       ) : null}
       {mayEdit && missing.length > 0 && editing === null ? (
         <div className="flex flex-wrap items-end gap-2 border-t border-hairline pt-3">
-          <Select label="Section not yet written" className="w-64" value={toAdd} onValueChange={setAdding} options={missing.map((name) => ({ value: name, label: humanize(name) }))} />
+          <Select label="Section not yet written" className="w-64" value={toAdd} onValueChange={setAdding} options={missing.map((name) => ({ value: name, label: word('commentary_sections', name) }))} />
           <Button onClick={() => setEditing(toAdd)}>Write this section</Button>
         </div>
       ) : null}

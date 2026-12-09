@@ -19,6 +19,8 @@ vi.mock('../api/hooks', () => ({
   useTrail: () => ({ data: hooks.trail, isPending: false, error: null, refetch: vi.fn() }),
 }));
 vi.mock('@/source/AgentBody', () => ({ AgentBody: ({ text }: { text: string }) => <p data-testid="body">{text}</p> }));
+const sourceOpen = vi.hoisted(() => vi.fn());
+vi.mock('@/source/context', () => ({ useSource: () => ({ open: sourceOpen, close: () => {}, current: null }) }));
 
 const priya: ApiUser = { id: 'u1', email: 'p@x', name: 'Priya Raman', title: '', role: 'analyst', permissions: ['decide_work_item'] };
 const asPriya = (ui: React.ReactNode) => (
@@ -116,10 +118,10 @@ describe('Trail', () => {
     expect(screen.queryByText('✓ failed')).not.toBeInTheDocument();
   });
 
-  it('shows the calculation with its inputs by fact id, and its outputs', async () => {
+  it('shows the calculation with its inputs by fact id, and opens its results in the calculation, never printed raw', async () => {
     hooks.trail = data({
       steps: [{ n: 1, who: 'Code', role_line: 'c', text: 'Applied cov.min_cash to 2 stored figures.', check: 'exact arithmetic', run_id: null }],
-      calculation: { id: 'c1', formula_key: 'cov.min_cash', inputs: [{ name: 'Unrestricted cash', key: 'cash', fact_id: 'f-123' }, { name: 'Floor', key: 'floor', value: 'n/a' }], outputs: { headroom: '12' } },
+      calculation: { id: 'c1', formula_key: 'cov.min_cash', inputs: [{ name: 'Unrestricted cash', key: 'cash', fact_id: 'f-123' }, { name: 'Floor', key: 'floor', value: 'n/a' }], outputs: { headroom: '4417' } },
     });
     mount();
     await open();
@@ -127,7 +129,10 @@ describe('Trail', () => {
     expect(within(calc).getByText('cov.min_cash')).toBeInTheDocument();
     expect(within(calc).getByText(/Unrestricted cash/)).toBeInTheDocument();
     expect(within(calc).getByTestId('body')).toHaveTextContent('{{fact:f-123}}');
-    expect(within(calc).getByText(/headroom/)).toBeInTheDocument();
+    expect(within(calc).queryByText(/headroom/)).not.toBeInTheDocument(); // an output key, raw, with an unsourced figure
+    expect(within(calc).queryByText(/4417/)).not.toBeInTheDocument();
+    await userEvent.click(within(calc).getByRole('button', { name: 'Open the calculation' }));
+    expect(sourceOpen).toHaveBeenCalledWith({ type: 'calculation', id: 'c1' });
   });
 
   it('lists the checks that ran', async () => {

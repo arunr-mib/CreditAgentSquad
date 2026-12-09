@@ -4,6 +4,7 @@ import { mul } from '@/api/decimal';
 import { useWriteCommentary } from '@/api/hooks';
 import type { FactKind, ReviewSheetDetail } from '@/api/schema';
 import { Button, fieldLabelClass, formatFigure, Input, Popover, ProvenanceGlyph } from '@/design';
+import { word } from '@/api/words';
 import { humanize } from '@/domain/labels';
 import { cx } from '@/lib/cx';
 import { Refusal } from '@/repair/FigureForm';
@@ -170,7 +171,7 @@ export function CommentaryEditor({ sheet, section, version, initialBody, onSaved
   const [body, setBody] = useState(initialBody);
   const [problem, setProblem] = useState<string | null>(null);
   const figures = useMemo(() => sheetFigures(sheet), [sheet]);
-  const name = humanize(section);
+  const name = word('commentary_sections', section);
 
   function insert(factId: string) {
     const field = area.current;

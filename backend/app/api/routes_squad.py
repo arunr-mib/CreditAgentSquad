@@ -24,6 +24,7 @@ from app.squad import drafts
 from app.squad.briefing import build_briefing
 from app.squad.cases import build_approvals, build_case
 from app.squad.client_file import document_shelf, measure_series
+from app.squad.names import SubjectNames
 from app.squad.oversight import OVERSIGHT_ROLES, evaluation_rows, run_words
 from app.squad.portfolio import build_portfolio, lessons_for
 from app.squad.questions import answer_question
@@ -349,9 +350,11 @@ def oversight_ledger(action: str | None = None, before_seq: int | None = Query(d
     if before_seq:
         query = query.where(LedgerEvent.seq < before_seq)
     names = {str(u.id): u.name for u in db.execute(select(User)).scalars()}
+    subjects = SubjectNames(db)  # across the book: a ledger row names its covenant, never its id (I1)
     return [{**row(e, exclude=("prev_hash",)), "actor_name": names.get(e.actor_id),
              "actor_label": actor_words(e.actor_type, e.actor_id, names),
-             "summary": describe_event(e.action, e.payload), "action_label": action_words(e.action)} for e in db.execute(query).scalars()]
+             "summary": describe_event(e.action, e.payload, subject_name=lambda code: subjects.name(None, code)),
+             "action_label": action_words(e.action)} for e in db.execute(query).scalars()]
 
 
 @router.get("/oversight/evaluation")

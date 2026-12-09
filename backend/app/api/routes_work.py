@@ -22,6 +22,7 @@ from app.domain.monitoring import Cycle, Signal, WorkItem
 from app.domain.org import User
 from app.domain.terms_service import TermsRefused
 from app.domain.work_items import offered
+from app.squad.names import SubjectNames
 
 router = APIRouter(tags=["work"])
 _SEVERITY = {"critical": 0, "high": 1, "medium": 2, "low": 3}
@@ -102,6 +103,16 @@ def _evidence(db: Session, item: WorkItem) -> dict | None:
     another line also says which (`reads_as`: that line's key, and the value the printed figure
     has when filed under it). Worked out on reading; the stored evidence is not changed."""
     evidence = item.evidence
+    basis = evidence.get("basis") if isinstance(evidence, dict) else None
+    subject = (basis.get("subject") or basis.get("metric")) if isinstance(basis, dict) else None
+    if subject:  # the covenant or requirement a signal is about, by name, never its tidied id (fix round 1, I1)
+        evidence = {**evidence, "subject_label": SubjectNames(db).name(item.borrower_id, str(subject))}
+    lines = evidence.get("lines") if isinstance(evidence, dict) else None
+    if item.item_type == "bb.certificate_mismatch" and isinstance(lines, list):
+        from app.publishing.content import BB_LABELS  # a borrowing-base line by its name, never its code (I1)
+
+        evidence = {**evidence, "lines": [{**line, "label": BB_LABELS.get(str(line.get("line")))}
+                                          if isinstance(line, dict) else line for line in lines]}
     cells = evidence.get("cells") if isinstance(evidence, dict) else None
     if item.item_type != "spread.value_unverified" or item.stage != "spreading" or not isinstance(cells, list):
         return evidence
@@ -197,7 +208,10 @@ def list_signals(status: str = "open", borrower_id: uuid.UUID | None = None, db:
     names = _names(db)
     signals = sorted(db.execute(query).scalars(),
                      key=lambda s: (_SEVERITY.get(s.severity, 9), s.rank or 999, s.created_at))
-    return [{**row(s), "borrower_name": names.get(s.borrower_id)} for s in signals]
+    subjects = SubjectNames(db)  # the covenant or requirement a signal is about, by name, never its id (I1)
+    return [{**row(s), "borrower_name": names.get(s.borrower_id),
+             "subject_label": subjects.name(s.borrower_id, str((s.basis or {}).get("subject") or "") or None)}
+            for s in signals]
 
 
 def _oversight_roles_only(user: User) -> None:

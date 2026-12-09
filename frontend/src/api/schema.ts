@@ -509,6 +509,8 @@ export interface SignalRow {
   rule_id: string;
   rule_version: string;
   severity: Severity;
+  /** the covenant or reporting requirement the signal is about, by name (served; never the code) */
+  subject_label?: string | null;
   basis: Record<string, unknown>;
   explanation: { text?: string; agent_run_id?: string } | null;
   rank: number | null;

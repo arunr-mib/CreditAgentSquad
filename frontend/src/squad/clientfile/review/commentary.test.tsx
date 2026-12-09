@@ -166,7 +166,7 @@ describe('editing commentary in the review room', () => {
     const posts = mockApi({ body: { ...sheet(), warnings: [] } });
     show(sheet());
     await userEvent.click(screen.getByRole('button', { name: 'Write this section' }));
-    const editor = screen.getByRole('form', { name: 'Edit performance' });
+    const editor = screen.getByRole('form', { name: 'Edit financial performance' });
     expect(within(editor).getByText('Not yet written; saved as version 1, written by you')).toBeInTheDocument();
     await userEvent.type(within(editor).getByRole('textbox'), 'Revenue grew on new contracts.');
     await userEvent.click(within(editor).getByRole('button', { name: 'Save as a draft' }));

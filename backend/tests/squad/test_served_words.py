@@ -56,12 +56,18 @@ def test_a_ledger_event_reads_in_plain_words():
     assert _event("cycle.stage_changed", {"stage": "covenant_testing", "from": "needs_person", "to": "done"}) \
         == "Covenant testing: needs a person to done"
     assert _event("clock.set", {"to": "2026-11-17", "from": None}) == "to 17 Nov 2026"
-    assert _event("covenant.tested", {"covenant": "total_leverage", "outcome": "breach_reported_compliant", "period_end": "2026-09-30"}) \
-        == "Total leverage · Breach, reported compliant · period ended 30 Sep 2026"  # batch 3: the outcome in its served words, not its code
+    # batch 3: the outcome in its served words, not its code. Fix round 1 (I1): the covenant is named from its terms,
+    # never by tidying its code, so the name comes from the lookup the screen passes in; with no name it is left out.
+    tested = {"covenant": "total_leverage", "outcome": "breach_reported_compliant", "period_end": "2026-09-30"}
+    assert describe_event("covenant.tested", tested, subject_name=lambda code: "Total leverage") \
+        == "Total leverage · Breach, reported compliant · period ended 30 Sep 2026"
+    assert _event("covenant.tested", tested) == "Breach, reported compliant · period ended 30 Sep 2026"
     assert _event("work_item.routed", {"view": "Recommend reserving rights."}) == "“Recommend reserving rights.”"
     assert _event("document.classified", {"document_type": "mrr_report"}) == "MRR report"
-    assert _event("signal.raised", {"rule_id": "reporting_late", "subject": "october_package"}) \
-        == f"{SIGNAL_LABELS['reporting_late']} (october package)"
+    late = {"rule_id": "reporting_late", "subject": "october_package"}
+    assert describe_event("signal.raised", late, subject_name=lambda code: "October package") \
+        == f"{SIGNAL_LABELS['reporting_late']} (October package)"
+    assert _event("signal.raised", late) == SIGNAL_LABELS["reporting_late"]  # fix round 1 (I1): never the tidied code
 
 
 def test_a_ledger_event_with_nothing_known_shows_only_listed_words_never_a_figure_in_any_form():

@@ -21,7 +21,7 @@ import {
 import type { ActionRow, Meeting, ReviewSheetDetail } from '@/api/schema';
 import { useAuth } from '@/auth/context';
 import { Button, Card, CardHeader, formatDate, Input, Select, StatusDot, Stepper, type Step } from '@/design';
-import { humanize, outcomeOf, periodEnded, periodOption } from '@/domain/labels';
+import { outcomeOf, periodEnded, periodOption } from '@/domain/labels';
 import { cx } from '@/lib/cx';
 import { FactFigure } from '@/source/figures';
 import { EmptyCard, ErrorNotice, Load, Notice, SeverityDot } from '@/screens/parts';
@@ -98,7 +98,7 @@ function MeetingCard({ meeting, onOpenSheet, sheetId }: { meeting: Meeting; onOp
               <li key={sheet.id} className="border-b border-hairline last:border-b-0">
                 <button type="button" aria-pressed={sheet.id === sheetId} onClick={() => onOpenSheet(sheet.id)} className="flex min-h-[34px] w-full items-center justify-between gap-4 px-4 py-1.5 text-left text-body t-colors hover:bg-hover aria-pressed:bg-cobalt-bg last:rounded-b-md">
                   <span className="font-medium text-ink">{sheet.borrower_name}</span>
-                  <StatusDot tone={sheet.status === 'reviewed' || sheet.status === 'released' ? 'pass' : 'attention'}>{sheet.status === 'draft' ? 'Draft, not yet approved' : humanize(sheet.status)}</StatusDot>
+                  <StatusDot tone={sheet.status === 'reviewed' || sheet.status === 'released' ? 'pass' : 'attention'}>{word('review_statuses', sheet.status)}</StatusDot>
                 </button>
               </li>
             ))}
@@ -193,10 +193,10 @@ function Sheet({ sheet }: { sheet: ReviewSheetDetail }) {
           }
           actions={
             sheet.status === 'draft' ? (
-              <StatusDot tone="attention">Draft, not yet approved</StatusDot>
+              <StatusDot tone="attention">{word('review_statuses', 'draft')}</StatusDot>
             ) : (
               <StatusDot tone="pass">
-                {humanize(sheet.status)}
+                {word('review_statuses', sheet.status)}
                 {sheet.approved_by_name ? ` by ${sheet.approved_by_name}` : ''}
               </StatusDot>
             )
@@ -327,7 +327,7 @@ function Actions({ meetingId }: { meetingId: string | undefined }) {
   }
 
   const change = (action: ActionRow, status: ActionRow['status'], note?: string) =>
-    setStatus.mutate({ id: action.id, status, note }, { onSuccess: () => (setClosing(null), say(`Action marked ${humanize(status).toLowerCase()} · recorded`)) });
+    setStatus.mutate({ id: action.id, status, note }, { onSuccess: () => (setClosing(null), say(`Action marked ${word('action_statuses', status).toLowerCase()} · recorded`)) });
 
   return (
     <Card>
@@ -349,7 +349,7 @@ function Actions({ meetingId }: { meetingId: string | undefined }) {
                       </div>
                       <span className="text-ink-700">{action.owner_name ?? 'No owner'}</span>
                       <StatusDot tone={action.overdue ? 'attention' : action.status === 'done' ? 'pass' : action.status === 'cancelled' ? 'muted' : 'neutral'} emphasis={action.overdue}>
-                        {action.status === 'done' ? 'Done' : action.status === 'cancelled' ? 'Cancelled' : action.due_date ? `${action.overdue ? 'Overdue, ' : 'Due '}${formatDate(action.due_date)}` : humanize(action.status)}
+                        {action.status === 'done' || action.status === 'cancelled' || !action.due_date ? word('action_statuses', action.status) : `${action.overdue ? 'Overdue, ' : 'Due '}${formatDate(action.due_date)}`}
                       </StatusDot>
                       <span className="flex gap-1.5 md:justify-end">
                         {open && allowed ? (
@@ -472,7 +472,7 @@ export function ReviewRoom() {
                           <span className="font-medium text-ink">
                             {row.borrower_name} <span className="font-regular text-ink-500">· {periodEnded(row.period_end)}</span>
                           </span>
-                          <StatusDot tone={row.status === 'draft' ? 'attention' : 'pass'}>{row.status === 'draft' ? 'Draft, not yet approved' : humanize(row.status)}</StatusDot>
+                          <StatusDot tone={row.status === 'draft' ? 'attention' : 'pass'}>{word('review_statuses', row.status)}</StatusDot>
                         </button>
                       </li>
                     ))}

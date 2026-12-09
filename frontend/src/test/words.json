@@ -1,4 +1,10 @@
 {
+  "action_statuses": {
+    "cancelled": "Cancelled",
+    "done": "Done",
+    "in_progress": "In progress",
+    "open": "Open"
+  },
   "cadences": {
     "monthly": "Monthly",
     "quarterly": "Quarterly"
@@ -40,6 +46,15 @@
     "does_not_tie": "The cash flow statement does not tie to the income statement",
     "missing_input": "No figure is on file for this line",
     "total_not_read": "The printed total was not read"
+  },
+  "commentary_sections": {
+    "collateral": "Collateral",
+    "covenants": "Covenants",
+    "note": "Note",
+    "outlook": "Outlook",
+    "performance": "Financial performance",
+    "risks": "Risks",
+    "summary": "Summary"
   },
   "covenant_outcomes": {
     "breach": {
@@ -166,6 +181,12 @@
     "request": "Recommends request",
     "resolve": "Recommends resolve"
   },
+  "review_statuses": {
+    "draft": "Draft, not yet approved",
+    "ready": "Ready for review",
+    "released": "Released",
+    "reviewed": "Reviewed"
+  },
   "roles": {
     "admin": "Administrator",
     "analyst": "Credit analyst",
@@ -220,7 +241,8 @@
     "runs_empty_why": "Runs appear here as soon as a stage runs.",
     "signin_use": "Use",
     "thread_empty_title": "Nothing has happened on this client yet",
-    "thread_empty_why": "Documents, cases and Squad’s notes appear here as they arrive."
+    "thread_empty_why": "Documents, cases and Squad’s notes appear here as they arrive.",
+    "trail_open_calculation": "Open the calculation"
   },
   "severities": {
     "critical": "Critical",

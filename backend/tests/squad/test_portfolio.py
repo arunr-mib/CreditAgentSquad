@@ -181,7 +181,7 @@ def test_a_client_on_a_template_with_no_section_is_listed_under_other_clients(db
     listed under "Other clients", never dropped."""
     from app.squad import portfolio
 
-    monkeypatch.setattr(portfolio, "SECTIONS", (("vc-1", "Innovation clients", "Runway (months)"),))
+    monkeypatch.setattr(portfolio, "SECTIONS", (("vc-1", "Innovation clients", "Runway"),))
     world["other"].template_id = "ci-1"
     db.flush()
     out = build_portfolio(db, world["analyst"])

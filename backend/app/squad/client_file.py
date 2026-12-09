@@ -86,7 +86,7 @@ def measure_series(db: Session, borrower: Borrower, limit: int = 6, labels: Fact
             note = NOT_MEASURED
         points.append({"period_end": end.isoformat(), "fact": fact_summary(fact, labels) if fact else None, "note": note})
     return {"kind": "rml" if venture else "headroom",
-            "label": "Runway (months)" if venture else "Tightest covenant headroom", "points": points}
+            "label": "Runway" if venture else "Tightest covenant headroom", "points": points}
 
 
 _MONTH_NAMES = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October",

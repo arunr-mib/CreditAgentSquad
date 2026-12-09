@@ -6,7 +6,6 @@ import type { ApiRecommendation, RelatedItem, WorkItemDetail } from '@/api/schem
 import { word } from '@/api/words';
 import type { ProvenanceKind } from '@/api/types';
 import { AgentNote, formatDate, GuardrailNotes, ProvenanceGlyph, Quote, Skeleton, StatusDot } from '@/design';
-import { humanize } from '@/domain/labels';
 import { AgentBody } from '@/source/AgentBody';
 import { useSource } from '@/source/context';
 import { FactFigure, SourcedFigure } from '@/source/figures';
@@ -65,7 +64,7 @@ export function Evidence({ item, code, headingLevel: Heading, omitKeyFigures = f
   const signalId = text(evidence.signal_id);
   const missing = Array.isArray(evidence.missing) ? (evidence.missing as Array<{ document_type?: string; due_date?: string }>) : [];
   const lines = Array.isArray(evidence.lines)
-    ? (evidence.lines as Array<{ line: string; computed: string | null; certificate: string | null; difference: string | null }>)
+    ? (evidence.lines as Array<{ line: string; label?: string | null; computed: string | null; certificate: string | null; difference: string | null }>)
     : [];
   const basis = evidence.basis && typeof evidence.basis === 'object' ? (evidence.basis as Record<string, unknown>) : null;
 
@@ -173,7 +172,7 @@ export function Evidence({ item, code, headingLevel: Heading, omitKeyFigures = f
   if (signalId && code) {
     const rule = text(evidence.rule_id);
     rows.push(
-      <EvidenceRow key="signal" kind="calculated" label={rule ? signals(rule) : 'Signal'} detail={basis ? basisSentence(basis) : null}>
+      <EvidenceRow key="signal" kind="calculated" label={rule ? signals(rule) : 'Signal'} detail={basis ? basisSentence(basis, text(evidence.subject_label)) : null}>
         <Link to={clientFile(code)} className={openClass}>
           Signals <ArrowUpRight size={12} aria-hidden />
         </Link>
@@ -201,7 +200,7 @@ export function Evidence({ item, code, headingLevel: Heading, omitKeyFigures = f
           <ul className="mt-1.5 border-t border-hairline">
             {withheld.map((entry, index) => (
               <li key={`${entry.section ?? 'section'}-${index}`} className="border-b border-hairline py-1.5 text-body">
-                <span className="font-medium text-ink">{humanize(entry.section ?? 'Section')}</span>
+                <span className="font-medium text-ink">{word('commentary_sections', entry.section ?? 'summary')}</span>
                 {entry.withheld_by ? <span className="text-ink-600"> · withheld by the {entry.withheld_by}</span> : null}
                 {entry.reason ? <span className="block text-ink-600">{entry.reason}</span> : null}
               </li>
@@ -229,14 +228,14 @@ export function Evidence({ item, code, headingLevel: Heading, omitKeyFigures = f
             {lines.map((line) => (
               <tr key={line.line} className="border-b border-hairline last:border-b-0">
                 <th scope="row" className="py-1 text-left font-regular text-ink-700">
-                  {humanize(line.line)}
+                  {line.label ?? ''}
                 </th>
                 <td className="py-1 text-right">
                   <SourcedFigure
                     value={line.computed}
                     unit="usd"
                     kind="calculated"
-                    label={`${humanize(line.line)}, recalculated`}
+                    label={`${line.label ?? ''}, recalculated`}
                     source={{ type: 'calculation', id: calcId }}
                     scale={1000}
                     unitMark={false}
@@ -248,7 +247,7 @@ export function Evidence({ item, code, headingLevel: Heading, omitKeyFigures = f
                     value={line.certificate}
                     unit="usd"
                     kind="extracted"
-                    label={`${humanize(line.line)}, on the certificate`}
+                    label={`${line.label ?? ''}, on the certificate`}
                     source={{ type: 'calculation', id: calcId }}
                     scale={1000}
                     unitMark={false}
@@ -275,11 +274,10 @@ export function Evidence({ item, code, headingLevel: Heading, omitKeyFigures = f
 }
 
 /** A signal's basis in a few plain words. Counts of days are not money; figures with facts are shown on the Signals tab. */
-function basisSentence(basis: Record<string, unknown>): string | null {
+function basisSentence(basis: Record<string, unknown>, subjectLabel: string | null): string | null {
   if (typeof basis.days_late === 'number') return `${basis.days_late} days late against a limit of ${String(basis.threshold)}`;
   if (typeof basis.past_due_days === 'number') return `${basis.past_due_days} days past due against a limit of ${String(basis.threshold)}`;
-  const subject = text(basis.subject) ?? text(basis.metric);
-  return subject ? humanize(subject).toLowerCase() : null;
+  return subjectLabel; // served by name; a code is never tidied into words here (fix round 1, I1)
 }
 
 /* ── Recommendation ───────────────────────────────────────────────────── */
