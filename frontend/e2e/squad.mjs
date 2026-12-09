@@ -456,7 +456,7 @@ journey('hand-off: the analyst routes a breach with her view, the officer return
 
   await a.goto(`${BASE}/`);
   const back = (await record(a)).needs.find((i) => i.work_item_id === open.id);
-  assert(back && back.state === 'returned to you', 'the returned case does not need the analyst');
+  assert(back && back.state === 'Returned to you', 'the returned case does not need the analyst');
   await a.goto(`${BASE}/clients/${borrower.code}?case=${open.id}`);
   await a.getByText('Attach the signed term sheet for the new round.').first().waitFor();
   const squadSaid = `Attached the ${words[once.doc_type]} for ${monthName(once.period_end)} that Helen Strand asked for.`;
@@ -591,16 +591,16 @@ async function noScroll(page, where) {
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `horizontal page scroll on ${where}`);
 }
 
-/** For a measure whose latest point the API says is unmeasured, the cell must show the API's note (or "Not measured"),
- * no digit, and the bars must draw that point as an outline. Compared with the API, never with the page itself. */
+/** For a measure whose latest point the API says is unmeasured, the cell must show an en dash and the API's note (or
+ * "Not measured") beside it (look audit 31), no digit, and the bars must draw that point as a dash, never a bar. Compared with the API, never with the page itself. */
 async function checkUnmeasured(cell, bars, series, where) {
   const last = series.points.at(-1);
   if (!last || last.fact) return;
   const text = (await cell.innerText()).trim();
-  assert(text === (last.note ?? 'Not measured'), `${where}: shows "${text}" for an unmeasured point (the API says "${last.note}")`);
+  assert(text === `– ${last.note ?? 'Not measured'}`, `${where}: shows "${text}" for an unmeasured point (the API says "${last.note}")`);
   assert(!/\d/.test(text), `${where}: a digit is shown for an unmeasured point`);
   const kinds = await bars.locator('.sq-bar').evaluateAll((els) => els.map((b) => b.getAttribute('data-point')));
-  assert(kinds.at(-1) === 'none', `${where}: the unmeasured point is drawn as ${kinds.at(-1)}, not as an outline`);
+  assert(kinds.at(-1) === 'none', `${where}: the unmeasured point is drawn as ${kinds.at(-1)}, not as a dash`);
 }
 
 journey('self-check: the unmeasured check fails on a page that shows a zero for an unmeasured point', async ({ page }) => {
@@ -659,6 +659,7 @@ for (const [who, email] of [['analyst', ANALYST], ['officer', OFFICER]]) {
     }
     await page.goto(`${BASE}/portfolio`);
     await page.locator('[data-ready]').waitFor(); // the table is drawn only once the portfolio has loaded
+    await showAllClients(page); // "Only my clients" is on by default (look audit 31): this check reads every row
     const portfolio = await api(page, '/me/portfolio');
     for (const row of portfolio.sections.flatMap((s) => s.rows)) {
       const tr = page.locator(`tr[data-borrower="${row.code}"]`);
