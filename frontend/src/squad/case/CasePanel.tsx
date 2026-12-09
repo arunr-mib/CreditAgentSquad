@@ -304,7 +304,7 @@ export function CasePanel({ workItemId, onOpenCase, sentShown = false, onReady }
       {detail.data?.recommendation ? (
         <Recommendation recommendation={detail.data.recommendation} item={detail.data} headingLevel="h4" code={c.borrower.code} />
       ) : c.status === 'open' && detail.data && c.recommendation_expected ? (
-        <p className="sq-muted">No agent recommendation is attached. The evidence above was produced by code.{decides ? ' The decision is yours.' : ''}</p>
+        <p className="sq-muted">{word('screen', agentsOff ? 'no_recommendation_agents_off' : 'no_recommendation')}{decides ? ` ${word('screen', 'decision_yours')}` : ''}</p>
       ) : null}
       {detail.data && c.status === 'open' ? (
         <RelatedItems items={(detail.data.related_items ?? []).filter((r) => r.id !== c.work_item_id && r.status === 'open')} headingLevel="h4" onOpen={onOpenCase} />

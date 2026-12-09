@@ -170,8 +170,6 @@ function PageBlock({
   );
 }
 
-/** The calculation table's own unit label (CalculationBreakdown), used for a heading figure set beside it. */
-const USD_THOUSANDS = 'USD thousands';
 
 function factFormat(unit: Unit) {
   return unit === 'usd'
@@ -202,9 +200,6 @@ function FactView({ id, onNavigate }: { id: string; onNavigate: () => void }) {
   const status = statusFor(fact.status, fact.kind, term ? 'term' : null);
   const located = page?.method === 'located';
   const yesNo = fact.unit === 'count' && fact.key.endsWith('in_compliance');
-  // one unit per view (look audit, evidence drawer): where the calculation table below is in USD thousands, the
-  // heading figure is in USD thousands too, with the table's own unit label
-  const thousands = fact.unit === 'usd' && Boolean(calculation) && !term && !headroom;
 
   return (
     <>
@@ -213,8 +208,8 @@ function FactView({ id, onNavigate }: { id: string; onNavigate: () => void }) {
         eyebrow={term ? 'From approved terms' : undefined}
         title={fact.label}
         context={`${data.borrower.name} · ${periodLabel(fact.period_end, fact.months)}`}
-        value={yesNo ? (fact.value === '1' ? 'Yes' : 'No') : formatFigure(shown.value, shown.unit, thousands ? { scale: 1000 } : {}).text}
-        valueNote={yesNo ? 'As certified' : thousands ? USD_THOUSANDS : factFormat(fact.unit).text}
+        value={yesNo ? (fact.value === '1' ? 'Yes' : 'No') : formatFigure(shown.value, shown.unit).text}
+        valueNote={yesNo ? 'As certified' : factFormat(fact.unit).text}
       />
 
       {page ? (
@@ -273,7 +268,7 @@ function FactView({ id, onNavigate }: { id: string; onNavigate: () => void }) {
           </dl>
         </Section>
       ) : null}
-      {calculation && !term && !headroom ? <LeftOut calc={calculation} thousands={thousands} /> : null}
+      {calculation && !term && !headroom ? <LeftOut calc={calculation} /> : null}
 
       {clause && !term ? (
         <Section title="Clause that sets the threshold" note={clause.section ? `Section ${clause.section}` : undefined}>
@@ -503,15 +498,14 @@ function CalculationView({ id, title }: { id: string; title?: string }) {
   const result = data.produced?.find((fact) => fact.key.endsWith('.value')) ?? data.produced?.[0];
   const label = title ?? result?.label ?? data.formula_key;
   const shown = result ? toFact(result) : null;
-  const thousands = shown?.unit === 'usd' && data.steps.length > 0; // the steps table is in USD thousands: so is the heading
   return (
     <>
       <Heading
         kind="calculated"
         title={label}
         context={`Period ended ${formatDate(data.period_end)}`}
-        value={shown ? formatFigure(shown.value, shown.unit, thousands ? { scale: 1000 } : {}).text : undefined}
-        valueNote={thousands ? [USD_THOUSANDS, data.expression].filter(Boolean).join(' · ') : (data.expression ?? undefined)}
+        value={shown ? formatFigure(shown.value, shown.unit).text : undefined}
+        valueNote={data.expression ?? undefined}
       />
       {data.error ? (
         <Section title="Refused">
@@ -549,7 +543,7 @@ function CalculationView({ id, title }: { id: string; title?: string }) {
           </p>
         </Section>
       )}
-      <LeftOut calc={data} thousands={thousands} />
+      <LeftOut calc={data} />
       <Section title="Record">
         <dl>
           <Row label="Method">
@@ -576,9 +570,10 @@ function CalculationView({ id, title }: { id: string; title?: string }) {
 }
 
 /** Lines on file beside an input that the method did not use. Each is a stored fact and opens its own source; the
- * gap to a figure someone else reported is left for the reader to see, never worked out here. */
-function LeftOut({ calc, thousands = false }: { calc: Calculation; thousands?: boolean }) {
-  const fmt = (fact: Calculation['facts'][string]) => formatFigure(toFact(fact).value, fact.unit, thousands && fact.unit === 'usd' ? { scale: 1000 } : {}).text;
+ * gap to a figure someone else reported is left for the reader to see, never worked out here. Figures are in the unit
+ * the fact is stored in (whole dollars), as the heading and the case beside it are (look batch 3, review M7). */
+function LeftOut({ calc }: { calc: Calculation }) {
+  const fmt = (fact: Calculation['facts'][string]) => formatFigure(toFact(fact).value, fact.unit).text;
   const rows = (calc.left_out ?? []).flatMap((item) => {
     const fact = calc.facts[item.fact_id];
     return fact ? [{ item, fact, beside: Object.values(calc.facts).find((f) => f.key === item.beside)?.label ?? 'an input' }] : [];
@@ -586,7 +581,7 @@ function LeftOut({ calc, thousands = false }: { calc: Calculation; thousands?: b
   if (rows.length === 0) return null;
   const reported = calc.reported_includes ? calc.facts[calc.reported_includes.reported_fact_id] : undefined;
   return (
-    <Section title="Not counted in this calculation" note={thousands ? USD_THOUSANDS : undefined}>
+    <Section title="Not counted in this calculation">
       <ul className="border-t border-ink">
         {rows.map(({ item, fact, beside }) => (
           <li key={item.key} className="border-b border-hairline py-1.5 text-body">

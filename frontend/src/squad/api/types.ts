@@ -23,6 +23,8 @@ export interface BriefingItem {
 }
 export interface Briefing {
   as_of: string;
+  /** served: "Hello, Priya.", or "Hello." for an account without a person's name */
+  greeting?: string;
   needs_you: number;
   items: BriefingItem[];
   overnight: Array<{ agent_name: string; agent_label: string; text: string; borrower_id: string; borrower_code: string; borrower_name: string; finished_at: string }>;

@@ -128,7 +128,7 @@ export function SquadHome() {
   const clients = [...new Map(watching.map((i) => [i.borrower_id, i.borrower_name])).entries()];
   return (
     <div className="sq-home" data-ready="">
-      <h1 className="sq-h1">Hello, {user?.name.split(' ')[0] ?? 'there'}.</h1>
+      <h1 className="sq-h1">{briefing.data.greeting ?? `Hello, ${user?.name.split(' ')[0] ?? 'there'}.`}</h1>
       <h2 className="sq-lede">{needs.length ? count(needs.length) : 'Nothing needs you.'}</h2>
       {needs.length > 0 ? (
         <section aria-labelledby="sq-needs-h">

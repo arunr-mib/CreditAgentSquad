@@ -94,14 +94,23 @@ _HELD_FILE_WORDS = {
     "no company name; rows are 2025, not 2026":
         "The file names no company, and its rows are dated a year earlier than this package. Open it to see the rows.",
 }
-_SEEDED_AGENT = {"intake": "Intake Agent"}
+# What a seeded item's note says: why the work is held and what releases it, in words a person reads on the case.
+# Keyed by item type; a type not listed gets the general sentence (W28: no "stand-in" text reaches a screen).
+_SEEDED_NOTE_WORDS = {
+    "intake.unclassified": "It is set aside until someone says which client and month it belongs to.",
+    "spread.value_unverified": "The lines are left out of the spread until someone says which template line each belongs to.",
+    "spread.image_only": "The figures are not loaded until a readable copy arrives or someone keys them by hand.",
+    "spread.does_not_foot": "The figures are not loaded until the wrong figure or the missing page is found.",
+    "spread.restatement": "The prior spread stands until someone decides whether to update it.",
+}
+_SEEDED_NOTE_DEFAULT = "It is held until a person decides it."
 
 
 def _seeded_note(truth: dict[str, Any], expected: dict, stage: str) -> str:
-    stand_in = f"Stand-in for the item the {_SEEDED_AGENT.get(stage, 'Spreading Agent')} raises on a live run."
+    held_words = _SEEDED_NOTE_WORDS.get(expected["type"], _SEEDED_NOTE_DEFAULT)
     held = ((truth.get("scenario") or {}).get("details") or {}).get("held_file") or {}
     why = _HELD_FILE_WORDS.get(str(held.get("reason"))) if expected["type"] == "intake.unclassified" else None
-    return f"{why} {stand_in}" if why else stand_in
+    return f"{why} {held_words}" if why else held_words
 
 
 def _seeded_title(expected: dict) -> str:

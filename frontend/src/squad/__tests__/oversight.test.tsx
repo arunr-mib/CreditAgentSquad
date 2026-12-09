@@ -76,7 +76,7 @@ describe('Oversight', () => {
   it('says so when no agent has run, when a run has no steps, and shows a failed run’s error', async () => {
     h.runs = [];
     mount('/oversight/activity');
-    expect(await screen.findByText('No agent has run in this database yet.')).toBeInTheDocument();
+    expect(await screen.findByText('No agent runs yet')).toBeInTheDocument();
     cleanup();
     h.runs = [{ ...RUN, status: 'failed', status_label: 'Failed', error: 'The model did not answer.' }];
     h.steps = [];
@@ -152,13 +152,13 @@ describe('Oversight', () => {
   it('labels a stand-in evaluation, says where it came from, prints shares as the server’s percentages and unmeasured as such', async () => {
     mount('/oversight/evaluations');
     expect(await screen.findByText('Stand-in run: not model performance.')).toBeInTheDocument();
-    expect(screen.getByText(/From the repository file, commit c94f23b, 20 clients/)).toBeInTheDocument();
+    expect(screen.getByText(/From the answer key file, commit c94f23b, 20 clients/)).toBeInTheDocument();
     expect(screen.getByText('94.92%')).toBeInTheDocument();
     expect(screen.getByText('Not measured')).toBeInTheDocument();
     cleanup();
     h.evaluation = { data: { ...EVAL, source: 'database', id: 'abcdef12-0000', commit: 'def5678' }, isPending: false, error: null };
     mount('/oversight/evaluations');
-    expect(await screen.findByText(/A run in this database, commit def5678/)).toBeInTheDocument();
+    expect(await screen.findByText(/Run in this workspace, commit def5678/)).toBeInTheDocument();
   });
 
   it('reads a missing evaluation as missing and any other failure as a failure', async () => {

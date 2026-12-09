@@ -121,7 +121,8 @@ describe('ClientThread', () => {
   it('is honest about an empty thread', async () => {
     state.thread = thread([]);
     mount();
-    expect(await screen.findByText(/nothing here yet/i)).toBeInTheDocument();
+    expect(await screen.findByText('Nothing has happened on this client yet')).toBeInTheDocument();
+    expect(screen.queryByText(/nothing here yet/i)).not.toBeInTheDocument();
   });
 
   it('says so, and offers the way home, for a client that does not exist', async () => {

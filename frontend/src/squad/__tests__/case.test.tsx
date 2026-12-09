@@ -227,6 +227,14 @@ describe('CasePanel', () => {
     expect(form.closest('details')).toBeNull();
   });
 
+  it('with agents off, says plainly that agents are off rather than that a recommendation is missing', () => {
+    state.agents = { model_connected: false, reason: 'Agents are off on this site.' };
+    state.detail = { id: 'w1', item_type: 'covenant.breach', status: 'open', evidence: {}, recommendation: null, guardrail_notes: [], related_items: [] };
+    panel();
+    expect(screen.queryByText(/No agent recommendation is attached/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Agents are off here, so no agent has looked at this case/)).toBeInTheDocument();
+  });
+
   it('says "no agent recommendation" only where one was expected', () => {
     state.detail = { id: 'w1', item_type: 'funding_slipped', status: 'open', evidence: {}, recommendation: null, guardrail_notes: [], related_items: [] };
     state.view = { ...base, item_type: 'funding_slipped', recommendation_expected: false };

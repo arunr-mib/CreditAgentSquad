@@ -288,6 +288,12 @@ SCREEN_WORDS = {
     "loan_earlier": "Earlier terms",
     "loan_no_terms": "No terms are in force",
     "review_title_placeholder": "Portfolio review",
+    "no_recommendation": "No agent recommendation is attached. The evidence above was produced by code.",
+    "no_recommendation_agents_off": "Agents are off here, so no agent has looked at this case. The evidence above was "
+                                    "produced by code.",
+    "decision_yours": "The decision is yours.",
+    "evaluation_source_workspace": "Run in this workspace",
+    "evaluation_source_file": "From the answer key file",
     "compliant": "Compliant",
 }
 

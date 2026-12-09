@@ -181,3 +181,16 @@ def test_home_shows_a_funding_event_in_words_not_its_stored_status(db, world):
 def test_a_person_is_greeted_by_first_name_and_a_platform_account_without_a_name(db, world):
     assert build_briefing(db, world["analyst"])["greeting"] == "Hello, Priya."
     assert build_briefing(db, world["admin"])["greeting"] == "Hello."
+
+
+# W28: a seeded item's note is a real evidence note, never "Stand-in for the item ... raises on a live run".
+def test_a_seeded_item_note_says_why_it_is_held_and_never_says_stand_in():
+    from app.seed_book import SEEDED_ITEMS, _seeded_note
+
+    held = {"scenario": {"details": {"held_file": {"reason": "no company name; rows are 2025, not 2026"}}}}
+    note = _seeded_note(held, {"type": "intake.unclassified"}, "intake")
+    assert note == ("The file names no company, and its rows are dated a year earlier than this package. "
+                    "Open it to see the rows. It is set aside until someone says which client and month it belongs to.")
+    for item_type in [*SEEDED_ITEMS, "something.else"]:
+        words = _seeded_note({}, {"type": item_type}, "spreading")
+        assert words and "stand-in" not in words.lower() and "live run" not in words.lower(), item_type

@@ -208,10 +208,11 @@ def test_stand_in_items_are_marked_as_seeded_and_never_block(seeded):
 
     held = next(i for i in items if i.item_type == "intake.unclassified")
     assert held.evidence["note"] == ("The file names no company, and its rows are dated a year earlier than this package. "
-                                    "Open it to see the rows. Stand-in for the item the Intake Agent raises on a live run.")
+                                    "Open it to see the rows. It is set aside until someone says which client and month it belongs to.")
     assert figure_free(held.evidence["note"])
     other = next(i for i in items if i.item_type == "spread.value_unverified")
-    assert other.evidence["note"] == "Stand-in for the item the Spreading Agent raises on a live run."
+    assert other.evidence["note"] == ("The lines are left out of the spread until someone says which template line each "
+                                     "belongs to.")
 
 
 def test_funding_evidence_belongs_to_the_borrower_and_each_event_is_recorded_once(seeded):

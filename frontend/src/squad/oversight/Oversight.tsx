@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ApiError, errorMessage } from '@/api/client';
 import { useAgentRun, useClock, useLedgerVerification, usePolicyRegister, useRolesAndPermissions, useSetClock } from '@/api/hooks';
 import { useAuth } from '@/auth/context';
+import { word } from '@/api/words';
 import { formatDate, formatFigure } from '@/design';
 import { RUNS_PAGE, useBriefing, useEvaluation, useLedgerActions, useOversightAgents, useOversightLedger, useOversightRuns } from '../api/hooks';
 import { threadHref } from '../links';
@@ -35,7 +36,7 @@ function Activity() {
   const [open, setOpen] = useState<string | null>(null);
   if (runs.isPending) return <p role="status" className="sq-muted">Reading agent activity.</p>;
   if (runs.error || !runs.data) return <p role="alert">Agent activity could not be loaded.</p>;
-  if (runs.data.length === 0 && offset === 0) return <p className="sq-muted">No agent has run in this database yet.</p>;
+  if (runs.data.length === 0 && offset === 0) return <Empty name="runs" />;
   return (
     <div>
       {runs.data.length === 0 ? <p className="sq-muted">No older runs.</p> : (
@@ -173,9 +174,9 @@ function Evaluations() {
       ? <p className="sq-muted">{errorMessage(latest.error)}</p>
       : <p role="alert">The evaluation could not be loaded. The server said: “{errorMessage(latest.error)}”</p>;
   }
-  if (!latest.data) return <p className="sq-muted">No evaluation has been run in this database yet.</p>;
+  if (!latest.data) return <Empty name="evaluations" />;
   const e = latest.data;
-  const where = e.source === 'database' ? 'A run in this database' : 'From the repository file';
+  const where = word('screen', e.source === 'database' ? 'evaluation_source_workspace' : 'evaluation_source_file');
   const scope = [e.commit ? `commit ${e.commit}` : null, e.borrowers !== null ? `${e.borrowers} clients` : null].filter(Boolean).join(', ');
   return (
     <div>
@@ -237,6 +238,16 @@ export function Oversight() {
           : <Link key={id} to="/oversight/$tab" params={{ tab: id }} className="sq-tab" aria-current={id === current ? 'page' : undefined}>{label}</Link>)}
       </nav>
       {current ? body[current] : tab === 'clock' ? <p role="alert">The clock is for the administrator.</p> : <p role="alert">There is no such part of Oversight.</p>}
+    </div>
+  );
+}
+
+/** An empty Oversight list, in served words: what is missing and when it appears (look audit, W28). */
+function Empty({ name }: { name: 'runs' | 'evaluations' }) {
+  return (
+    <div className="sq-empty">
+      <p className="sq-emptytitle">{word('screen', `${name}_empty_title`)}</p>
+      <p className="sq-muted">{word('screen', `${name}_empty_why`)}</p>
     </div>
   );
 }

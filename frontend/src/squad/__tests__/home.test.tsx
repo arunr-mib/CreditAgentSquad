@@ -42,6 +42,11 @@ function mount(b: Briefing) {
 }
 
 describe('SquadHome', () => {
+  it('greets with the served words, never a service account\'s name (W28 "Hello, Platform.")', async () => {
+    mount({ ...briefing([]), greeting: 'Hello.' });
+    expect(await screen.findByRole('heading', { level: 1, name: 'Hello.' })).toBeInTheDocument();
+  });
+
   it('asks Squad about the whole portfolio and shows the answer, or its refusal, on the page', async () => {
     ask.mockResolvedValueOnce({ status: 'answered', answer: 'Kestrel Bay.', answer_with_references: 'Kestrel Bay.', fact_ids: ['f1'], citations: [] });
     mount(briefing([]));

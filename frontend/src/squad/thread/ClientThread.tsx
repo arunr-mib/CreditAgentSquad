@@ -141,7 +141,12 @@ export function ClientThread() {
         <Link to={clientFile(borrower.code)} className="sq-link">Open in client file</Link>
       </header>
       {open && messages.length > 0 ? <OpenStrip lines={open} code={borrower.code} onReveal={reveal} /> : null}
-      {messages.length === 0 ? <p className="sq-muted">Nothing here yet. Squad will write here as documents arrive and work is done.</p> : null}
+      {messages.length === 0 ? (
+        <div className="sq-empty">
+          <p className="sq-emptytitle">{word('screen', 'thread_empty_title')}</p>
+          <p className="sq-muted">{word('screen', 'thread_empty_why')}</p>
+        </div>
+      ) : null}
       <div className="sq-messages">
         {months && months.length > 0 ? (
           <>
