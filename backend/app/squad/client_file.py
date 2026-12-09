@@ -9,9 +9,10 @@ from sqlalchemy.orm import Session
 
 from app.api.fact_labels import FactLabels, fact_summary
 from app.domain.credit import Borrower
+from app.domain.documents import Document
 from app.domain.facts import USABLE_STATUSES, Fact
 from app.domain.monitoring import CovenantTest, Cycle
-from app.squad.words import NOTE_WORDS
+from app.squad.words import DOCUMENT_KIND_WORDS, DOCUMENT_STANDING_WORDS, NOTE_WORDS, document_kind
 
 RUNWAY_COVENANT = "min_runway_months"
 NOT_MEASURED = "Not measured"
@@ -86,3 +87,52 @@ def measure_series(db: Session, borrower: Borrower, limit: int = 6, labels: Fact
         points.append({"period_end": end.isoformat(), "fact": fact_summary(fact, labels) if fact else None, "note": note})
     return {"kind": "rml" if venture else "headroom",
             "label": "Runway (months)" if venture else "Tightest covenant headroom", "points": points}
+
+
+_MONTH_NAMES = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+                "November", "December")
+
+
+def _short_title(title: str, period_end: date | None) -> str:
+    """The printed title without its period when the period is its last words ("Account statement, September 2026"
+    reads "Account statement" under the September heading). Any other title is shown as printed."""
+    if period_end is None:
+        return title
+    for tail in (f", {_MONTH_NAMES[period_end.month - 1]} {period_end.year}",
+                 f" {_MONTH_NAMES[period_end.month - 1]} {period_end.year}"):
+        if title.endswith(tail) and len(title) > len(tail):
+            return title[: -len(tail)]
+    return title
+
+
+def _standing(d: Document) -> str:
+    """Held: set aside, or not yet classified, so it waits for a person. Everything else is on file."""
+    return "held" if d.status == "rejected" or not d.doc_type else "on_file"
+
+
+def document_shelf(db: Session, borrower: Borrower) -> dict[str, Any]:
+    """The client file's Documents view (look audit W28): every document with its kind and standing in words, newest
+    period first and those with no period last, and the counts each filter shows. Counted here, so the browser
+    counts nothing."""
+    docs = list(db.execute(select(Document).where(Document.borrower_id == borrower.id)).scalars())
+    docs.sort(key=lambda d: (d.period_end is None, -(d.period_end.toordinal() if d.period_end else 0),
+                             -(d.received_date.toordinal() if d.received_date else 0), d.title))
+    rows = [{"id": str(d.id), "title": d.title, "short_title": _short_title(d.title, d.period_end),
+             "doc_type": d.doc_type, "kind": document_kind(d.doc_type), "standing": _standing(d),
+             "status": d.status, "period_end": d.period_end.isoformat() if d.period_end else None,
+             "received_date": d.received_date.isoformat() if d.received_date else None, "page_count": d.page_count}
+            for d in docs]
+
+    def count(key: str, value: Any) -> int:
+        return sum(1 for r in rows if r[key] == value)
+
+    periods = list(dict.fromkeys(r["period_end"] for r in rows))
+    return {
+        "total": len(rows),
+        "kinds": [{"id": k, "label": label, "count": count("kind", k)} for k, label in DOCUMENT_KIND_WORDS.items()
+                  if count("kind", k)],
+        "standings": [{"id": k, "label": label, "count": count("standing", k)}
+                      for k, label in DOCUMENT_STANDING_WORDS.items() if count("standing", k)],
+        "periods": [{"period_end": p, "count": count("period_end", p)} for p in periods],
+        "documents": rows,
+    }

@@ -3,7 +3,7 @@ a fact (page, calculation, clause, history), terms versions, borrowing base revi
 tests with their fact ids, and a borrower timeline built from the ledger. Nothing here writes."""
 import re
 import uuid
-from datetime import date, timedelta
+from datetime import UTC, date, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -27,7 +27,14 @@ from app.domain.monitoring import BorrowingBaseReview, CovenantTest, Cycle, Sign
 from app.domain.org import User
 from app.domain.reviews import Action, ReviewSheet
 from app.domain.terms import ReportingObligation, TermsVersion
-from app.squad.words import BASE_OUTCOME_WORDS, action_words, actor_words, describe_event, stage_words
+from app.squad.words import (
+    BASE_OUTCOME_WORDS,
+    action_words,
+    actor_words,
+    describe_event,
+    event_words,
+    stage_words,
+)
 
 router = APIRouter(tags=["ui"])
 
@@ -931,6 +938,7 @@ def borrower_timeline(borrower_id: uuid.UUID, limit: int = 300, include_routine:
     titles = {str(d.id): d.title for d in db.execute(select(Document).where(Document.borrower_id == borrower.id)).scalars()}
     return [{**row(e, exclude=("prev_hash",)), "actor_name": users.get(e.actor_id),
              "actor_label": actor_words(e.actor_type, e.actor_id, users), "action_label": action_words(e.action),
+             "event_label": event_words(e.action), "day": e.ts.astimezone(UTC).date().isoformat(),
              "document_title": titles.get(e.entity_id) if e.entity_type == "document" else None,
              "summary": describe_event(e.action, e.payload, titles.get(e.entity_id) if e.entity_type == "document" else None)}
             for e in db.execute(query).scalars()]

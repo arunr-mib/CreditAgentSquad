@@ -28,6 +28,13 @@ export interface WordTables {
   case_history: Record<string, string>;
   case_statuses: Record<string, string>;
   decisions: Record<string, string>;
+  funding_statuses: Record<string, string>;
+  terms_statuses: Record<string, string>;
+  facility_types: Record<string, string>;
+  document_kinds: Record<string, string>;
+  document_standings: Record<string, string>;
+  /** Words a screen shows that are not a code's label: empty states, filters, the client file's "not on file" line. */
+  screen: Record<string, string>;
 }
 
 type FlatTable = { [K in keyof WordTables]: WordTables[K] extends Record<string, string> ? K : never }[keyof WordTables];

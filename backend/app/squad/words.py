@@ -217,6 +217,80 @@ def only_the_analyst_sends_words(analyst: str) -> str:
     return f"Only {analyst}, the client’s analyst, sends this case for a decision, with a view."
 
 
+# Look batch 3 (9 Dec 2026): the words behind codes a screen used to print raw, and the client file's document shelf.
+FUNDING_STATUS_WORDS = {"expected": "Expected", "signed": "Signed", "closed": "Closed", "slipped": "Slipped"}
+TERMS_STATUS_WORDS = {"proposed": "Proposed, not yet approved", "approved": "Approved", "superseded": "Superseded",
+                      "rejected": "Rejected"}
+FACILITY_TYPE_WORDS = {"term_loan": "Term loan", "revolver": "Revolving line"}
+DOCUMENT_KIND_WORDS = {"statements": "Statements", "certificates": "Certificates",
+                       "agreements": "Agreements and terms", "other": "Other"}
+DOCUMENT_KIND_OF = {
+    "monthly_financials": "statements", "annual_statements": "statements", "interim_statements": "statements",
+    "quarterly_statements": "statements", "bank_statement": "statements", "bank_statements": "statements",
+    "mrr_report": "statements", "receivables_aging": "statements", "tax_return": "statements",
+    "compliance_certificate": "certificates", "borrowing_base_certificate": "certificates",
+    "credit_agreement": "agreements", "amendment": "agreements", "waiver": "agreements", "term_sheet": "agreements",
+}
+DOCUMENT_STANDING_WORDS = {"on_file": "On file", "held": "Held for a person"}
+
+# Event labels for a client's history: what happened, said once ("Case raised"), in place of "Cases: raised". An
+# action not listed reads as its family and verb (`action_words`).
+EVENT_WORDS = {
+    "work_item.raised": "Case raised", "work_item.decided": "Case decided", "work_item.routed": "Case sent",
+    "work_item.returned": "Case returned", "work_item.evidence_attached": "Document attached to a case",
+    "work_item.assigned": "Case assigned", "signal.fired": "Signal raised", "covenant.tested": "Covenant tested",
+    "cycle.opened": "Cycle opened", "cycle.closed": "Cycle closed", "cycle.stage_changed": "Cycle moved on",
+    "document.received": "Document received", "document.classified": "Document classified",
+    "obligation.received": "Report received", "obligation.overdue": "Report overdue",
+    "funding_event.recorded": "Funding event recorded", "funding_event.slipped": "Funding round slipped",
+    "funding_event.updated": "Funding event updated", "borrowing_base.reviewed": "Borrowing base reviewed",
+    "draft.created": "Draft written", "draft.sent": "Draft sent", "lesson.recorded": "Lesson taught to Squad",
+    "terms.proposed": "Terms proposed", "terms.approved": "Terms approved", "fact.recorded": "Figure recorded",
+    "fact.corrected": "Figure corrected",
+}
+
+# Words a Squad screen shows that are not a code's label: empty states, the client file's "not on file" line, the
+# document filters. Served with the tables so the browser keeps no copy of its own (CLAUDE.md, labels from the server).
+SCREEN_WORDS = {
+    "not_on_file": "Not on file yet",
+    "overview_exposure": "exposure figures",
+    "overview_signals": "open signals",
+    "overview_track_record": "an agent track record",
+    "overview_lessons": "lessons taught to Squad",
+    "documents_kind": "Kind",
+    "documents_period": "Period",
+    "documents_standing": "Standing",
+    "documents_all": "All",
+    "documents_all_periods": "All periods",
+    "documents_no_period": "No period",
+    "documents_none_match": "No document matches these filters.",
+    "documents_clear": "Show every document",
+    "history_quiet": "Include routine events (received, overdue, stage changes)",
+    "reviews_empty_title": "No review yet",
+    "reviews_empty_why": "A review sheet is built when the cycle reaches review preparation; reviews are held in the "
+                         "Review room.",
+    "reviews_empty_action": "Open the Review room",
+    "actions_empty": "No action has been raised for this client.",
+    "thread_empty_title": "Nothing has happened on this client yet",
+    "thread_empty_why": "Documents, cases and Squad’s notes appear here as they arrive.",
+    "runs_empty_title": "No agent runs yet",
+    "runs_empty_why": "Runs appear here as soon as a stage runs.",
+    "evaluations_empty_title": "No evaluation yet",
+    "evaluations_empty_why": "Results appear here once an evaluation has been run against the answer key.",
+    "loan_commitment": "Commitment",
+    "loan_type": "Loan type",
+    "loan_code": "Loan",
+    "loan_terms": "Terms in force",
+    "loan_effective": "In force from",
+    "loan_approved_by": "Approved by",
+    "loan_covenants": "Covenants tested",
+    "loan_earlier": "Earlier terms",
+    "loan_no_terms": "No terms are in force",
+    "review_title_placeholder": "Portfolio review",
+    "compliant": "Compliant",
+}
+
+
 def label_tables() -> dict[str, Any]:
     """Every table of words the browser shows, in one payload (`GET /words/labels`)."""
     return {
@@ -227,6 +301,9 @@ def label_tables() -> dict[str, Any]:
         "check_compared": CHECK_COMPARED_WORDS, "fact_statuses": FACT_STATUS_WORDS,
         "verified_by_kind": VERIFIED_BY_KIND_WORDS, "units": UNIT_WORDS, "case_history": CASE_HISTORY_WORDS,
         "case_statuses": CASE_STATUS_WORDS, "decisions": {k: v for k, v in _PAST.items()},
+        "funding_statuses": FUNDING_STATUS_WORDS, "terms_statuses": TERMS_STATUS_WORDS,
+        "facility_types": FACILITY_TYPE_WORDS, "document_kinds": DOCUMENT_KIND_WORDS,
+        "document_standings": DOCUMENT_STANDING_WORDS, "screen": SCREEN_WORDS,
     }
 
 
@@ -295,7 +372,8 @@ def describe_event(action: str, payload: dict[str, Any] | None, document_title: 
     if rule:
         parts.append(f"{signal_words(rule)}{f' ({_plain(str(text('subject')))})' if text('subject') else ''}")
     if text("outcome"):
-        parts.append(_plain(str(text("outcome"))))
+        outcome = str(text("outcome"))
+        parts.append(COVENANT_OUTCOME_WORDS.get(outcome, {}).get("label") or _plain(outcome))
     if text("stage"):
         def status(value: Any) -> str:
             return _STAGE_STATUS_WORDS.get(str(value), str(value if value is not None else ""))
@@ -373,6 +451,15 @@ DECISION_WORDS: dict[str, dict[str, str]] = {
     "reject": {"label": "Reject", "hint": "Say why."},
     "no_action": {"label": "No action", "hint": "Nothing more is needed."},
 }
+
+
+def event_words(action: str) -> str:
+    """A ledger action as a client's history names it: "Case raised", "Covenant tested"."""
+    return EVENT_WORDS.get(action) or action_words(action)
+
+
+def document_kind(doc_type: str | None) -> str:
+    return DOCUMENT_KIND_OF.get(doc_type or "", "other")
 
 
 def action_words(action: str) -> str:

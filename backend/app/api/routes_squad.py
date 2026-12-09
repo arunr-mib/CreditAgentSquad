@@ -23,7 +23,7 @@ from app.publishing.content import SIGNAL_LABELS
 from app.squad import drafts
 from app.squad.briefing import build_briefing
 from app.squad.cases import build_approvals, build_case
-from app.squad.client_file import measure_series
+from app.squad.client_file import document_shelf, measure_series
 from app.squad.oversight import OVERSIGHT_ROLES, evaluation_rows, run_words
 from app.squad.portfolio import build_portfolio, lessons_for
 from app.squad.questions import answer_question
@@ -262,6 +262,16 @@ def borrower_measure(borrower_id: uuid.UUID, db: Session = Depends(get_db),
     if borrower is None:
         raise HTTPException(404, "Client not found.")
     return measure_series(db, borrower)
+
+
+@router.get("/borrowers/{borrower_id}/document-shelf")
+def borrower_document_shelf(borrower_id: uuid.UUID, db: Session = Depends(get_db),
+                            _: User = Depends(current_user)) -> dict:
+    """The client file's Documents view: rows with their kind and standing, and the counts each filter shows."""
+    borrower = db.get(Borrower, borrower_id)
+    if borrower is None:
+        raise HTTPException(404, "Client not found.")
+    return document_shelf(db, borrower)
 
 
 _ERROR_WORDS = "The run stopped on an error; administrators can see the detail in Oversight."

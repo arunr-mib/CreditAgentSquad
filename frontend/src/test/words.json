@@ -112,10 +112,24 @@
     "waiver_requested": "waiver requested",
     "wrong_document": "marked the wrong document"
   },
+  "document_kinds": {
+    "agreements": "Agreements and terms",
+    "certificates": "Certificates",
+    "other": "Other",
+    "statements": "Statements"
+  },
   "document_reads": {
     "image_only": "image only, with no readable text",
     "indexed": "read page by page",
     "received": "received"
+  },
+  "document_standings": {
+    "held": "Held for a person",
+    "on_file": "On file"
+  },
+  "facility_types": {
+    "revolver": "Revolving line",
+    "term_loan": "Term loan"
   },
   "fact_statuses": {
     "confirmed": "Confirmed by a person",
@@ -130,6 +144,12 @@
     "extension": "Extension",
     "milestone_tranche": "Milestone tranche",
     "venture_debt": "Venture debt"
+  },
+  "funding_statuses": {
+    "closed": "Closed",
+    "expected": "Expected",
+    "signed": "Signed",
+    "slipped": "Slipped"
   },
   "hold_reasons": {
     "ambiguous": "The figure appears more than once on the page, so its row could not be settled.",
@@ -153,6 +173,43 @@
     "credit_officer": "Credit officer",
     "credit_review": "Credit review",
     "portfolio_manager": "Portfolio manager"
+  },
+  "screen": {
+    "actions_empty": "No action has been raised for this client.",
+    "compliant": "Compliant",
+    "documents_all": "All",
+    "documents_all_periods": "All periods",
+    "documents_clear": "Show every document",
+    "documents_kind": "Kind",
+    "documents_no_period": "No period",
+    "documents_none_match": "No document matches these filters.",
+    "documents_period": "Period",
+    "documents_standing": "Standing",
+    "evaluations_empty_title": "No evaluation yet",
+    "evaluations_empty_why": "Results appear here once an evaluation has been run against the answer key.",
+    "history_quiet": "Include routine events (received, overdue, stage changes)",
+    "loan_approved_by": "Approved by",
+    "loan_code": "Loan",
+    "loan_commitment": "Commitment",
+    "loan_covenants": "Covenants tested",
+    "loan_earlier": "Earlier terms",
+    "loan_effective": "In force from",
+    "loan_no_terms": "No terms are in force",
+    "loan_terms": "Terms in force",
+    "loan_type": "Loan type",
+    "not_on_file": "Not on file yet",
+    "overview_exposure": "exposure figures",
+    "overview_lessons": "lessons taught to Squad",
+    "overview_signals": "open signals",
+    "overview_track_record": "an agent track record",
+    "review_title_placeholder": "Portfolio review",
+    "reviews_empty_action": "Open the Review room",
+    "reviews_empty_title": "No review yet",
+    "reviews_empty_why": "A review sheet is built when the cycle reaches review preparation; reviews are held in the Review room.",
+    "runs_empty_title": "No agent runs yet",
+    "runs_empty_why": "Runs appear here as soon as a stage runs.",
+    "thread_empty_title": "Nothing has happened on this client yet",
+    "thread_empty_why": "Documents, cases and Squad’s notes appear here as they arrive."
   },
   "severities": {
     "critical": "Critical",
@@ -185,6 +242,12 @@
     "cf": "Cash flow statement",
     "is": "Income statement",
     "sup": "Supplemental"
+  },
+  "terms_statuses": {
+    "approved": "Approved",
+    "proposed": "Proposed, not yet approved",
+    "rejected": "Rejected",
+    "superseded": "Superseded"
   },
   "units": {
     "count": "a count",

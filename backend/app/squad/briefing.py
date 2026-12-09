@@ -22,6 +22,8 @@ from app.squad.oversight import OVERSIGHT_ROLES
 from app.squad.portfolio import open_work_item_counts
 from app.squad.threads import REPORT_TEXT_KEYS
 from app.squad.words import (
+    FUNDING_KIND_WORDS,
+    FUNDING_STATUS_WORDS,
     YOURS_TO_SEND,
     agent_words,
     decision_words,
@@ -58,6 +60,15 @@ def _group(item: dict[str, Any]) -> str:
 def _decided_state(w: WorkItem, who: str) -> str:
     choice = question_choice(w.evidence, w.decision) if w.item_type == "question" else None
     return f"{choice} \u2014 chosen by {who}" if choice else f"{decision_words(w.decision)} by {who}"
+
+
+def greeting_words(user: User) -> str:
+    """"Hello, Priya.": a person by first name. A platform account (the administrator) has no first name to use, so
+    it is greeted without one (look audit 50: "Hello, Platform.")."""
+    if user.role == "admin":
+        return "Hello."
+    first = (user.name or "").split(" ")[0]
+    return f"Hello, {first}." if first else "Hello."
 
 
 def _days(n: int) -> str:
@@ -157,8 +168,9 @@ def build_briefing(db: Session, user: User) -> dict[str, Any]:
                                                    FundingEvent.expected_close <= horizon)).scalars():
         if f.borrower_id in borrowers:
             items.append({**ref(f.borrower_id), "key": f"funding:{f.id}", "kind": "funding",
-                          "title": f"Expected {f.kind.replace('_', ' ')} closes {f.expected_close:%d %B}",
-                          "state": f.status, "severity": "low", "needs_you": False, "work_item_id": None,
+                          "title": f"{FUNDING_KIND_WORDS.get(f.kind, f.kind.replace('_', ' ').capitalize())} "
+                                   f"expected to close {f.expected_close:%d %B}",
+                          "state": FUNDING_STATUS_WORDS.get(f.status, f.status), "severity": "low", "needs_you": False, "work_item_id": None,
                           "why": None, "due_date": f.expected_close.isoformat(),
                           "_due": f.expected_close})
 
@@ -193,7 +205,7 @@ def build_briefing(db: Session, user: User) -> dict[str, Any]:
     counts = open_work_item_counts(db)  # the same count the Portfolio's "Open" column shows
     open_clients = sorted(({"borrower_id": str(bid), "code": borrowers[bid].code, "name": borrowers[bid].name, "open": n}
                            for bid, n in counts.items() if bid in borrowers and n > 0), key=lambda c: c["name"])
-    return {"as_of": today.isoformat(), "needs_you": sum(1 for i in items if i["needs_you"]), "items": items,
+    return {"as_of": today.isoformat(), "greeting": greeting_words(user), "needs_you": sum(1 for i in items if i["needs_you"]), "items": items,
             "counts": group_counts, "lead": lead,
             "overnight": overnight, "open_clients": open_clients,
             "approvals": {"offered": offered, "waiting": len(build_approvals(db, user)) if offered else 0},

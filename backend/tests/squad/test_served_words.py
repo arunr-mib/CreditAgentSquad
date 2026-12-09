@@ -57,7 +57,7 @@ def test_a_ledger_event_reads_in_plain_words():
         == "Covenant testing: needs a person to done"
     assert _event("clock.set", {"to": "2026-11-17", "from": None}) == "to 17 Nov 2026"
     assert _event("covenant.tested", {"covenant": "total_leverage", "outcome": "breach_reported_compliant", "period_end": "2026-09-30"}) \
-        == "Total leverage · breach reported compliant · period ended 30 Sep 2026"
+        == "Total leverage · Breach, reported compliant · period ended 30 Sep 2026"  # batch 3: the outcome in its served words, not its code
     assert _event("work_item.routed", {"view": "Recommend reserving rights."}) == "“Recommend reserving rights.”"
     assert _event("document.classified", {"document_type": "mrr_report"}) == "MRR report"
     assert _event("signal.raised", {"rule_id": "reporting_late", "subject": "october_package"}) \

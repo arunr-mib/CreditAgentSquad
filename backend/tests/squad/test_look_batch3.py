@@ -1,8 +1,6 @@
 """Look and feel, batch 3 (9 Dec 2026): what the remaining screens show is served in words by the read model, and an
 approval's age compares like with like (the workspace's date at sending against the workspace's today)."""
-from datetime import date, timedelta
-
-from sqlalchemy import select
+from datetime import date
 
 from app.core import clock
 from app.core.ledger import LedgerEvent
@@ -10,6 +8,7 @@ from app.domain.routing import route_work_item
 from app.domain.work_items import raise_item
 from app.squad.briefing import build_briefing
 from app.squad.cases import age_words, build_approvals
+from sqlalchemy import select
 
 VIEW = "Cash is under the minimum; recommend reserving rights."
 
@@ -72,3 +71,113 @@ def test_the_needs_you_words_are_served_in_sentence_case(db, world):
     _breach(db, world["borrower"])
     [row] = build_briefing(db, world["analyst"])["items"]
     assert row["state"] == "Yours to send" and row["row_state"] == "Yours to send"
+
+
+# ---- Client file: Documents (W28 "Filter on Documents") ----
+
+def _doc(db, borrower, n, doc_type, period, title, status="indexed"):
+    from app.domain.documents import Document
+    d = Document(borrower_id=borrower.id, title=title, file_name=f"d{n}.pdf", storage_path=f"x/d{n}.pdf",
+                 sha256=f"{n:064d}", page_count=1, doc_type=doc_type, period_end=period, status=status,
+                 received_date=date(2026, 11, 1))
+    db.add(d)
+    db.flush()
+    return d
+
+
+def _shelf(db, world):
+    _doc(db, world["borrower"], 1, "compliance_certificate", date(2026, 10, 31), "Monthly compliance certificate, October 2026")
+    _doc(db, world["borrower"], 2, "monthly_financials", date(2026, 10, 31), "Management financial statements, October 2026")
+    _doc(db, world["borrower"], 3, "bank_statement", date(2026, 9, 30), "Account statement, September 2026")
+    _doc(db, world["borrower"], 4, "credit_agreement", None, "Venture Loan and Security Agreement")
+    _doc(db, world["borrower"], 5, None, None, "Untitled upload")
+    from app.squad.client_file import document_shelf
+    return document_shelf(db, world["borrower"])
+
+
+def test_the_documents_view_is_served_with_its_kinds_standings_periods_and_counts(db, world):
+    shelf = _shelf(db, world)
+    assert shelf["total"] == 5
+    kinds = {k["id"]: (k["label"], k["count"]) for k in shelf["kinds"]}
+    assert kinds == {"statements": ("Statements", 2), "certificates": ("Certificates", 1),
+                     "agreements": ("Agreements and terms", 1), "other": ("Other", 1)}
+    standings = {s["id"]: s["count"] for s in shelf["standings"]}
+    assert standings == {"on_file": 4, "held": 1}  # a file no one has classified waits for a person
+    # periods newest first, then the documents with no period
+    assert [(p["period_end"], p["count"]) for p in shelf["periods"]] == [("2026-10-31", 2), ("2026-09-30", 1), (None, 2)]
+
+
+def test_a_document_title_does_not_repeat_its_period(db, world):
+    shelf = _shelf(db, world)
+    by = {d["title"]: d for d in shelf["documents"]}
+    assert by["Monthly compliance certificate, October 2026"]["short_title"] == "Monthly compliance certificate"
+    assert by["Account statement, September 2026"]["short_title"] == "Account statement"
+    assert by["Venture Loan and Security Agreement"]["short_title"] == "Venture Loan and Security Agreement"
+    assert by["Untitled upload"]["kind"] == "other" and by["Untitled upload"]["standing"] == "held"
+
+
+def test_documents_are_listed_newest_period_first_then_those_with_no_period(db, world):
+    shelf = _shelf(db, world)
+    assert [d["period_end"] for d in shelf["documents"]][:3] == ["2026-10-31", "2026-10-31", "2026-09-30"]
+    assert [d["period_end"] for d in shelf["documents"]][3:] == [None, None]
+
+
+def test_the_documents_view_is_served_at_its_address(db, client, world):
+    from .conftest import sign_in
+    _shelf(db, world)
+    db.commit()
+    sign_in(client, "priya.raman")
+    body = client.get(f"/api/v1/borrowers/{world['borrower'].id}/document-shelf").json()
+    assert body["total"] == 5 and len(body["documents"]) == 5
+
+
+# ---- Client file: History by day, in words ----
+
+def test_a_history_event_carries_its_day_and_a_label_in_words(db, client, world):
+    from app.core import ledger
+
+    from .conftest import sign_in
+    item = _breach(db, world["borrower"])
+    ledger.record(db, actor_type="system", actor_id="cycle", action="covenant.tested", entity_type="work_item",
+                  entity_id=item.id, payload={"covenant": "min_runway_months", "outcome": "compliant_variance",
+                                              "period_end": "2026-10-31"})
+    db.commit()
+    sign_in(client, "priya.raman")
+    rows = client.get(f"/api/v1/ui/borrowers/{world['borrower'].id}/timeline").json()
+    tested = next(r for r in rows if r["action"] == "covenant.tested")
+    assert tested["day"] == tested["ts"][:10]
+    assert tested["event_label"] == "Covenant tested"
+    assert "Compliant, variance" in tested["summary"] and "compliant variance" not in tested["summary"]
+    raised = next(r for r in rows if r["action"] == "work_item.raised")
+    assert raised["event_label"] == "Case raised"
+
+
+# ---- Server labels for codes a screen used to print raw ----
+
+def test_funding_terms_and_loan_codes_have_served_words():
+    from app.squad.words import label_tables
+    t = label_tables()
+    assert t["funding_statuses"] == {"expected": "Expected", "signed": "Signed", "closed": "Closed", "slipped": "Slipped"}
+    assert t["terms_statuses"]["approved"] == "Approved" and t["terms_statuses"]["superseded"] == "Superseded"
+    assert t["facility_types"] == {"term_loan": "Term loan", "revolver": "Revolving line"}
+    assert t["document_kinds"]["agreements"] == "Agreements and terms"
+    assert t["document_standings"] == {"on_file": "On file", "held": "Held for a person"}
+
+
+def test_home_shows_a_funding_event_in_words_not_its_stored_status(db, world):
+    from decimal import Decimal
+
+    from app.domain.funding import FundingEvent
+    clock.set_today(db, date(2026, 11, 19))
+    db.add(FundingEvent(borrower_id=world["borrower"].id, kind="equity_round", amount=Decimal("1000000"),
+                        expected_close=date(2026, 11, 30), status="signed"))
+    db.flush()
+    row = next(i for i in build_briefing(db, world["analyst"])["items"] if i["kind"] == "funding")
+    assert row["state"] == "Signed" and "equity_round" not in row["title"] and "Equity round" in row["title"]
+
+
+# ---- Greeting (audit 50: "Hello, Platform.") ----
+
+def test_a_person_is_greeted_by_first_name_and_a_platform_account_without_a_name(db, world):
+    assert build_briefing(db, world["analyst"])["greeting"] == "Hello, Priya."
+    assert build_briefing(db, world["admin"])["greeting"] == "Hello."
