@@ -136,3 +136,11 @@ def test_agent_and_task_words_come_from_one_place():
     assert agent_words("review@2") == "Review agent" and agent_words("copilot") == "Copilot"
     assert task_words("read_certificate") == "Read the compliance certificate"  # final fix round: from the table
     assert agent_words("brand_new_agent") == "A Squad agent" and task_words("brand_new_task") == ""
+
+
+def test_the_calculation_step_reads_as_one_sentence_with_the_covenant_by_name():
+    from app.squad.trail import calculation_sentence
+    assert calculation_sentence("Minimum Unrestricted Cash, as the terms define it", 2) \
+        == "Calculated Minimum Unrestricted Cash, as the terms define it, from 2 stored figures."
+    assert calculation_sentence("Runway", 1) == "Calculated Runway, from 1 stored figure."
+    assert calculation_sentence(None, 3) == "Calculated a result from 3 stored figures."
