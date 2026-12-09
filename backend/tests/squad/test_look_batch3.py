@@ -245,15 +245,15 @@ def test_history_names_a_covenant_and_a_signal_subject_by_their_terms_names_neve
     item = _breach(db, world["borrower"])
     ledger.record(db, actor_type="system", actor_id="cycle", action="covenant.tested", entity_type="work_item",
                   entity_id=item.id, payload={"covenant": "min_runway_months", "outcome": "compliant_variance"})
-    ledger.record(db, actor_type="system", actor_id="cycle", action="signal.raised", entity_type="work_item",
-                  entity_id=item.id, payload={"rule": "covenant_cushion_falling", "subject": "min_runway_months"})
+    ledger.record(db, actor_type="system", actor_id="cycle", action="signal.fired", entity_type="work_item",
+                  entity_id=item.id, payload={"rule": "covenant_headroom_falling", "subject": "min_runway_months"})
     ledger.record(db, actor_type="system", actor_id="cycle", action="fact.recorded", entity_type="work_item",
                   entity_id=item.id, payload={"key": "cov.min_runway_months.value", "period_end": "2026-10-31"})
     db.commit()
     sign_in(client, "priya.raman")
     rows = client.get(f"/api/v1/ui/borrowers/{world['borrower'].id}/timeline", params={"include_routine": True}).json()
     tested = next(r for r in rows if r["action"] == "covenant.tested")
-    raised = next(r for r in rows if r["action"] == "signal.raised")
+    raised = next(r for r in rows if r["action"] == "signal.fired")
     recorded = next(r for r in rows if r["action"] == "fact.recorded")
     assert "Minimum Runway" in tested["summary"] and "(Minimum Runway)" in raised["summary"]
     assert "Minimum Runway" in recorded["summary"]
@@ -265,7 +265,7 @@ def test_history_names_a_covenant_and_a_signal_subject_by_their_terms_names_neve
 def test_a_covenant_with_no_test_on_file_is_named_from_its_kind_never_its_slug():
     from app.squad.words import describe_event
     text = describe_event("covenant.tested", {"covenant": "min_unrestricted_cash", "outcome": "breach"})
-    assert "Minimum unrestricted cash" in text and "Min unrestricted cash" not in text
+    assert "Minimum Unrestricted Cash" in text and "Min unrestricted cash" not in text
 
 
 def test_a_signal_row_carries_its_subject_in_words(db, client, world):
@@ -273,7 +273,7 @@ def test_a_signal_row_carries_its_subject_in_words(db, client, world):
 
     from .conftest import sign_in
     _covenant_on_file(db, world["borrower"])
-    db.add(Signal(borrower_id=world["borrower"].id, period_end=date(2026, 10, 31), rule_id="covenant_cushion_falling",
+    db.add(Signal(borrower_id=world["borrower"].id, period_end=date(2026, 10, 31), rule_id="covenant_headroom_falling",
                   rule_version="1", severity="medium", basis={"subject": "min_runway_months"}, status="open"))
     db.commit()
     sign_in(client, "priya.raman")
@@ -307,7 +307,7 @@ def test_review_sheet_action_and_commentary_section_codes_are_served_in_words():
 def test_a_case_names_its_signal_subject_and_its_certificate_lines_never_by_their_codes(db, client, world):
     from .conftest import sign_in
     _covenant_on_file(db, world["borrower"])
-    signal_case = raise_item(db, borrower_id=world["borrower"].id, item_type="signal.covenant_cushion_falling",
+    signal_case = raise_item(db, borrower_id=world["borrower"].id, item_type="signal.covenant_headroom_falling",
                              title="t", severity="medium", question="q?", allowed_decisions=["reviewed"],
                              evidence={"basis": {"subject": "min_runway_months"}})
     bb_case = raise_item(db, borrower_id=world["borrower"].id, item_type="bb.certificate_mismatch", title="t",
@@ -337,7 +337,8 @@ def test_a_case_with_no_analyst_ages_from_the_workspace_date_it_was_raised(db, w
                                                  LedgerEvent.action == "work_item.raised")).scalar_one()
     assert event.payload["raised_on"] == "2025-01-06"
     rows = [r for r in build_approvals(db, world["officer"]) if r["work_item_id"] == str(item.id)]
-    assert rows[0]["age_words"] == "sent today"
+    assert rows[0]["age_words"] == "raised today"  # final review m6: nobody sent it (this pinned "sent today")
+    assert rows[0]["sent_words"] is None
     clock.set_today(db, date(2025, 1, 9))
     rows = [r for r in build_approvals(db, world["officer"]) if r["work_item_id"] == str(item.id)]
     assert rows[0]["age_words"] == "waiting 3 days"

@@ -3,14 +3,12 @@
 import uuid
 from typing import Any
 
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.serialize import plain
 from app.calc import template
 from app.domain.facts import Fact
-from app.domain.monitoring import CovenantTest
-from app.squad.words import covenant_kind_words
+from app.squad.words import FIGURE_UNNAMED, METRIC_WORDS
 
 SYSTEM_LABELS = {
     "sys.revolver_outstanding": "Line of credit, outstanding",
@@ -19,31 +17,39 @@ SYSTEM_LABELS = {
     "sys.past_due_days": "Days past due",
     "bb.availability": "Availability",
 }
-NAMED = {"ebitda": "EBITDA", "total_debt": "Total debt", "senior_debt": "Senior debt", "tnw": "Tangible net worth"}
+NAMED = METRIC_WORDS  # a named step in a calculation, and a `metric.*` fact, by the served metric words
+_SUFFIX = {
+    ("cov", "value"): "", ("cov", "threshold"): ", threshold in force", ("cov", "headroom_pct"): ", headroom",
+    ("cert", "value"): ", reported on the certificate", ("cert", "threshold"): ", requirement on the certificate",
+    ("cert", "in_compliance"): ", compliance as certified",
+}
+
+
 def _pretty(name: str) -> str:
-    text = name.replace("_", " ").replace(".", " ").strip()
-    return NAMED.get(name, text[:1].upper() + text[1:])
+    """A name with no line, system or metric behind it, in words from the served tables only: never the code with its
+    separators replaced (final fix round, I2). A name no table lists reads as "A stored figure"."""
+    return METRIC_WORDS.get(name, FIGURE_UNNAMED)
 
 
 class FactLabels:
-    """Plain-word labels for fact keys. Covenant names are read once per borrower."""
+    """Plain-word labels for fact keys. Covenant names are read once per borrower (or across the book)."""
 
     def __init__(self, db: Session) -> None:
-        self.db = db
-        self._covenants: dict[uuid.UUID, dict[str, str]] = {}
+        from app.squad.names import SubjectNames
 
-    def covenant_name(self, borrower_id: uuid.UUID, covenant_id: str) -> str:
-        if borrower_id not in self._covenants:
-            rows = self.db.execute(select(CovenantTest.covenant_id, CovenantTest.covenant_name)
-                                   .where(CovenantTest.borrower_id == borrower_id).distinct()).all()
-            self._covenants[borrower_id] = dict(rows)
-        return self._covenants[borrower_id].get(covenant_id) or covenant_kind_words(covenant_id) or _pretty(covenant_id)
+        self.db = db
+        self._subjects = SubjectNames(db)
+
+    def covenant_name(self, borrower_id: uuid.UUID | None, covenant_id: str) -> str:
+        """The name the client's terms and tests give the covenant, or its kind in words, or "A covenant"."""
+        return self._subjects.name(borrower_id, covenant_id) or "A covenant"
 
     def label(self, fact: Fact) -> str:
         return self.label_key(fact.key, fact.borrower_id)
 
-    def label_key(self, key: str, borrower_id: uuid.UUID) -> str:
-        """A fact key's label for a borrower, without the fact itself (the client file's history reads ledger keys)."""
+    def label_key(self, key: str, borrower_id: uuid.UUID | None) -> str:
+        """A fact key's label for a borrower, without the fact itself (the client file's history reads ledger keys).
+        With no borrower (Oversight's ledger), a covenant is named from the whole book's terms."""
         if key in SYSTEM_LABELS:
             return SYSTEM_LABELS[key]
         stated = key.startswith(template.STATED_PREFIX)
@@ -52,13 +58,7 @@ class FactLabels:
             return f"{line.label}, as stated" if stated else line.label
         parts = key.split(".")
         if parts[0] in ("cov", "cert") and len(parts) >= 3:
-            name = self.covenant_name(borrower_id, ".".join(parts[1:-1]))
-            suffix = {
-                ("cov", "value"): "", ("cov", "threshold"): ", threshold in force", ("cov", "headroom_pct"): ", headroom",
-                ("cert", "value"): ", reported on the certificate", ("cert", "threshold"): ", requirement on the certificate",
-                ("cert", "in_compliance"): ", compliance as certified",
-            }.get((parts[0], parts[-1]), f", {_pretty(parts[-1]).lower()}")
-            return name + suffix
+            return self.covenant_name(borrower_id, ".".join(parts[1:-1])) + _SUFFIX.get((parts[0], parts[-1]), "")
         if parts[0] == "metric":
             return _pretty(".".join(parts[1:]))
         return _pretty(key)

@@ -154,7 +154,7 @@ def build_briefing(db: Session, user: User) -> dict[str, Any]:
     for s in signals:
         by_client.setdefault(s.borrower_id, []).append(s)
     for bid, rows in by_client.items():
-        labels = list(dict.fromkeys(SIGNAL_LABELS.get(s.rule_id, s.rule_id.replace("_", " ")) for s in rows))
+        labels = list(dict.fromkeys(SIGNAL_LABELS.get(s.rule_id, "Early warning signal") for s in rows))
         title = f"Signal: {labels[0]}" if len(labels) == 1 else f"Signals: {', '.join(labels)}"
         first, last = min(s.period_end for s in rows), max(s.period_end for s in rows)
         period = f"{last:%B %Y}" if first == last else f"{first:%B %Y} to {last:%B %Y}"

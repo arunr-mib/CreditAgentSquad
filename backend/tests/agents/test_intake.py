@@ -136,8 +136,11 @@ def test_missing_reporting_raises_one_item_with_a_draft_chaser(db, world):
     draft = item.evidence["draft_email"]
     # each missing item with its own due date: one date for all of them was wrong whenever the dates differ
     due = {m["document_type"]: date.fromisoformat(m["due_date"]) for m in item.evidence["missing"]}
+    # final fix round: each document by its served name, never its code tidied (this pinned "- interim statements, ...")
+    from app.squad.words import document_type_words
     for name, day in due.items():
-        assert f"- {name.replace('_', ' ')}, due {day:%B %-d, %Y}" in draft
+        assert f"- {document_type_words(name)}, due {day:%B %-d, %Y}" in draft
+        assert name.replace("_", " ") not in draft or name.replace("_", " ") in document_type_words(name).lower()
     assert "These were due on" not in draft
     # the owner's word is "reminder email" (24 Nov); a person sends it, Squad emails nothing
     assert "chaser" not in (item.question + draft).lower()

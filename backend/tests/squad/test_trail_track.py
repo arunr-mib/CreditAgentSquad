@@ -15,9 +15,9 @@ from .conftest import sign_in
 PERIOD = date(2026, 10, 31)
 
 
-def _run(db, borrower, agent="spreading", task="read_statements"):
+def _run(db, borrower, agent="spreading", task="spread_statements"):
     run = AgentRun(agent_name=agent, agent_version="1", model="m", task=task, borrower_id=borrower.id,
-                   status="completed", guardrail_notes=[{"layer": "quotes", "check": "quote_on_page",
+                   status="completed", guardrail_notes=[{"layer": "narrative", "check": "number_check",
                                                          "action": "pass", "detail": "found on p. 3"}])
     db.add(run)
     db.flush()
@@ -42,7 +42,12 @@ def test_trail_lists_the_run_the_calculation_and_the_guardrail_checks(db, world)
     trail = case_trail(db, item)
     assert [s["who"] for s in trail["steps"]] == ["Spreading agent", "Code"]
     assert trail["calculation"]["formula_key"] == "cov.min_unrestricted_cash"
-    assert trail["checks"][0]["check"] == "quote_on_page"
+    # final fix round (I1): the trail is served in words. The run's task and status, and each check and what was
+    # done, come from the tables; the check's code and its free-text detail are not served (this pinned the code).
+    assert trail["steps"][0]["text"] == "Read the figures from the statements."
+    assert trail["steps"][0]["check"] == "Completed" and trail["steps"][0]["failed"] is False
+    assert trail["checks"][0] == {"words": "The figures in the answer were checked", "action_words": "Passed",
+                                  "layer_words": "Figures in the text"}
 
 
 def test_a_case_with_no_run_has_an_honest_empty_trail(db, world):
@@ -74,9 +79,9 @@ def test_track_record_counts_right_corrected_and_unreviewed_from_the_record(db, 
     reject_fact(db, refused, user_id=user.id, reason="not on the page")
     db.flush()
     [row] = track_record(db, world["borrower"].id)
-    assert (row["task"], row["right"], row["corrected"], row["unreviewed"], row["checked"]) == ("read_statements", 1, 2, 1, 4)
+    assert (row["task"], row["right"], row["corrected"], row["unreviewed"], row["checked"]) == ("spread_statements", 1, 2, 1, 4)
     assert row["last_correction_at"] is not None and isinstance(row["since"], str)
-    assert row["task_label"] == "Read statements" and row["agent_label"].endswith("agent")
+    assert row["task_label"] == "Read the financial statements" and row["agent_label"].endswith("agent")
     assert "_" not in row["agent_label"] and row["agent_label"][0].isupper()
 
 
@@ -129,4 +134,5 @@ def test_agent_and_task_words_come_from_one_place():
     from app.squad.words import agent_words, task_words
     assert agent_words("certificate_reader") == "Certificate reader agent"
     assert agent_words("review@2") == "Review agent" and agent_words("copilot") == "Copilot"
-    assert task_words("read_certificate") == "Read certificate"
+    assert task_words("read_certificate") == "Read the compliance certificate"  # final fix round: from the table
+    assert agent_words("brand_new_agent") == "A Squad agent" and task_words("brand_new_task") == ""

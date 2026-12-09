@@ -32,6 +32,7 @@ from app.core.roles import _GRANTS, Permission, Role
 from app.domain import collateral_service, covenant_service, work_items
 from app.domain.org import User
 from app.publishing import content
+from app.squad.words import METRIC_WORDS
 
 router = APIRouter(tags=["governance"])
 
@@ -237,8 +238,7 @@ _METRIC_WORDS = {
 _COMPARE = {"yoy": "on the same period a year earlier", "prior_period": "on the period before"}
 
 
-def _plain(identifier: str) -> str:
-    return identifier.replace("_", " ")
+_OPINION_WORDS = {"qualified": "qualified", "going_concern": "with a going-concern doubt"}
 
 
 def _change(metric: str, threshold: Decimal) -> str:
@@ -256,7 +256,7 @@ def _change(metric: str, threshold: Decimal) -> str:
 def signal_trigger(rule: signals.SignalRule) -> str:
     """When the rule fires, in words, with every figure read from the rule's own parameters."""
     p = rule.params
-    metric = _METRIC_WORDS.get(p.get("metric", ""), _plain(p.get("metric", "")).capitalize())
+    metric = _METRIC_WORDS.get(p.get("metric", "")) or METRIC_WORDS.get(p.get("metric", ""), "A figure")
     compare = _COMPARE.get(p.get("compare", ""), "")
     match rule.kind:
         case "headroom_below":
@@ -289,12 +289,12 @@ def signal_trigger(rule: signals.SignalRule) -> str:
         case "plan_ratio_below":
             return f"Revenue below {_pct(p['threshold'])} of plan"
         case "auditor_opinion":
-            return "Auditor's opinion " + " or ".join(_plain(o) for o in p["opinions"])
-    return _plain(rule.kind).capitalize()  # a kind added later is named, never left blank
+            return "Auditor's opinion " + " or ".join(_OPINION_WORDS.get(o, "not clean") for o in p["opinions"])
+    return "When its own test is met"  # a kind added later is never named by its code (final fix round)
 
 
 def _signal_rules() -> list[dict[str, Any]]:
-    return [{"id": rule.id, "name": _SIGNAL_NAME.get(rule.id) or content.SIGNAL_LABELS.get(rule.id) or _plain(rule.id).capitalize(),
+    return [{"id": rule.id, "name": _SIGNAL_NAME.get(rule.id) or content.SIGNAL_LABELS.get(rule.id) or "An early warning signal",
              "severity": rule.severity, "severity_label": rule.severity.capitalize(),
              "trigger": signal_trigger(rule)} for rule in signals.RULES]
 

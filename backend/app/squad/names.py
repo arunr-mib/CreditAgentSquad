@@ -8,7 +8,13 @@ from sqlalchemy.orm import Session
 from app.domain.credit import Facility
 from app.domain.monitoring import CovenantTest
 from app.domain.terms import TermsVersion
-from app.squad.words import covenant_kind_words, document_type_words
+from app.squad.words import (
+    FORMULA_WORDS,
+    METRIC_WORDS,
+    covenant_kind_words,
+    document_type_words,
+    signal_words,
+)
 
 
 class SubjectNames:
@@ -47,3 +53,18 @@ class SubjectNames:
             return None
         names = self._load(borrower_id)
         return names.get(code) or names.get(code.replace("-", "_")) or covenant_kind_words(code)
+
+    def formula(self, borrower_id: uuid.UUID | None, formula_key: str | None) -> str | None:
+        """What a calculation works out, by name: "Minimum Unrestricted Cash, as the terms define it", "Runway", "The
+        borrowing base". None for a formula no table names: the key itself is never shown (final fix round, I1)."""
+        if not formula_key:
+            return None
+        family, _, rest = formula_key.partition(".")
+        if family == "covenant" and rest:
+            name = self.name(borrower_id, rest)
+            return f"{name}, as the terms define it" if name else None
+        if family in ("metric", "signal_input") and rest:
+            return METRIC_WORDS.get(rest)
+        if family == "signal" and rest:
+            return signal_words(rest)
+        return FORMULA_WORDS.get(formula_key)

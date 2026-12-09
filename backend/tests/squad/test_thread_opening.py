@@ -58,7 +58,7 @@ def test_document_types_read_in_plain_words():
     assert document_type_words("bank_statement") == "Bank statement"
     assert document_type_words("bank_statements") == "Bank statement"
     assert document_type_words(None) == "Not yet classified"
-    assert document_type_words("new_kind") == "New kind"
+    assert document_type_words("new_kind") == "Other document"  # final fix round: never the tidied code ("New kind")
 
 
 def test_an_overdue_mrr_report_reads_mrr_in_the_briefing(db, world):

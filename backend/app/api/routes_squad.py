@@ -9,6 +9,7 @@ from sqlalchemy import func, not_, or_, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import current_user, require
+from app.api.fact_labels import FactLabels
 from app.api.routes_evals import latest_eval
 from app.api.routes_work import _item, get_agent_run, list_agent_runs, list_agents
 from app.api.serialize import row
@@ -41,6 +42,7 @@ from app.squad.words import (
     document_type_words,
     label_tables,
     ledger_family_words,
+    step_words,
 )
 
 router = APIRouter(tags=["squad"])
@@ -276,7 +278,6 @@ def borrower_document_shelf(borrower_id: uuid.UUID, db: Session = Depends(get_db
 
 
 _ERROR_WORDS = "The run stopped on an error; administrators can see the detail in Oversight."
-_STEP_KIND_WORDS = {"model": "Model", "tool": "Tool", "guardrail": "Guardrail", "note": "Note"}
 
 
 def _plain_run(run: dict) -> dict:
@@ -304,8 +305,8 @@ def run_detail(run_id: uuid.UUID, db: Session = Depends(get_db), user: User = De
     """One run with its steps in words (what kind of step, which tool or check, whether it was refused)."""
     run = get_agent_run(run_id=run_id, db=db, _=user)
     out = _plain_run(run)
-    out["steps"] = [{"id": s["id"], "n": s["n"], "words": f"{_STEP_KIND_WORDS.get(s['kind'], s['kind'].capitalize())}: "
-                     f"{str(s['name']).replace('_', ' ')}{', refused' if s.get('refused') else ''}"} for s in run["steps"]]
+    out["steps"] = [{"id": s["id"], "n": s["n"], "words": step_words(str(s["kind"]), str(s["name"]), bool(s.get("refused")))}
+                    for s in run["steps"]]
     return out
 
 
@@ -351,9 +352,11 @@ def oversight_ledger(action: str | None = None, before_seq: int | None = Query(d
         query = query.where(LedgerEvent.seq < before_seq)
     names = {str(u.id): u.name for u in db.execute(select(User)).scalars()}
     subjects = SubjectNames(db)  # across the book: a ledger row names its covenant, never its id (I1)
+    labels = FactLabels(db)  # a fact key by its label, never "kind seeded · status verified" (final fix round, I2)
     return [{**row(e, exclude=("prev_hash",)), "actor_name": names.get(e.actor_id),
              "actor_label": actor_words(e.actor_type, e.actor_id, names),
-             "summary": describe_event(e.action, e.payload, subject_name=lambda code: subjects.name(None, code)),
+             "summary": describe_event(e.action, e.payload, subject_name=lambda code: subjects.name(None, code),
+                                       key_label=lambda key: labels.label_key(key, None)),
              "action_label": action_words(e.action)} for e in db.execute(query).scalars()]
 
 

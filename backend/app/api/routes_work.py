@@ -23,6 +23,7 @@ from app.domain.org import User
 from app.domain.terms_service import TermsRefused
 from app.domain.work_items import offered
 from app.squad.names import SubjectNames
+from app.squad.words import guardrail_note_out
 
 router = APIRouter(tags=["work"])
 _SEVERITY = {"critical": 0, "high": 1, "medium": 2, "low": 3}
@@ -65,8 +66,11 @@ def get_work_item(item_id: uuid.UUID, db: Session = Depends(get_db), _: User = D
     item = db.get(WorkItem, item_id)
     if item is None:
         raise HTTPException(404, "Work item not found.")
-    return {**_item(item), "evidence": plain(_evidence(db, item)), "borrower_name": _names(db).get(item.borrower_id),
-            "related_items": _related_items(db, item)}
+    out = _item(item)
+    # each guardrail note carries its check and action in served words; the case panel never tidies a code (m2)
+    notes = [guardrail_note_out(n) for n in out.get("guardrail_notes") or [] if isinstance(n, dict)]
+    return {**out, "guardrail_notes": notes, "evidence": plain(_evidence(db, item)),
+            "borrower_name": _names(db).get(item.borrower_id), "related_items": _related_items(db, item)}
 
 
 # Open questions on the same borrower that can change a covenant or borrowing base result: the

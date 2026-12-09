@@ -531,7 +531,7 @@ def build_borrower(db: Session, reg: Registry, borrower: Borrower, period_end: d
                 current_fact(db, borrower.id, "bb.availability", end, 0), f"Availability, {day(end)}")})
         explanation = (s.explanation or {}).get("text")
         signals.append({
-            "id": str(s.id), "rule": s.rule_id, "label": SIGNAL_LABELS.get(s.rule_id, s.rule_id.replace("_", " ")),
+            "id": str(s.id), "rule": s.rule_id, "label": SIGNAL_LABELS.get(s.rule_id, "Early warning signal"),
             "severity": s.severity, "status": s.status, "subject": subject,
             "evidence": [e for e in evidence if e["fig"]],
             "explanation": reg.narrative(explanation, "a signal explanation") if explanation else []})
@@ -608,9 +608,18 @@ def build_borrower(db: Session, reg: Registry, borrower: Borrower, period_end: d
             return {(s.rule_id, (s.basis or {}).get("subject") or "") for s in db.execute(select(Signal).where(
                 Signal.borrower_id == borrower.id, Signal.period_end == when)).scalars()}
         now_fired, before_fired = fired(end), fired(prior_end)
+        from app.squad.names import (
+            SubjectNames,  # a subject by its terms name, never its code (final fix round)
+        )
+
+        subjects = SubjectNames(db)
+
         def words(pairs: set[tuple[str, str]]) -> list[str]:
-            return sorted(SIGNAL_LABELS.get(r, r.replace("_", " ")) + (f": {s.replace('_', ' ')}" if s else "")
-                          for r, s in pairs)
+            out = []
+            for r, s in pairs:
+                subject = subjects.name(borrower.id, s) if s else None
+                out.append(SIGNAL_LABELS.get(r, "Early warning signal") + (f": {subject}" if subject else ""))
+            return sorted(out)
         changes["new_signals"], changes["cleared_signals"] = words(now_fired - before_fired), words(before_fired - now_fired)
 
     return {

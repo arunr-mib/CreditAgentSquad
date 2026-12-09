@@ -101,7 +101,9 @@ def fail_stage(db: Session, cycle: Cycle, st: CycleStage, error: str) -> WorkIte
     """A stage that stops on an error never waits in silence: the failure goes on the ledger and
     one blocking item asks a person to run the stage again or escalate it."""
     set_stage(db, cycle, st, "failed", {"error": error[:500]})
-    name = st.stage.replace("_", " ")
+    from app.squad.words import STAGE_WORDS  # the stage by its words, never its code (final fix round)
+
+    name = STAGE_WORDS.get(st.stage, "").lower() or "cycle"
     item = work_items.raise_item(
         db, borrower_id=cycle.borrower_id, cycle_id=cycle.id, stage=st.stage, item_type=STAGE_FAILED,
         severity="high",

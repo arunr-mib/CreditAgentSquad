@@ -122,6 +122,12 @@ def _system_rows(db: Session, borrower: Borrower) -> list[sig.SystemRow]:
     return rows
 
 
+def _rule_words(rule_id: str) -> str:
+    from app.publishing.content import SIGNAL_LABELS  # imported here: publishing reads this module's results
+
+    return SIGNAL_LABELS.get(rule_id, "an early warning signal fired")
+
+
 def run_signals(
     db: Session, *, borrower: Borrower, period_end: date, as_of: date, cycle: Cycle | None = None,
     origin: str = "live", raise_items: bool = True,
@@ -165,7 +171,8 @@ def run_signals(
             raise_item(
                 db, borrower_id=borrower.id, cycle_id=cycle.id if cycle else None, stage="signals",
                 item_type="signal.high", severity="high",
-                title=f"{borrower.name}: {fired.rule_id.replace('_', ' ')}",
+                # the rule by its published label, never its code with the underscores replaced (final fix round)
+                title=f"{borrower.name}: {_rule_words(fired.rule_id)}",
                 question="A high-severity early warning fired. Acknowledge it and decide whether the risk rating needs review?",
                 allowed_decisions=["acknowledged", "rating_review_requested", "add_to_watch_list"],
                 evidence={"signal_id": str(row.id), "rule_id": fired.rule_id, "basis": basis},

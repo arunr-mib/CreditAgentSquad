@@ -12,9 +12,11 @@ from app.squad.words import describe_event, signal_words
 from .conftest import sign_in
 
 
-def test_a_signal_rule_reads_as_its_published_label_and_an_unknown_rule_as_words():
+def test_a_signal_rule_reads_as_its_published_label_and_an_unknown_rule_is_left_out():
     assert signal_words("reporting_late") == SIGNAL_LABELS["reporting_late"]
-    assert signal_words("brand_new_rule") == "Brand new rule"
+    # final fix round: a rule the labels do not name is left out, never tidied (this pinned "Brand new rule")
+    assert signal_words("brand_new_rule") is None
+    assert _event("signal.fired", {"rule_id": "brand_new_rule", "period_end": "2026-09-30"}) == "period ended 30 Sep 2026"
 
 
 def test_the_browser_is_served_the_signal_words(db, client, world):
@@ -72,9 +74,15 @@ def test_a_ledger_event_reads_in_plain_words():
 
 def test_a_ledger_event_with_nothing_known_shows_only_listed_words_never_a_figure_in_any_form():
     payload = {"zeta": "z-note", "ref": "0a1b2c3d-0a1b-0a1b-0a1b-0a1b2c3d4e5f", "kind": "equity_round", "status": "open"}
-    out = _event("x.y", payload)
-    assert out == "kind equity round · status open"  # listed keys only, in key order; free values and ids are not shown
-    assert _event("x.y", dict(reversed(list(payload.items())))) == out
+    # final fix round (I2): a kind or status is named only from its family's table; this pinned "kind equity round ·
+    # status open". An event family with no table shows nothing; a value the table lacks is left out.
+    assert _event("x.y", payload) == ""
+    out = _event("funding_event.slipped", payload)
+    assert out == "Equity round"  # "open" is not a funding status: left out, never "status open"
+    assert _event("funding_event.slipped", dict(reversed(list(payload.items())))) == out
+    assert _event("draft.created", {"kind": "demo_reminder", "to": "x@client.example"}) == "Reminder email, for the demonstration"
+    assert _event("fact.recorded", {"key": "is.revenue", "kind": "seeded", "status": "verified"}) \
+        == "Loaded history, not extracted from a document · Verified by code"
     for amount in ("$5,000,000 USD", "USD 5,000,000", "5000000.00 USD", "raised 5000000 dollars", "Pays down $12.4 million", "5000000", "about two million"):
         for key in ("amount", "note", "headline", "kind", "x"):
             shown = _event("funding_event.recorded", {key: amount})
@@ -104,20 +112,22 @@ def test_anyone_who_may_see_a_client_can_read_its_runs_in_plain_words_and_no_fig
 
     from app.domain.agents import AgentStep
     run = AgentRun(agent_name="certificate_reader", agent_version="1", model="m", task="read_certificate", borrower_id=world["borrower"].id,
-                   status="failed", error="ValueError: loan 5000000 exceeds 4400000", guardrail_notes=[{"layer": "q", "check": "quote_on_page", "action": "dropped", "detail": "figure 8800000 not found"}], output={"narrative": "private"}, raw_output="raw model text")
+                   status="failed", error="ValueError: loan 5000000 exceeds 4400000", guardrail_notes=[{"layer": "quotes", "check": "quote_not_on_page", "action": "dropped", "detail": "figure 8800000 not found"}], output={"narrative": "private"}, raw_output="raw model text")
     db.add(run)
     db.flush()
     db.add(AgentStep(run_id=run.id, n=1, kind="tool", name="read_page", input_summary="{'amount': 5000000}", output_summary="out 7300000",
                      detail={"x": "secret"}, refused=False))
-    db.add(AgentStep(run_id=run.id, n=2, kind="guardrail", name="quote_on_page", input_summary="'$9,100,000'", output_summary="", refused=True))
+    db.add(AgentStep(run_id=run.id, n=2, kind="guardrail", name="quote_not_on_page", input_summary="'$9,100,000'", output_summary="", refused=True))
     db.commit()
     sign_in(client, "priya.raman")
     listed = client.get(f"/api/v1/borrowers/{world['borrower'].id}/runs").json()
-    assert listed[0]["agent_label"] == "Certificate reader agent" and listed[0]["task_label"] == "Read certificate"
-    assert listed[0]["guardrail_notes"] == [{"words": "quote on page · dropped"}]
+    # final fix round: task, check and action from the served tables (this pinned "Read certificate" and the tidied
+    # check "quote on page · dropped", a check name no code records)
+    assert listed[0]["agent_label"] == "Certificate reader agent" and listed[0]["task_label"] == "Read the compliance certificate"
+    assert listed[0]["guardrail_notes"] == [{"words": "A quote was not on the page it cited · Left out"}]
     assert listed[0]["status_label"] == "Failed" and "raw_output" not in listed[0] and "output" not in listed[0]
     one = client.get(f"/api/v1/runs/{run.id}").json()
-    assert [s["words"] for s in one["steps"]] == ["Tool: read page", "Guardrail: quote on page, refused"]
+    assert [s["words"] for s in one["steps"]] == ["Tool: read a page", "Guardrail: A quote was not on the page it cited, refused"]
     assert one["error_words"] == "The run stopped on an error; administrators can see the detail in Oversight."
     for body in (json.dumps(listed), json.dumps(one)):
         for leaked in ("5000000", "7300000", "9,100,000", "4400000", "ValueError", "8800000", "secret", "raw model text", "private"):
@@ -130,8 +140,9 @@ def test_a_ledger_action_reads_in_words():
     from app.squad.words import action_words
     assert action_words("work_item.decided") == "Cases: decided"
     assert action_words("cycle.stage_changed") == "Cycles: stage changed"
-    assert action_words("odd_family.thing") == "Odd family: thing"
-    assert action_words("bare") == "Bare"
+    # final fix round: an action or family no table names is never tidied (this pinned "Odd family: thing", "Bare")
+    assert action_words("odd_family.thing") == "Other events" and action_words("bare") == "Other events"
+    assert action_words("draft.created") == "Drafts: written"
 
 
 # ---- final review I3: no figure in a ledger summary unless it was rendered from a stored fact ----

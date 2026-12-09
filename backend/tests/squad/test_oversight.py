@@ -78,9 +78,10 @@ def test_runs_and_agents_are_served_in_words_for_oversight_roles_only(db, client
     assert client.get("/api/v1/oversight/agents").status_code == 403
     sign_in(client, "admin")
     run = next(r for r in client.get("/api/v1/oversight/runs").json() if r["agent_name"] == "certificate_reader")
-    assert run["agent_label"] == "Certificate reader agent" and run["task_label"] == "Read certificate"
+    assert run["agent_label"] == "Certificate reader agent" and run["task_label"] == "Read the compliance certificate"
     assert run["status_label"] == "Abstained"
-    assert run["guardrail_notes"][0]["words"] == "figure untraceable · dropped"
+    # final fix round: the check and the action from the served tables (this pinned "figure untraceable · dropped")
+    assert run["guardrail_notes"][0]["words"] == "A figure did not trace to a stored fact · Left out"
     agent = next(a for a in client.get("/api/v1/oversight/agents").json() if a["name"] == "copilot")
     assert agent["label"] == "Copilot"
 

@@ -12,7 +12,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import PageNumber, current_user
-from app.api.fact_labels import NAMED, SYSTEM_LABELS, _pretty
+from app.api.fact_labels import SYSTEM_LABELS, _pretty
 from app.api.fact_labels import FactLabels as _Labels
 from app.api.fact_labels import fact_summary as _summary
 from app.api.serialize import plain, row
@@ -30,6 +30,9 @@ from app.domain.terms import ReportingObligation, TermsVersion
 from app.squad.names import SubjectNames
 from app.squad.words import (
     BASE_OUTCOME_WORDS,
+    CONNECTOR_WORDS,
+    METRIC_WORDS,
+    OP_WORDS,
     action_words,
     actor_words,
     describe_event,
@@ -344,7 +347,7 @@ def expression_text(node: Any, top: bool = True) -> str:
     if op == "line":
         return _line_name(str(node.get("key", "")))
     if op == "named":
-        return NAMED.get(str(node.get("name")), _pretty(str(node.get("name", ""))))
+        return _pretty(str(node.get("name", "")))
     if op in ("const", "value"):
         return str(node.get("value"))
     if op == "div":
@@ -354,7 +357,8 @@ def expression_text(node: Any, top: bool = True) -> str:
     if joined and args:
         text = joined.join(args)
         return text if top else f"({text})"
-    return f"{_pretty(str(op))}({', '.join(args)})" if args else _pretty(str(op))
+    name = OP_WORDS.get(str(op), "A step")
+    return f"{name}({', '.join(args)})" if args else name
 
 
 def _left_out(db: Session, calc: CalcRun, inputs: list[dict[str, Any]], labels: _Labels) -> tuple[list[dict[str, Any]], dict[str, Any]]:
@@ -442,10 +446,9 @@ def calculation_out(db: Session, calc: CalcRun, labels: _Labels) -> dict[str, An
         if op == "line":
             name, components = _line_name(key), by_key.get(key, [])
         elif op in ("named", "addback"):
-            name, components = NAMED.get(str(label), _pretty(str(label or op))), []
+            name, components = (METRIC_WORDS.get(str(label)) or OP_WORDS.get(op, "A step")), []
         else:
-            name, components = {"add": "Sum", "sub": "Difference", "div": "Ratio", "mul": "Product",
-                                "min": "Lesser of", "max": "Greater of"}.get(op, _pretty(op)), []
+            name, components = OP_WORDS.get(op, "A step"), []
         steps.append({"n": index + 1, "op": op, "name": name, "key": key if op == "line" else None,
                       "basis": _BASIS.get(basis, basis or None), "value": plain(step.get("value")),
                       "period_end": step.get("period_end"), "inputs": components,
@@ -455,6 +458,7 @@ def calculation_out(db: Session, calc: CalcRun, labels: _Labels) -> dict[str, An
     reported_includes, reported_facts = _reported_includes(db, calc, left_out, labels)
     return {
         "id": str(calc.id), "formula_key": calc.formula_key, "formula_version": calc.formula_version,
+        "formula_label": SubjectNames(db).formula(calc.borrower_id, calc.formula_key),
         "engine_version": calc.engine_version, "period_end": calc.period_end.isoformat(), "error": calc.error,
         "created_at": plain(calc.created_at), "created_by_type": calc.created_by_type, "created_by_id": calc.created_by_id,
         "terms_version": {"id": str(version.id), "version": version.version, "status": version.status,
@@ -574,7 +578,8 @@ def fact_source(fact_id: uuid.UUID, db: Session = Depends(get_db), _: User = Dep
     users = {u.id: u.name for u in db.execute(select(User)).scalars()}
     out: dict[str, Any] = {
         "fact": {**_summary(fact, labels), "quote": fact.quote, "label_text": fact.label_text,
-                 "scale_as_reported": fact.scale_as_reported, "connector": fact.connector, "record_ref": fact.record_ref,
+                 "scale_as_reported": fact.scale_as_reported, "connector": fact.connector,
+                 "connector_label": CONNECTOR_WORDS.get(fact.connector or ""), "record_ref": fact.record_ref,
                  "as_of": plain(fact.as_of), "entered_by": users.get(fact.entered_by), "reason": fact.reason,
                  "note": fact.note, "confirmed_by": users.get(fact.confirmed_by), "confirmed_at": plain(fact.confirmed_at),
                  "created_at": plain(fact.created_at), "agent_run_id": plain(fact.agent_run_id),
@@ -905,7 +910,7 @@ def borrower_borrowing_base(borrower_id: uuid.UUID, db: Session = Depends(get_db
         out.append({
             **row(review, exclude=("computed", "certificate", "differences")), "lines": lines,
             "loan_name": facility.name if facility else None,
-            "outcome_label": BASE_OUTCOME_WORDS.get(review.outcome, review.outcome.replace("_", " ").capitalize()),
+            "outcome_label": BASE_OUTCOME_WORDS.get(review.outcome, ""),
             "certificate_document": {"id": str(doc.id), "title": doc.title, "page_count": doc.page_count} if doc else None,
             "availability_fact": _summary(availability, labels) if availability else None,
             "work_item": row(item, only=("id", "item_type", "status", "severity", "decision", "title")) if item else None,

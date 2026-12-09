@@ -101,8 +101,9 @@ def test_each_decision_is_served_with_its_words_and_hint_and_the_thread_agrees(d
     decisions = {d["id"]: d for d in build_case(db, item, world["analyst"])["decisions"]}
     assert decisions["reserve_rights"]["label"] == DECISION_WORDS["reserve_rights"]["label"] == "Reserve the bank’s rights"
     assert decisions["reserve_rights"]["hint"] and decisions["no_action"]["label"] == "No action"
-    # an id the table lacks reads as its words, never as the raw key
-    assert decision_words("some_new_decision") == "some new decision"
+    # an id the table lacks reads as "decided": never the raw key, and never the key with its underscores replaced
+    # (final fix round; this pinned "some new decision")
+    assert decision_words("some_new_decision") == "decided"
     # the thread's past tense and the case's label come from the one module: every labelled decision reads as words in the past tense too
     assert all("_" not in decision_words(k) for k in DECISION_WORDS)
     # "reminder email", never "chaser"; and the option says who sent it, because Squad emails nothing

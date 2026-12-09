@@ -302,7 +302,9 @@ def chase_missing(db: Session, *, borrower: Borrower, cycle: Cycle, today: date)
         return None
     oldest_due = min(ob.due_date for ob in missing)
     # each item with its own due date: one date for all of them is wrong whenever the dates differ
-    items = sorted({(ob.document_type.replace("_", " "), ob.due_date) for ob in missing})
+    from app.squad.words import document_type_words  # a document type by its words, never its code tidied
+
+    items = sorted({(document_type_words(ob.document_type), ob.due_date) for ob in missing})
     listed = "\n".join(f"- {name}, due {due:%B %-d, %Y}" for name, due in items)
     draft = (
         f"Subject: Reporting due for the period ended {cycle.period_end:%B %-d, %Y}\n\n"

@@ -24,16 +24,18 @@ CANDIDATES = 10
 SEVERITY_RANK = {"critical": 0, "high": 1, "medium": 2, "low": 3}
 
 
-def age_words(sent_on: date | None, today: date, *, fallback: date) -> str:
+def age_words(sent_on: date | None, today: date, *, fallback: date, direct: bool = False) -> str:
     """How long a decision has waited for its approver, in calendar days on the workspace clock: the workspace's date
     when it was sent (`sent_on`, stamped into the routed event at sending) against the workspace's today,
     `clock.today(db)`, the same clock that makes a report "12 days overdue" on the home page. Like is compared with
     like, so a seeded book date and the real date never mix (batch 2 re-review N1). A send recorded before the stamp
     existed (or a case that came directly) falls back to `fallback`, its ledger date. Never a negative age: "sent
-    today", "waiting 1 day", "waiting 3 days". Counted here, so the browser counts nothing."""
+    today" ("raised today" for a case that came `direct`ly), "waiting 1 day", "waiting 3 days". Counted here, so the browser counts nothing."""
     start = sent_on or fallback
     days = max(0, (today - start).days)
-    return "sent today" if days == 0 else f"waiting {days} day{'s' if days != 1 else ''}"
+    if days == 0:  # a case that came straight to the approver was raised, not sent: nobody sent it (final review m6)
+        return "raised today" if direct else "sent today"
+    return f"waiting {days} day{'s' if days != 1 else ''}"
 
 
 def sent_words(by: str, age: str) -> str:
@@ -95,7 +97,7 @@ def build_case(db: Session, item: WorkItem, viewer: User) -> dict[str, Any]:
     is_open = item.status == "open"
     acts = is_open and rules.can_act(viewer, item, borrower)
     decisions = [{"id": d, "needs_reason": workflow.needs_reason(item.item_type, d),
-                  "label": DECISION_WORDS.get(d, {}).get("label") or d.replace("_", " ").capitalize(),
+                  "label": DECISION_WORDS.get(d, {}).get("label") or decision_words(d).capitalize(),
                   "hint": DECISION_WORDS.get(d, {}).get("hint", ""),
                   "permitted": bool(acts and workflow.decision_refusal(
                       db, item, user_id=viewer.id, user_role=viewer.role, decision=d) is None)}
@@ -177,7 +179,8 @@ def build_approvals(db: Session, user: User) -> list[dict[str, Any]]:
         sent_on = route.get("sent_on") if route else raised_on.get(str(w.id))  # direct: the day it was raised (m4)
         stamped = date.fromisoformat(sent_on) if sent_on else None
         age = age_words(stamped, today,
-                        fallback=_utc_date(datetime.fromisoformat(route["at"]) if route else w.created_at))
+                        fallback=_utc_date(datetime.fromisoformat(route["at"]) if route else w.created_at),
+                        direct=route is None)
         rows.append({"work_item_id": str(w.id), "borrower_id": str(b.id), "borrower_code": b.code,
                      "borrower_name": b.name, "title": w.title, "subject": subject_words(w.title, b.name),
                      "severity": w.severity,

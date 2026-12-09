@@ -1,5 +1,4 @@
 """One mapping from a stored decision to the words people read, past tense, for the briefing and the thread."""
-import re
 from collections.abc import Callable
 from datetime import date
 from typing import Any
@@ -27,14 +26,15 @@ _PAST = {
     "values_confirmed": "values confirmed", "values_corrected": "values corrected",
     "accept_as_reported": "accepted as reported", "waiver_requested": "waiver requested",
     "not_a_breach": "marked not a breach", "breach": "confirmed a breach",
+    "ask_for_new_timeline": "asked for a new timeline", "note_and_watch": "noted it and kept watching",
 }
 
 
 def decision_words(decision: str | None) -> str:
-    """"approved", "marked not a breach": what was done, not the stored key. An unknown key reads as its words."""
+    """"approved", "marked not a breach": what was done, not the stored key. An unknown key reads as "decided"."""
     if not decision:
         return "decided"
-    return _PAST.get(decision, decision.replace("_", " "))
+    return _PAST.get(decision, "decided")
 
 
 def question_choice(evidence: dict[str, Any] | None, decision: str | None) -> str | None:
@@ -60,22 +60,49 @@ def document_type_words(doc_type: str | None) -> str:
     (`GET /words/document-types`) and keeps no list of its own."""
     if not doc_type:
         return "Not yet classified"
-    return DOCUMENT_TYPE_WORDS.get(doc_type, doc_type.replace("_", " ").capitalize())
+    return DOCUMENT_TYPE_WORDS.get(doc_type, DOCUMENT_TYPE_WORDS["other"])
 
 
 # Stored covenant-test notes in plain words: the one source for the client file's overview and covenants view.
 NOTE_WORDS = {"not_meaningful_cash_flow_positive": "Not meaningful: cash-flow positive"}
 
 
+# Final fix round (9 Dec 2026): every code a screen names is named from one of these tables. A code a table does not
+# list is left out, or a neutral phrase stands in; it is never printed, and never printed with its separators
+# replaced. `backend/tests/squad/test_no_code_on_screen.py` holds each table to the codes the code base can produce.
+AGENT_WORDS = {
+    "intake": "Intake agent", "spreading": "Spreading agent", "certificate_reader": "Certificate reader agent",
+    "borrowing_base_reader": "Borrowing base reader agent", "terms": "Terms agent", "covenant": "Covenant agent",
+    "early_warning": "Early warning agent", "review": "Review agent", "copilot": "Copilot", "squad": "Squad",
+}
+AGENT_UNKNOWN = "A Squad agent"
+
+
 def agent_words(recorded: str) -> str:
     """An agent's name in words: "Certificate reader agent". A name recorded with its version ("review@2") is the
     same agent. The one source for every screen that names an agent; the browser keeps no table."""
-    name = recorded.split("@")[0]
-    return "Copilot" if name == "copilot" else f"{name.replace('_', ' ').capitalize()} agent"
+    return AGENT_WORDS.get(recorded.split("@")[0], AGENT_UNKNOWN)
+
+
+# What an agent run was for: a label (Oversight, the client file's runs) and the trail's sentence for the same task.
+TASK_WORDS = {
+    "classify_documents": "Classify documents", "spread_statements": "Read the financial statements",
+    "read_certificate": "Read the compliance certificate", "read_borrowing_base": "Read the borrowing base certificate",
+    "extract_terms": "Read the loan agreement", "investigate_covenant_exception": "Look into a covenant exception",
+    "explain_signals": "Explain the early warning signals", "draft_review_commentary": "Draft the review commentary",
+    "answer_question": "Answer a question",
+}
+TASK_DONE_WORDS = {
+    "classify_documents": "Sorted the documents that arrived.", "spread_statements": "Read the figures from the statements.",
+    "read_certificate": "Read the compliance certificate.", "read_borrowing_base": "Read the borrowing base certificate.",
+    "extract_terms": "Read the loan agreement.", "investigate_covenant_exception": "Looked into the covenant exception.",
+    "explain_signals": "Explained the early warning signals.", "draft_review_commentary": "Drafted the review commentary.",
+    "answer_question": "Answered a question.",
+}
 
 
 def task_words(task: str) -> str:
-    return task.replace("_", " ").capitalize()
+    return TASK_WORDS.get(task, "")
 
 
 RUN_STATUS_WORDS = {"running": "Running", "completed": "Completed", "abstained": "Abstained", "failed": "Failed",
@@ -83,13 +110,146 @@ RUN_STATUS_WORDS = {"running": "Running", "completed": "Completed", "abstained":
 
 
 def run_status_words(status: str) -> str:
-    return RUN_STATUS_WORDS.get(status, status.replace("_", " ").capitalize())
+    return RUN_STATUS_WORDS.get(status, "")
+
+
+# Guardrail notes: which layer checked, what it found, and what was done about it. Every check and action the agents
+# and guardrails record (an AST scan in the guard test keeps these complete).
+GUARDRAIL_LAYER_WORDS = {
+    "narrative": "Figures in the text", "policy": "Bank policy", "quotes": "Quotes and citations",
+    "runtime": "The run itself", "scope": "Scope", "spreading": "Reading the statements", "terms": "Reading the terms",
+    "terms_drift": "Terms in force", "intake": "Filing documents", "gathering": "Gathering evidence",
+    "evidence": "Evidence", "agent": "The agent's note",
+}
+GUARDRAIL_CHECK_WORDS = {
+    # figures in text (guardrails/narrative.py and the agents that call it)
+    "figure_untraceable": "A figure did not trace to a stored fact",
+    "fact_unknown": "A fact referred to was not in scope",
+    "reference_malformed": "A fact reference could not be read",
+    "format_unknown": "A figure asked for a format that does not exist",
+    "format_wrong_for_unit": "A figure asked for a format that does not fit what it measures",
+    "reference_joined": "Text was joined onto a figure",
+    "number_in_words": "A quantity was written in words",
+    "number_check": "The figures in the answer were checked",
+    "no_facts": "The text referred to no stored fact",
+    "follow_up_has_figure": "A suggested follow-up stated a figure",
+    "empty_answer": "No answer was written",
+    "too_long": "The text was too long",
+    # policy (guardrails/policy.py)
+    "prohibited_phrase": "The text proposed an action reserved for a person",
+    "step_cap": "The run reached its limit of steps",
+    "resolve_requires_evidence": "A resolve needs a passing calculation and a verified citation",
+    "margin_floor": "The test misses its threshold by more than the policy allows",
+    # quotes and citations
+    "quote_not_on_page": "A quote was not on the page it cited",
+    "quote_too_short": "A quote was too short to find",
+    "page_not_readable": "A cited page could not be read",
+    "document_not_in_scope": "A cited document was not one the agent was given",
+    "document_not_supplied": "A cited document was not one the agent was given",
+    "no_grounding": "Nothing offered could be found on its page",
+    "no_claim_survived": "No quoted claim was found on its page",
+    # the run itself
+    "schema": "The answer did not come back in a form that could be checked",
+    "max_tokens": "The answer was cut off",
+    "refusal": "The model declined to answer",
+    "error": "The model could not be reached",
+    "no_answer": "No answer came back",
+    "failed": "The run stopped on an error", "refused": "The model declined to answer",
+    "abstained": "The agent abstained", "running": "The run had not finished", "completed": "The run finished",
+    # scope and evidence
+    "unknown_signal": "The answer named a signal code did not raise",
+    "ranking_incomplete": "The ranking left out a signal",
+    "unknown_calc_id": "The answer cited a calculation that is not on file",
+    # terms in force
+    "terms_unknown": "The terms behind the test could not be found",
+    "difference_unbacked": "A difference from the approved terms had no citation behind it",
+    "terms_differ_from_approved": "The document differs from the approved terms",
+    "no_terms_in_force": "No approved terms cover this period",
+    # reading statements
+    "not_in_template": "A line is not in the client's template",
+    "unknown_key": "A line the reader named does not exist",
+    "scale_quote": "The units phrase was not on the page",
+    "scale_not_understood": "The units phrase could not be understood",
+    "scale_millions": "The statements are in millions",
+    "scale_conflict": "The pages disagree on units",
+    # reading terms (agents/terms_agent.py `_REASONS`)
+    "step_superseded": "A later step replaced this one",
+    "no_figure_in_quote": "The quoted clause states no figure",
+    "no_figure": "The printed text is not a figure of the kind the term needs",
+    "ambiguous_figure": "More than one figure could be meant",
+    "printed_disagrees_with_quote": "The printed text is not what the clause states",
+    "date_unverified": "The date could not be read from the clause",
+    "not_supported": "The term does not fit a formula code can calculate",
+    "incomplete": "The row leaves out a choice it needs",
+    "plan_needed": "The covenant is measured against plan figures a person approves",
+    "duplicate": "The same term was reported twice",
+    "covenant_missing": "The covenant this step belongs to is not in the terms",
+    "amendment_not_applied": "Something cited to the amendment could not be verified",
+    "amendment_states_nothing": "No term was reported from the amendment",
+    "cap_not_reported": "The definition states a figure but no cap was reported",
+    # filing documents and gathering evidence
+    "audited_without_report": "Audited statements came without the auditor's report",
+    "gather_requested": "Evidence was asked for",
+    "note": "The agent left a note",
+}
+GUARDRAIL_ACTION_WORDS = {
+    "dropped": "Left out", "section_dropped": "Section left out", "claim_dropped": "Claim left out",
+    "citation_dropped": "Citation left out", "explanation_dropped": "Explanation left out",
+    "follow_up_dropped": "Follow-up left out", "left_out": "Left out", "retry": "Asked again", "abstain": "Abstained",
+    "refuse": "Refused", "refused": "Refused", "escalate": "Sent to a person", "person": "Sent to a person",
+    "flagged": "Flagged", "ignored": "Ignored", "skipped": "Skipped", "shown": "Shown",
+    "quality_changed": "Marked as a lower-quality read", "final_turn_forced": "Asked for a final answer",
+    "completed_by_code": "Completed by code", "no_draft": "No draft kept", "nothing_stored": "Nothing stored",
+    "passed": "Passed", "pass": "Passed", "changed": "Changed", "blocked": "Blocked",
+}
+GUARDRAIL_CHECK_UNKNOWN = "A check ran"
+
+
+def guardrail_check_words(check: Any) -> str:
+    return GUARDRAIL_CHECK_WORDS.get(str(check or ""), GUARDRAIL_CHECK_UNKNOWN)
+
+
+def guardrail_action_words(action: Any) -> str:
+    return GUARDRAIL_ACTION_WORDS.get(str(action or ""), "")
 
 
 def guardrail_note_words(note: dict[str, Any]) -> str:
-    """"figure untraceable · dropped": what a guardrail check found and did."""
-    check = str(note.get("check") or "").replace("_", " ")
-    return f"{check} · {note.get('action') or ''}".strip(" ·")
+    """"A figure did not trace to a stored fact · Left out": what a guardrail check found and what was done. An
+    action no table names is left out; a check no table names reads as "A check ran"."""
+    action = guardrail_action_words(note.get("action"))
+    return f"{guardrail_check_words(note.get('check'))}{f' · {action}' if action else ''}"
+
+
+def guardrail_note_out(note: dict[str, Any]) -> dict[str, Any]:
+    """A guardrail note as a screen shows it: the served words beside the codes the screen keys its marks by. The
+    detail is free text written by code; it is kept, as it was, for the case panel."""
+    return {**note, "layer_words": GUARDRAIL_LAYER_WORDS.get(str(note.get("layer") or ""), ""),
+            "check_words": guardrail_check_words(note.get("check")),
+            "action_words": guardrail_action_words(note.get("action"))}
+
+
+# An agent run's steps (`AgentStep.kind` and `.name`): the tool it called, the check that ran, or the model's turn.
+STEP_KIND_WORDS = {"model": "Model", "tool": "Tool", "guardrail": "Guardrail", "note": "Note"}
+TOOL_WORDS = {
+    "list_documents": "listed the documents", "search_documents": "searched the documents",
+    "read_page": "read a page", "find_borrower": "found the client", "borrower_overview": "read the client overview",
+    "covenant_tests": "read the covenant tests", "calculation_breakdown": "read a calculation",
+    "spread_lines": "read the spread", "metrics": "read the review metrics", "signals": "read the signals",
+    "work_items": "read the open cases", "borrowing_base_review": "read the borrowing base review",
+    "reporting_calendar": "read the reporting calendar", "terms": "read the terms", "review_sheet": "read the review sheet",
+    "portfolio_query": "searched the portfolio", "get_exception": "read the exception",
+    "list_terms_versions": "listed the terms versions", "list_unapproved_amendments": "listed amendments not yet approved",
+    "recalculate_under_version": "recalculated under other terms",
+    "recalculate_with_cited_change": "recalculated with a cited change", "search_lessons": "searched the lessons",
+    "response": "answered",
+}
+
+
+def step_words(kind: str, name: str, refused: bool) -> str:
+    """"Tool: read a page", "Guardrail: A quote was not on the page it cited, refused"."""
+    what = GUARDRAIL_CHECK_WORDS.get(name) if kind == "guardrail" else TOOL_WORDS.get(name)
+    head = STEP_KIND_WORDS.get(kind, "Step")
+    return f"{head}{f': {what}' if what else ''}{', refused' if refused else ''}"
 
 
 # The families of ledger events (the part of an action before its first dot), in the words the Oversight filter shows.
@@ -99,12 +259,54 @@ LEDGER_FAMILY_WORDS = {
     "user": "People", "agent": "Agent runs", "obligation": "Reporting obligations", "covenant": "Covenant tests",
     "signal": "Signals", "borrowing_base": "Borrowing base", "funding_event": "Funding events",
     "review": "Reviews", "action": "Actions", "package": "Review packages", "facility": "Facilities",
-    "borrower": "Clients",
+    "borrower": "Clients", "agent_spec": "Agent versions", "commentary": "Commentary", "reading": "Readings",
+    "review_meeting": "Review meetings", "review_sheet": "Review sheets", "snapshot": "Snapshots",
+    "spread": "Spreads", "package_schedule": "Package schedules", "signals": "Signals",
 }
+LEDGER_FAMILY_UNKNOWN = "Other events"
 
 
 def ledger_family_words(family: str) -> str:
-    return LEDGER_FAMILY_WORDS.get(family, family.replace("_", " ").capitalize())
+    return LEDGER_FAMILY_WORDS.get(family, LEDGER_FAMILY_UNKNOWN)
+
+
+# What happened, after the family ("Cases: decided"): every action the code base records (the guard test reads every
+# `ledger.record` call). An action not listed reads as its family alone.
+LEDGER_ACTION_WORDS = {
+    "action.raised": "raised", "action.status_changed": "status changed",
+    "agent.run_started": "run started", "agent.run_completed": "run completed", "agent.run_failed": "run failed",
+    "agent.run_abstained": "run abstained", "agent.run_refused": "run refused", "agent.tool_called": "tool used",
+    "agent.tool_refused": "tool refused", "agent_spec.registered": "version registered",
+    "auth.signed_in": "signed in", "auth.signed_out": "signed out", "auth.sign_in_failed": "sign-in refused",
+    "auth.locked_out": "locked out", "borrowing_base.reviewed": "reviewed", "clock.set": "set",
+    "commentary.written": "written", "copilot.asked": "asked", "covenant.judged_not_applicable": "judged not to apply",
+    "covenant.recommendation_recorded": "recommendation recorded", "covenant.tested": "tested",
+    "cycle.closed": "closed", "cycle.opened": "opened", "cycle.run_requested": "run asked for",
+    "cycle.stage_changed": "stage changed", "cycle.stage_failed": "stage stopped on an error",
+    "document.classified": "classified", "document.received": "received", "document.set_aside": "set aside",
+    "document.spreadsheet_unreadable": "spreadsheet could not be read",
+    "draft.created": "written", "draft.edited": "edited", "draft.sent": "sent", "draft.withdrawn": "withdrawn",
+    "fact.confirmed": "confirmed", "fact.corrected": "corrected", "fact.recorded": "recorded", "fact.rejected": "rejected",
+    "fact.results_recalculated": "results recalculated", "fact.results_retired": "results retired",
+    "fact.superseded": "superseded", "funding_event.recorded": "recorded", "funding_event.slipped": "slipped",
+    "funding_event.updated": "updated", "lesson.recorded": "taught to Squad", "obligation.overdue": "overdue",
+    "obligation.received": "received", "package.generated": "generated", "package.released": "released",
+    "package_schedule.created": "created", "package_schedule.not_generated": "not generated",
+    "package_schedule.ran": "ran", "reading.confirmed": "confirmed", "review_meeting.created": "created",
+    "review_meeting.phase_changed": "moved on", "review_sheet.approved": "approved",
+    "review_sheet.prepared": "prepared", "signal.acknowledged": "acknowledged", "signal.fired": "raised",
+    "signals.explained": "explained", "signals.refreshed": "refreshed", "snapshot.frozen": "frozen",
+    "spread.finalized": "finalised", "spread.finished": "finished", "terms.approved": "approved",
+    "terms.extracted": "read from the agreement", "terms.proposed": "proposed", "terms.rejected": "rejected",
+    "terms.superseded": "superseded", "user.created": "added", "work_item.assigned": "assigned",
+    "work_item.decided": "decided", "work_item.dismissed": "dismissed", "work_item.due_date_set": "due date set",
+    "work_item.raised": "raised", "work_item.signal_attached": "signal attached", "work_item.routed": "sent",
+    "work_item.returned": "returned", "work_item.evidence_attached": "document attached",
+    "work_item.gathering_failed": "evidence could not be gathered",
+}
+
+
+ACTOR_WORDS = {"system": "System", "person": "A person"}
 
 
 def actor_words(actor_type: str, actor_id: str, user_names: dict[str, str]) -> str:
@@ -112,13 +314,14 @@ def actor_words(actor_type: str, actor_id: str, user_names: dict[str, str]) -> s
     if actor_type == "agent":
         return agent_words(actor_id)
     if actor_type == "user":
-        return user_names.get(actor_id, "A person")
-    return "System"
+        return user_names.get(actor_id, ACTOR_WORDS["person"])
+    return ACTOR_WORDS["system"]
 
 
-def signal_words(rule: str) -> str:
-    """A signal rule in words, from the same published labels the review sheet and the briefing use."""
-    return SIGNAL_LABELS.get(rule) or rule.replace("_", " ").capitalize()
+def signal_words(rule: str) -> str | None:
+    """A signal rule in words, from the same published labels the review sheet and the briefing use; None for a rule
+    the labels do not name (every rule in `calc.signals.RULES` is named; the guard test holds them together)."""
+    return SIGNAL_LABELS.get(rule)
 
 
 STAGE_WORDS = {"awaiting_package": "Awaiting package", "intake": "Intake", "spreading": "Spreading",
@@ -138,13 +341,46 @@ _ROLE_WORDS = {k: v.lower() for k, v in ROLE_WORDS.items()}
 SEVERITY_WORDS = {"critical": "Critical", "high": "High", "medium": "Medium", "low": "Low"}
 # A covenant by its kind, used only where the client's terms and tests name no covenant with that id (fix round 1, I1):
 # a screen never shows the id itself.
+# In title case, as the terms name covenants ("Minimum Unrestricted Cash"), so the two never sit side by side in two
+# cases (final review m10).
 COVENANT_KIND_WORDS = {
-    "coverage": "Coverage ratio", "leverage": "Leverage ratio", "current_ratio": "Current ratio",
-    "min_tangible_net_worth": "Minimum tangible net worth", "min_liquidity": "Minimum liquidity",
-    "max_capex": "Maximum capital expenditure", "debt_to_tnw": "Debt to tangible net worth",
-    "min_unrestricted_cash": "Minimum unrestricted cash", "min_runway_months": "Minimum runway",
-    "revenue_vs_plan": "Revenue to plan", "custom": "A covenant",
+    "coverage": "Coverage Ratio", "leverage": "Leverage Ratio", "current_ratio": "Current Ratio",
+    "min_tangible_net_worth": "Minimum Tangible Net Worth", "min_liquidity": "Minimum Liquidity",
+    "max_capex": "Maximum Capital Expenditure", "debt_to_tnw": "Debt to Tangible Net Worth",
+    "min_unrestricted_cash": "Minimum Unrestricted Cash", "min_runway_months": "Minimum Runway",
+    "revenue_vs_plan": "Revenue to Plan", "custom": "A covenant",
 }
+
+
+# Review metrics by name (`calc/metrics.py` METRICS and _VENTURE, `metrics_service.EXTRA`, the plan ratio): the label
+# of a `metric.*` fact and of a named step in a calculation. Never the tidied name ("Rml", "Dso").
+METRIC_WORDS = {
+    "ebitda": "EBITDA", "total_debt": "Total debt", "senior_debt": "Senior debt", "tnw": "Tangible net worth",
+    "tangible_net_worth": "Tangible net worth", "working_capital": "Working capital", "current_ratio": "Current ratio",
+    "quick_ratio": "Quick ratio", "leverage": "Total debt to EBITDA", "senior_leverage": "Senior debt to EBITDA",
+    "interest_coverage": "Interest coverage", "dscr": "Debt service coverage", "fccr": "Fixed charge coverage",
+    "debt_to_tnw": "Liabilities to tangible net worth", "gross_margin": "Gross margin",
+    "ebitda_margin": "EBITDA margin", "net_margin": "Net margin", "dso": "Receivable days", "dio": "Inventory days",
+    "dpo": "Payable days", "revenue_growth_yoy": "Revenue growth on the year", "liquidity": "Liquidity",
+    "unrestricted_cash": "Unrestricted cash", "net_burn_t3m": "Net burn, trailing three months",
+    "vc_ebitda": "EBITDA (operating loss basis)", "avg_net_burn": "Average monthly net burn",
+    "revenue_ttm": "Revenue, trailing twelve months", "net_income_ttm": "Net income, trailing twelve months",
+    "cash": "Cash", "rml": "Runway", "plan_ratio": "Revenue to plan",
+}
+# A calculation by what it works out (`CalcRun.formula_key`), for the keys that are not a covenant, metric or signal.
+FORMULA_WORDS = {
+    "borrowing_base": "The borrowing base", "line_availability": "Availability on the line",
+    "borrowing_base.reconcile": "The borrowing base against the certificate",
+    "sum_of_printed_rows": "The printed rows, added up", "template_totals": "The statement totals",
+    "absent_lines_verified_by_footing": "Lines shown to be absent because the statement foots",
+}
+# Systems of record a figure can come from (`Fact.connector`).
+CONNECTOR_WORDS = {"core_loan_accounting": "Core loan accounting system",
+                   "credit_agent_squad.loan_record": "Credit Agent Squad loan record"}
+# A step in a calculation, by its operation.
+OP_WORDS = {"add": "Sum", "sub": "Difference", "div": "Ratio", "mul": "Product", "min": "Lesser of",
+            "max": "Greater of", "shift": "An earlier period", "addback": "Add-back", "const": "A fixed value"}
+FIGURE_UNNAMED = "A stored figure"
 
 
 def covenant_kind_words(code: str) -> str | None:
@@ -304,7 +540,6 @@ SCREEN_WORDS = {
     "loan_covenants": "Covenants tested",
     "loan_earlier": "Earlier terms",
     "loan_no_terms": "No terms are in force",
-    "review_title_placeholder": "Portfolio review",
     "trail_open_calculation": "Open the calculation",
     # Fix round 1 (m5): the rest of the Documents, Portfolio and client-file copy, served beside the rest
     "documents_loading": "Reading the documents.", "documents_failed": "The documents could not be loaded. Try again in a moment.",
@@ -329,6 +564,11 @@ SCREEN_WORDS = {
     "evaluation_source_workspace": "Run in this workspace",
     "evaluation_source_file": "From the answer key file",
     "compliant": "Compliant",
+    # Final fix round: neutral words where no table names a code (the code itself is never shown)
+    "line_unnamed": "A line not in the template", "hold_unknown": "A check on this figure did not pass.",
+    "addback": "Add-back", "figure_unnamed": "A stored figure", "section_unnamed": "A section",
+    "check_unnamed": "A check ran", "not_recorded": "Not recorded",
+    "review_title_hint": "Name the meeting", "review_create_needs": "Give the meeting a title, a date and a period to create it.",
 }
 
 
@@ -359,10 +599,12 @@ def label_tables() -> dict[str, Any]:
     }
 
 
-_UUID = re.compile(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b", re.IGNORECASE)
-_IDENTIFIER = re.compile(r"[a-z]+(?:_[a-z]+)*")
-_PLAIN_KEYS = frozenset({"kind", "status", "type", "role", "severity", "source", "state", "result"})
 _MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+# Drafts and documents by kind and source (ledger payloads), in words.
+DRAFT_KIND_WORDS = {"message": "Message", "reminder": "Reminder email",
+                    "demo_reminder": "Reminder email, for the demonstration", "evidence_request": "Request for a document"}
+DOCUMENT_SOURCE_WORDS = {"seed": "Loaded with the book", "upload": "Uploaded", "connector": "From a connected system"}
 
 
 def _date_words(iso: str) -> str:
@@ -374,11 +616,7 @@ def _date_words(iso: str) -> str:
 
 
 def stage_words(stage: str) -> str:
-    return _STAGE_WORDS.get(stage, stage.replace("_", " ").capitalize())
-
-
-def _plain(key: str) -> str:
-    return key.replace("_", " ")
+    return _STAGE_WORDS.get(stage, "")
 
 
 def subject_words(title: str, borrower_name: str) -> str:
@@ -399,6 +637,22 @@ def figure_free(text: str) -> bool:
     return not check_narrative(text, {})
 
 
+def _payload_words() -> dict[str, dict[str, dict[str, str]]]:
+    """The last resort for a payload nothing above describes: a kind, a status or a source, named only from the
+    table for that family of event. Anything else is left out (final fix round: no "kind equity round")."""
+    return {
+        "draft": {"kind": DRAFT_KIND_WORDS},
+        "funding_event": {"kind": FUNDING_KIND_WORDS, "status": FUNDING_STATUS_WORDS},
+        "cycle": {"type": CADENCE_WORDS},
+        "fact": {"kind": VERIFIED_BY_KIND_WORDS, "status": FACT_STATUS_WORDS},
+        "document": {"source": DOCUMENT_SOURCE_WORDS},
+        "action": {"status": ACTION_STATUS_WORDS},
+        "review_sheet": {"status": REVIEW_STATUS_WORDS},
+        "work_item": {"severity": SEVERITY_WORDS},
+        "signal": {"severity": SEVERITY_WORDS},
+    }
+
+
 def describe_event(action: str, payload: dict[str, Any] | None, document_title: str | None = None, *,
                    subject_name: Callable[[str], str | None] | None = None,
                    key_label: Callable[[str], str | None] | None = None) -> str:
@@ -406,7 +660,8 @@ def describe_event(action: str, payload: dict[str, Any] | None, document_title: 
     The one source for Oversight's ledger and the client file's history; the browser keeps no table of its own.
     `subject_name` names a covenant or reporting requirement by id (the client's terms and tests), and `key_label` a
     fact key; without them, or where they know nothing, a covenant is named by its kind and anything else is left
-    out. An id is never printed (fix round 1, I1)."""
+    out. An id is never printed (fix round 1, I1), and no code is printed with its separators replaced: every part
+    comes from a table of words, or is left out (final fix round, I2)."""
     payload = payload or {}
 
     def named(code: str) -> str | None:
@@ -431,17 +686,20 @@ def describe_event(action: str, payload: dict[str, Any] | None, document_title: 
     if covenant_words:
         parts.append(covenant_words)
     rule = text("rule") or text("rule_id")
-    if rule:
+    rule_words = signal_words(rule) if rule else None
+    if rule_words:
         subject_words = named(str(text("subject"))) if text("subject") else None
-        parts.append(f"{signal_words(rule)}{f' ({subject_words})' if subject_words else ''}")
+        parts.append(f"{rule_words}{f' ({subject_words})' if subject_words else ''}")
     if text("outcome"):
         outcome = str(text("outcome"))
-        parts.append(COVENANT_OUTCOME_WORDS.get(outcome, {}).get("label") or _plain(outcome))
-    if text("stage"):
-        def status(value: Any) -> str:
-            return _STAGE_STATUS_WORDS.get(str(value), str(value if value is not None else ""))
-        stage = str(text("stage"))
-        parts.append(f"{_STAGE_WORDS.get(stage, _plain(stage).capitalize())}: {status(payload.get('from'))} to {status(payload.get('to'))}")
+        outcome_words = COVENANT_OUTCOME_WORDS.get(outcome, {}).get("label") or BASE_OUTCOME_WORDS.get(outcome)
+        if outcome_words:
+            parts.append(outcome_words)
+    stage = _STAGE_WORDS.get(str(text("stage") or ""))
+    if stage:
+        before, after = (_STAGE_STATUS_WORDS.get(str(payload.get(k))) for k in ("from", "to"))
+        parts.append(f"{stage}: {before} to {after}" if before and after else
+                     f"{stage}: {after}" if after else stage)
     if text("document_type"):
         parts.append(document_type_words(text("document_type")))
     if text("period_end"):
@@ -451,8 +709,8 @@ def describe_event(action: str, payload: dict[str, Any] | None, document_title: 
     if text("received_date"):
         parts.append(f"received {_date_words(str(text('received_date')))}")
     if text("email"):
-        role = text("role")
-        parts.append(f"{text('email')}{f', {_ROLE_WORDS.get(role, _plain(role))}' if role else ''}")
+        role = _ROLE_WORDS.get(str(text("role") or ""))
+        parts.append(f"{text('email')}{f', {role}' if role else ''}")
     if document_title:
         parts.append(document_title)
     elif text("file_name"):
@@ -460,13 +718,14 @@ def describe_event(action: str, payload: dict[str, Any] | None, document_title: 
     if text("view"):
         parts.append(f"“{text('view')}”")
     if not parts and not action.startswith("agent."):
-        # Last resort, deterministic: a short list of keys that hold a kind or a state, in key order, and only a value
-        # that is a stored identifier (letters and underscores). Anything else in a payload (amounts, notes, ids, free text) is not shown here: a figure
-        # is shown only from a stored fact, and prose only where a branch above knows what it is.
-        for key in sorted(_PLAIN_KEYS & payload.keys()):
-            value = payload[key]
-            if isinstance(value, str) and _IDENTIFIER.fullmatch(value):  # a stored key such as equity_round, never prose or a figure
-                parts.append(f"{_plain(key)} {_plain(value)}")
+        # Last resort, deterministic: a kind, status or source, named from its family's table, in key order. Anything
+        # else in a payload (amounts, notes, ids, free text, a code no table names) is not shown: a figure is shown
+        # only from a stored fact, and prose only where a branch above knows what it is.
+        tables = _payload_words().get(action.partition(".")[0], {})
+        for key in sorted(tables):
+            value = payload.get(key)
+            if isinstance(value, str) and value in tables[key]:
+                parts.append(tables[key][value])
     return " · ".join(parts)
 
 
@@ -526,6 +785,8 @@ def document_kind(doc_type: str | None) -> str:
 
 
 def action_words(action: str) -> str:
-    """A ledger action in words: "Cases: decided". The family is the part before the first dot."""
-    family, _, rest = action.partition(".")
-    return f"{ledger_family_words(family)}: {rest.replace('_', ' ')}" if rest else ledger_family_words(family)
+    """A ledger action in words: "Cases: decided". The family is the part before the first dot; an action the table
+    does not list reads as its family alone."""
+    family = ledger_family_words(action.partition(".")[0])
+    verb = LEDGER_ACTION_WORDS.get(action)
+    return f"{family}: {verb}" if verb else family
