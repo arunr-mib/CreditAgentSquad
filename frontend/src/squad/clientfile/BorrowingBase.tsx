@@ -59,7 +59,7 @@ export function BorrowingBase({ borrower }: { borrower: BorrowerRow }) {
       {reviews.data.length > 1 ? (
         <div className="sq-field">
           <label htmlFor="bb-review">Review</label>
-          <select id="bb-review" value={selected.id} onChange={(e) => setChosen(e.target.value)}>
+          <select id="bb-review" className="sq-input" value={selected.id} onChange={(e) => setChosen(e.target.value)}>
             {reviews.data.map((r) => <option key={r.id} value={r.id}>{formatDate(r.period_end)} · {(r as { outcome_label?: string }).outcome_label ?? r.outcome}</option>)}
           </select>
         </div>

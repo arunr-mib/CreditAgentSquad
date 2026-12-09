@@ -326,6 +326,7 @@ SCREEN_WORDS = {
 REVIEW_STATUS_WORDS = {"draft": "Draft, not yet approved", "ready": "Ready for review", "reviewed": "Reviewed",
                        "released": "Released"}
 ACTION_STATUS_WORDS = {"open": "Open", "in_progress": "In progress", "done": "Done", "cancelled": "Cancelled"}
+PACKAGE_SCOPE_WORDS = {"borrower": "Client", "portfolio": "Portfolio", "meeting": "Meeting"}
 COMMENTARY_SECTION_WORDS = {"summary": "Summary", "performance": "Financial performance", "covenants": "Covenants",
                             "collateral": "Collateral", "risks": "Risks", "outlook": "Outlook", "note": "Note"}
 
@@ -344,7 +345,7 @@ def label_tables() -> dict[str, Any]:
         "facility_types": FACILITY_TYPE_WORDS, "document_kinds": DOCUMENT_KIND_WORDS,
         "document_standings": DOCUMENT_STANDING_WORDS, "screen": SCREEN_WORDS,
         "review_statuses": REVIEW_STATUS_WORDS, "action_statuses": ACTION_STATUS_WORDS,
-        "commentary_sections": COMMENTARY_SECTION_WORDS,
+        "commentary_sections": COMMENTARY_SECTION_WORDS, "package_scopes": PACKAGE_SCOPE_WORDS,
     }
 
 

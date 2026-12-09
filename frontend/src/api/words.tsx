@@ -36,6 +36,7 @@ export interface WordTables {
   review_statuses: Record<string, string>;
   action_statuses: Record<string, string>;
   commentary_sections: Record<string, string>;
+  package_scopes: Record<string, string>;
   /** Words a screen shows that are not a code's label: empty states, filters, the client file's "not on file" line. */
   screen: Record<string, string>;
 }

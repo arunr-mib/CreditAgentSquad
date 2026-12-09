@@ -242,6 +242,8 @@ ul.sq-sr { list-style: none; margin: 0; padding: 0; }
 .sq-approvalcase > .sq-case { margin-top: 8px; }
 .sq-option:has(input:checked) { border-color: var(--sq-ink); outline: 2px solid var(--sq-ink); outline-offset: -1px; background: var(--sq-sunk); }
 .sq-option input { accent-color: var(--sq-ink); }
+/* Fix round 1 (m3): every checkbox and radio in the ink, never the browser's blue, in both looks */
+.sq-root input[type='checkbox'], .sq-root input[type='radio'] { accent-color: var(--sq-ink); }
 .sq-back { display: inline-block; margin-bottom: 12px; }
 .sq-approvalcase { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .sq-approvalcase > .sq-case, .sq-approvalcase > .sq-casehead { align-self: stretch; }

@@ -2,9 +2,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { API, ApiError, errorMessage, get, post } from '@/api/client';
 import { useCycles } from '@/api/hooks';
+import { word } from '@/api/words';
 import { useAuth } from '@/auth/context';
 import { Button, Card, CardHeader, formatDate, Select, StatusDot } from '@/design';
-import { formatTimestamp, humanize, periodEnded, periodOption } from '@/domain/labels';
+import { formatTimestamp, periodEnded, periodOption } from '@/domain/labels';
 import { cx } from '@/lib/cx';
 import type { BorrowerRow } from '@/api/schema';
 import { usePresence } from '../presence/Presence';
@@ -71,7 +72,7 @@ function PackageCard({ item }: { item: PackageRow }) {
     <Card data-package={item.id}>
       <CardHeader
         as="h3"
-        eyebrow={`${item.scope === 'borrower' ? 'Client' : humanize(item.scope)} package · ${periodEnded(item.period_end)}`}
+        eyebrow={`${word('package_scopes', item.scope)} package · ${periodEnded(item.period_end)}`}
         title={item.title}
         meta={
           <>
