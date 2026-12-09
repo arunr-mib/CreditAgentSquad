@@ -288,6 +288,10 @@ SCREEN_WORDS = {
     "loan_earlier": "Earlier terms",
     "loan_no_terms": "No terms are in force",
     "review_title_placeholder": "Portfolio review",
+    "review_room_lede": "Before the meeting: sheets and commentary. During: decisions and actions. After: actions followed "
+                        "to completion.",
+    "date_example": "For example 8 Dec 2026",
+    "date_invalid": "Write the date as 8 Dec 2026.",
     "no_recommendation": "No agent recommendation is attached. The evidence above was produced by code.",
     "no_recommendation_agents_off": "Agents are off here, so no agent has looked at this case. The evidence above was "
                                     "produced by code.",

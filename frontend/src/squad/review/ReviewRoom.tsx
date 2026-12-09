@@ -1,9 +1,11 @@
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { useMemo, useState, type FormEvent } from 'react';
 import { errorMessage } from '@/api/client';
+import { word } from '@/api/words';
 import {
   useActions,
   useBorrowers,
+  useClock,
   useCreateAction,
   useCreateMeeting,
   useCycles,
@@ -18,7 +20,7 @@ import {
 } from '@/api/hooks';
 import type { ActionRow, Meeting, ReviewSheetDetail } from '@/api/schema';
 import { useAuth } from '@/auth/context';
-import { Button, Card, CardHeader, formatDate, Input, PageHeader, Select, StatusDot, Stepper, type Step } from '@/design';
+import { Button, Card, CardHeader, formatDate, Input, Select, StatusDot, Stepper, type Step } from '@/design';
 import { humanize, outcomeOf, periodEnded, periodOption } from '@/domain/labels';
 import { cx } from '@/lib/cx';
 import { FactFigure } from '@/source/figures';
@@ -28,6 +30,7 @@ import { CasePanel } from '../case/CasePanel';
 import { useSignalWords } from '../DocType';
 import { clientFile, threadHref } from '../links';
 import { usePresence } from '../presence/Presence';
+import { DateField } from './DateField';
 
 /** What creating a meeting did, from the server's own count: it never says sheets were attached when none were. */
 export function meetingCreatedWords(sheetsAttached: number | undefined): string {
@@ -110,7 +113,9 @@ function NewMeeting({ periods }: { periods: string[] }) {
   const create = useCreateMeeting();
   const { say } = usePresence();
   const [title, setTitle] = useState('');
-  const [date, setDate] = useState('');
+  const today = useClock(true).data?.today ?? '';
+  const [picked, setDate] = useState<string | null>(null);
+  const date = picked ?? today; // the meeting date starts at the workspace's date until a person changes it
   const [period, setPeriod] = useState(periods[0] ?? '');
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -121,7 +126,7 @@ function NewMeeting({ periods }: { periods: string[] }) {
         onSuccess: (meeting) => {
           say(meetingCreatedWords((meeting as { sheets_attached?: number } | undefined)?.sheets_attached));
           setTitle('');
-          setDate('');
+          setDate(null);
         },
       },
     );
@@ -130,9 +135,9 @@ function NewMeeting({ periods }: { periods: string[] }) {
     <Card>
       <CardHeader as="h2" title="New review meeting" meta="Every review sheet for the period that has no meeting yet is attached" />
       <form onSubmit={submit} className="space-y-3 border-t border-hairline px-4 pt-3 pb-4">
-        <Input label="Title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Quarterly portfolio review" />
+        <Input label="Title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder={word('screen', 'review_title_placeholder')} />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <Input label="Meeting date" type="date" value={date} onChange={(event) => setDate(event.target.value)} />
+          <DateField label="Meeting date" value={date} onChange={setDate} />
           <Select label="Period reviewed" value={period} onValueChange={setPeriod} options={periods.map((value) => ({ value, label: periodOption(value) }))} />
         </div>
         {create.error ? (
@@ -398,7 +403,7 @@ function Actions({ meetingId }: { meetingId: string | undefined }) {
           <Select label="Client" value={borrowerId} onValueChange={setBorrowerId} options={[{ value: 'none', label: 'Choose a client' }, ...(borrowers.data ?? []).map((row) => ({ value: row.id, label: row.name }))]} />
           <Input label="Action" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="What must be done" />
           <Select label="Owner" value={owner} onValueChange={setOwner} options={[{ value: 'none', label: 'No owner yet' }, ...(users.data ?? []).map((user) => ({ value: user.id, label: user.name }))]} />
-          <Input label="Due" type="date" value={due} onChange={(event) => setDue(event.target.value)} />
+          <DateField label="Due" value={due} onChange={setDue} />
           <Button type="submit" variant="primary" disabled={create.isPending || borrowerId === 'none' || !title.trim()}>
             Raise the action
           </Button>
@@ -432,7 +437,10 @@ export function ReviewRoom() {
 
   return (
     <div data-ready={meetings.data ? '' : undefined} className="space-y-5">
-      <PageHeader eyebrow="Credit Squad" title="Review room" meta={<span>Before the meeting: sheets and commentary. During: decisions and actions. After: actions followed to completion.</span>} />
+      <header>
+        <h1 className="sq-h1">Review room</h1>
+        <p className="sq-muted">{word('screen', 'review_room_lede')}</p>
+      </header>
       <Load query={meetings} what="The review meetings" rows={6}>
         {(rows) => (
           <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_400px]">
@@ -479,8 +487,7 @@ export function ReviewRoom() {
       {search.sheet ? sheet.error ? <ErrorNotice error={sheet.error} what="The review sheet" onRetry={() => void sheet.refetch()} /> : sheet.data ? <Sheet sheet={sheet.data} /> : null : null}
       <Actions meetingId={selected?.id} />
       <p className="text-caption text-ink-500">
-        Commentary drafted by an agent is marked as a draft until a person approves it. Figures in commentary are stored facts: each opens its source. Textual notes from the meeting are
-        not captured here yet.
+        Commentary drafted by an agent is marked as a draft until a person approves it. Figures in commentary are stored facts: each opens its source.
       </p>
     </div>
   );

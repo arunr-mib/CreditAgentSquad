@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { AuthContext } from '@/auth/context';
 import { ToastProvider, TooltipProvider } from '@/design';
@@ -25,6 +25,7 @@ vi.mock('@/api/hooks', () => ({
   useBorrowers: () => q([{ id: 'b1', code: 'LES', name: 'Larkspur Environmental Services' }]),
   useActions: () => q([]),
   useUsers: () => q([]),
+  useClock: () => q({ today: '2026-12-08' }),
   useCreateMeeting: m, useSetMeetingPhase: m, useCreateAction: m, useSetActionStatus: m,
 }));
 vi.mock('../case/CasePanel', () => ({ CasePanel: ({ workItemId }: { workItemId: string }) => <p>case {workItemId}</p> }));
@@ -68,6 +69,42 @@ describe('ReviewRoom in Squad', () => {
     expect(screen.queryByRole('button', { name: /move to/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Create the meeting' })).not.toBeInTheDocument();
     expect(container.textContent).not.toMatch(/portfolio manager|credit officer|credit analyst/i);
+  });
+});
+
+describe('the Review room in the Squad look (look audit, Review room)', () => {
+  it('has the Squad page header, a neutral title placeholder and no notes sentence', async () => {
+    const { container } = mount(['view', 'manage_actions'], '/review-room');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Review room' })).toHaveClass('sq-h1');
+    expect(container.textContent).not.toMatch(/CREDIT SQUAD/);
+    expect(container.textContent).not.toMatch(/Textual notes/);
+    expect(screen.getByLabelText('Title')).toHaveAttribute('placeholder', 'Portfolio review');
+  });
+
+  it('shows dates as 8 Dec 2026, never mm/dd/yyyy, starting the meeting date at the workspace date', async () => {
+    const { container } = mount(['view', 'manage_actions'], '/review-room');
+    const date = await screen.findByLabelText('Meeting date');
+    expect(date).toHaveValue('8 Dec 2026');
+    expect(container.querySelector('input[type="date"]')).toBeNull();
+    fireEvent.change(date, { target: { value: '2026-11-30' } });
+    fireEvent.blur(date);
+    expect(date).toHaveValue('30 Nov 2026');
+    fireEvent.change(date, { target: { value: 'next week' } });
+    fireEvent.blur(date);
+    expect(date).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByText('Write the date as 8 Dec 2026.')).toBeInTheDocument();
+  });
+});
+
+describe('reading a typed date', () => {
+  it('reads 8 Dec 2026, 8 December 2026 and 2026-12-08, and nothing else', async () => {
+    const { readDay } = await import('../review/DateField');
+    expect(readDay('8 Dec 2026')).toBe('2026-12-08');
+    expect(readDay(' 8 december 2026 ')).toBe('2026-12-08');
+    expect(readDay('2026-12-08')).toBe('2026-12-08');
+    expect(readDay('31 Feb 2026')).toBeNull();
+    expect(readDay('12/08/2026')).toBeNull();
+    expect(readDay('')).toBeNull();
   });
 });
 
