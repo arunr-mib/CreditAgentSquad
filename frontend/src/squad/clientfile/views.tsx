@@ -93,7 +93,7 @@ export function Overview({ borrower }: Props) {
                   <tr key={`${t.agent_name}|${t.task}`}>
                     <th scope="row">{t.agent_label} · {t.task_label} <span className="sq-faint">since {formatDate(t.since)}</span></th>
                     <td className="sq-num">{t.checked}</td><td className="sq-num">{t.right}</td><td className="sq-num">{t.corrected}</td><td className="sq-num">{t.unreviewed}</td>
-                    <td>{t.last_correction_at ? formatDate(t.last_correction_at) : <span className="sq-faint" aria-label="No correction yet">–</span>}</td>
+                    <td>{t.last_correction_at ? formatDate(t.last_correction_at) : <span className="sq-faint" aria-label={word('screen', 'terms_no_correction')}>–</span>}</td>
                   </tr>
                 ))}
               </tbody>
@@ -119,7 +119,7 @@ export function Overview({ borrower }: Props) {
 function MeasureCard({ series }: { series: MeasureSeries }) {
   const first = series.points[0];
   const last = series.points.at(-1);
-  const end = (p: MeasurePoint | undefined) => (!p ? null : p.fact ? <FactFigure fact={p.fact} /> : <span className="sq-faint">{p.note ?? 'Not measured'}</span>);
+  const end = (p: MeasurePoint | undefined) => (!p ? null : p.fact ? <FactFigure fact={p.fact} /> : <span className="sq-faint">{p.note ?? word('screen', 'not_measured')}</span>);
   return (
     <>
       <span data-measure-now className="sq-measurenow"><MeasureNow series={series} /></span>
@@ -196,7 +196,7 @@ export function Covenants({ borrower }: Props) {
             return (
               <tr key={t.id}>
                 <th scope="row">{t.covenant_name}{t.terms_version ? <span className="sq-faint"> · terms v{t.terms_version.version}</span> : null}</th>
-                <td className="sq-num">{t.value_fact_id && facts[t.value_fact_id] ? <FactFigure fact={facts[t.value_fact_id]} align="column" /> : <Absent align="column" reason={note ?? 'Not measured'} />}</td>
+                <td className="sq-num">{t.value_fact_id && facts[t.value_fact_id] ? <FactFigure fact={facts[t.value_fact_id]} align="column" /> : <Absent align="column" reason={note ?? word('screen', 'not_measured')} />}</td>
                 <td className="sq-num">{t.reported_fact_id && facts[t.reported_fact_id] ? <FactFigure fact={facts[t.reported_fact_id]} align="column" /> : <Absent align="column" reason="Not reported" />}</td>
                 <td className="sq-num">{t.threshold_fact_id && facts[t.threshold_fact_id] ? <FactFigure fact={facts[t.threshold_fact_id]} align="column" /> : <Absent align="column" />}</td>
                 <td className="sq-num">{t.headroom_fact_id && facts[t.headroom_fact_id] ? <FactFigure fact={facts[t.headroom_fact_id]} align="column" /> : <Absent align="column" />}</td>

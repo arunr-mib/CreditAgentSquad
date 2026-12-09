@@ -306,6 +306,15 @@ SCREEN_WORDS = {
     "loan_no_terms": "No terms are in force",
     "review_title_placeholder": "Portfolio review",
     "trail_open_calculation": "Open the calculation",
+    # Fix round 1 (m5): the rest of the Documents, Portfolio and client-file copy, served beside the rest
+    "documents_loading": "Reading the documents.", "documents_failed": "The documents could not be loaded. Try again in a moment.",
+    "documents_missing": "That document is not on file for this client.", "documents_file": "File a document",
+    "documents_empty": "No document is on file for this client.", "documents_filter": "Filter the documents",
+    "documents_col_document": "Document", "documents_col_type": "Type", "documents_col_received": "Received",
+    "documents_col_open": "Open", "documents_period_ended": "Period ended", "documents_set_aside": "set aside",
+    "documents_image_only": "image only", "portfolio_mine_only": "Only my clients",
+    "portfolio_none_yours": "None of these clients is yours.", "portfolio_no_analyst": "No analyst",
+    "terms_no_correction": "No correction yet", "not_measured": "Not measured",
     "signin_use": "Use",
     "portfolio_status": "Status",
     "review_room_lede": "Before the meeting: sheets and commentary. During: decisions and actions. After: actions followed "

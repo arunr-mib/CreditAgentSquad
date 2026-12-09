@@ -106,8 +106,9 @@ def _short_title(title: str, period_end: date | None) -> str:
 
 
 def _standing(d: Document) -> str:
-    """Held: set aside, or not yet classified, so it waits for a person. Everything else is on file."""
-    return "held" if d.status == "rejected" or not d.doc_type else "on_file"
+    """Held: set aside, not yet classified, or a scan with no readable text (its figures are held for a person, m7),
+    so it waits for a person. Everything else is on file."""
+    return "held" if d.status in ("rejected", "image_only") or not d.doc_type else "on_file"
 
 
 def document_shelf(db: Session, borrower: Borrower) -> dict[str, Any]:

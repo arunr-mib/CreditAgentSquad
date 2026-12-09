@@ -138,10 +138,22 @@ describe('Documents (look batch 3, W28)', () => {
     within(kind).getByRole('button', { name: 'Other 1' }).click();
     await vi.waitFor(() => expect(screen.queryByRole('button', { name: 'Open MRR report, October 2026' })).not.toBeInTheDocument());
     expect(screen.getByRole('button', { name: 'Open Odd one' })).toBeInTheDocument();
-    within(screen.getByRole('group', { name: 'Standing' })).getByRole('button', { name: 'On file 1' }).click();
+    // fix round 1 (m10): with another filter on, a chip's unfiltered count would not match the rows, so it is not shown
+    within(screen.getByRole('group', { name: 'Standing' })).getByRole('button', { name: 'On file' }).click();
     expect(await screen.findByText('No document matches these filters.')).toBeInTheDocument();
     screen.getByRole('button', { name: 'Show every document' }).click();
     expect(await screen.findByRole('button', { name: 'Open MRR report, October 2026' })).toBeInTheDocument();
+  });
+
+  it('shows a filter’s counts only while no other filter is on (fix round 1, m10)', async () => {
+    mount('/clients/QFL/file/documents');
+    const kind = await screen.findByRole('group', { name: 'Kind' });
+    const standing = screen.getByRole('group', { name: 'Standing' });
+    expect(within(standing).getByRole('button', { name: 'Held for a person 1' })).toBeInTheDocument();
+    within(kind).getByRole('button', { name: 'Other 1' }).click();
+    await vi.waitFor(() => expect(within(standing).getByRole('button', { name: 'Held for a person' })).toBeInTheDocument());
+    expect(within(standing).queryByText('1')).not.toBeInTheDocument();
+    expect(within(kind).getByRole('button', { name: 'Statements 1' })).toBeInTheDocument(); // its own filter: still counted
   });
 
   it('opens a document from its row', async () => {

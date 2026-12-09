@@ -17,13 +17,15 @@ const NO_PERIOD = 'none';
 const sw = (key: string) => word('screen', key);
 
 /** One row of filter choices: each with the server's count, the chosen one pressed. Counts are never re-counted here. */
-function Chips({ label, value, onChange, all, options }: { label: string; value: string; onChange: (v: string) => void; all: number; options: ShelfFacet[] }) {
+/** A filter's chips. `counted` is false while another filter is on: the served counts are over every document, so they
+ * would not match the rows shown (fix round 1, m10); the browser counts nothing, so the numbers are left out. */
+function Chips({ label, value, onChange, all, options, counted }: { label: string; value: string; onChange: (v: string) => void; all: number; options: ShelfFacet[]; counted: boolean }) {
   return (
     <div className="sq-chips" role="group" aria-label={label}>
       <span className="sq-chiplabel" aria-hidden>{label}</span>
       {[{ id: ALL, label: sw('documents_all'), count: all }, ...options].map((o) => (
         <button key={o.id} type="button" className="sq-chip" aria-pressed={value === o.id} onClick={() => onChange(o.id)}>
-          {o.label} <span className="sq-chipcount">{o.count}</span>
+          {o.label}{counted ? <> <span className="sq-chipcount">{o.count}</span></> : null}
         </button>
       ))}
     </div>
@@ -54,8 +56,8 @@ export function Documents({ borrower }: { borrower: BorrowerRow }) {
     opened.current = visit;
     source.open({ type: 'document', documentId: doc.id, page: search.page ?? 1, quote: search.quote ?? null, title: doc.title, borrowerCode: borrower.code });
   }, [rows, search.document, search.page, search.quote, source, borrower.code, nav]);
-  if (shelf.isPending) return <p role="status" className="sq-muted">Reading the documents.</p>;
-  if (shelf.error || !shelf.data) return <p role="alert">The documents could not be loaded. Try again in a moment.</p>;
+  if (shelf.isPending) return <p role="status" className="sq-muted">{sw('documents_loading')}</p>;
+  if (shelf.error || !shelf.data) return <p role="alert">{sw('documents_failed')}</p>;
   const { total, kinds, standings, periods } = shelf.data;
   const missing = Boolean(search.document) && !rows.some((d) => d.id === search.document);
   const periodKey = (p: string | null) => p ?? NO_PERIOD;
@@ -65,27 +67,28 @@ export function Documents({ borrower }: { borrower: BorrowerRow }) {
   const groups = periods.map((p) => ({ key: periodKey(p.period_end), period: p.period_end, docs: shown.filter((d) => d.period_end === p.period_end) }))
     .filter((g) => g.docs.length > 0);
   const filtered = kind !== ALL || standing !== ALL || period !== ALL;
+  const periodCounted = kind === ALL && standing === ALL;
   const clear = () => { setKind(ALL); setStanding(ALL); setPeriod(ALL); };
   return (
     <div className="sq-docs">
-      {missing ? <p role="alert">That document is not on file for this client.</p> : null}
+      {missing ? <p role="alert">{sw('documents_missing')}</p> : null}
       <div className="sq-viewhead">
         <h2 className="sq-h2 sq-viewtitle">Documents <span className="sq-faint">· {total}</span></h2>
-        {can('upload_document') ? <button type="button" className="sq-btn sq-btn-sm" onClick={() => setUploading((u) => !u)} aria-expanded={uploading}>File a document</button> : null}
+        {can('upload_document') ? <button type="button" className="sq-btn sq-btn-sm" onClick={() => setUploading((u) => !u)} aria-expanded={uploading}>{sw('documents_file')}</button> : null}
       </div>
       {uploading && can('upload_document') ? <UploadDocument borrowerId={borrower.id} code={borrower.code} onClose={() => setUploading(false)} /> : null}
-      {total === 0 ? <p className="sq-muted">No document is on file for this client.</p> : (
+      {total === 0 ? <p className="sq-muted">{sw('documents_empty')}</p> : (
         <>
-          <div className="sq-filters" aria-label="Filter the documents" role="search">
-            <Chips label={sw('documents_kind')} value={kind} onChange={setKind} all={total} options={kinds} />
-            {standings.length > 1 ? <Chips label={sw('documents_standing')} value={standing} onChange={setStanding} all={total} options={standings} /> : null}
+          <div className="sq-filters" aria-label={sw('documents_filter')} role="search">
+            <Chips label={sw('documents_kind')} value={kind} onChange={setKind} all={total} options={kinds} counted={standing === ALL && period === ALL} />
+            {standings.length > 1 ? <Chips label={sw('documents_standing')} value={standing} onChange={setStanding} all={total} options={standings} counted={kind === ALL && period === ALL} /> : null}
             <label className="sq-chips">
               <span className="sq-chiplabel">{sw('documents_period')}</span>
               <select className="sq-input sq-select" value={period} onChange={(e) => setPeriod(e.target.value)}>
-                <option value={ALL}>{sw('documents_all_periods')} ({total})</option>
+                <option value={ALL}>{sw('documents_all_periods')}{periodCounted ? ` (${total})` : ''}</option>
                 {periods.map((p) => (
                   <option key={periodKey(p.period_end)} value={periodKey(p.period_end)}>
-                    {p.period_end ? formatDate(p.period_end) : sw('documents_no_period')} ({p.count})
+                    {p.period_end ? formatDate(p.period_end) : sw('documents_no_period')}{periodCounted ? ` (${p.count})` : ''}
                   </option>
                 ))}
               </select>
@@ -96,18 +99,18 @@ export function Documents({ borrower }: { borrower: BorrowerRow }) {
           ) : (
             <div className="sq-tablewrap">
               <table className="sq-table sq-doctable" aria-label="Documents">
-                <thead><tr><th scope="col">Document</th><th scope="col">Type</th><th scope="col">Received</th><th scope="col"><span className="sq-sr">Open</span></th></tr></thead>
+                <thead><tr><th scope="col">{sw('documents_col_document')}</th><th scope="col">{sw('documents_col_type')}</th><th scope="col">{sw('documents_col_received')}</th><th scope="col"><span className="sq-sr">{sw('documents_col_open')}</span></th></tr></thead>
                 {groups.map((g) => (
                   <Fragment key={g.key}>
                     <tbody>
-                      <tr className="sq-grouprow"><th scope="rowgroup" colSpan={4}>{g.period ? `Period ended ${formatDate(g.period)}` : sw('documents_no_period')}</th></tr>
+                      <tr className="sq-grouprow"><th scope="rowgroup" colSpan={4}>{g.period ? `${sw('documents_period_ended')} ${formatDate(g.period)}` : sw('documents_no_period')}</th></tr>
                       {g.docs.map((d) => {
                         const open = () => source.open({ type: 'document', documentId: d.id, page: 1, title: d.title, borrowerCode: borrower.code });
                         return (
                           <tr key={d.id} className="sq-rowlink" onClick={open}>
                             <th scope="row">
                               <button type="button" className="sq-rowbtn" aria-label={`Open ${d.title}`} onClick={(e) => { e.stopPropagation(); open(); }}>{d.short_title}</button>
-                              {d.standing === 'held' ? <span className="sq-faint"> · {d.status === 'rejected' ? 'set aside' : word('document_standings', 'held')}</span> : null}
+                              {d.standing === 'held' ? <span className="sq-faint"> · {d.status === 'rejected' ? sw('documents_set_aside') : d.status === 'image_only' ? sw('documents_image_only') : word('document_standings', 'held')}</span> : null}
                             </th>
                             <td><DocType type={d.doc_type} /></td>
                             <td className="sq-nowrap">{d.received_date ? formatDate(d.received_date) : <span className="sq-faint" aria-label={sw('date_not_recorded')}>–</span>}</td>

@@ -340,3 +340,12 @@ def test_a_case_with_no_analyst_ages_from_the_workspace_date_it_was_raised(db, w
     clock.set_today(db, date(2025, 1, 9))
     rows = [r for r in build_approvals(db, world["officer"]) if r["work_item_id"] == str(item.id)]
     assert rows[0]["age_words"] == "waiting 3 days"
+
+
+# Fix round 1 (m7): a scan with no readable text waits for a person (its figures are held), so it is held, not on file.
+def test_an_image_only_document_is_held(db, world):
+    from app.squad.client_file import document_shelf
+    _doc(db, world["borrower"], 1, "monthly_financials", date(2026, 10, 31), "Management financial statements",
+         status="image_only")
+    shelf = document_shelf(db, world["borrower"])
+    assert [r["standing"] for r in shelf["documents"]] == ["held"]
