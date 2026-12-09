@@ -157,6 +157,13 @@ journey('palette: Ctrl K reaches any client by name, from any screen', async ({ 
   await page.waitForURL(new RegExp(`/clients/${first.code}$`));
 });
 
+// "Only my clients" is on by default on My Portfolio (look audit 31): these journeys read every client's row.
+async function showAllClients(page) {
+  await page.locator('[data-ready]').waitFor();
+  const mine = page.getByRole('checkbox', { name: 'Only my clients' });
+  if ((await mine.count()) > 0 && (await mine.isChecked())) await mine.uncheck();
+}
+
 journey('portfolio: every client appears once, by measure, and each row opens its own thread', async ({ page }) => {
   await signIn(page, ANALYST);
   await page.getByRole('link', { name: /my portfolio/i }).click();
@@ -167,6 +174,7 @@ journey('portfolio: every client appears once, by measure, and each row opens it
   assert(all.length === borrowers.length && new Set(all.map((r) => r.code)).size === all.length, 'a client is missing or listed twice');
   for (const r of all.slice(0, 3)) {
     await page.goto(`${BASE}/portfolio`);
+    await showAllClients(page);
     await page.getByRole('link', { name: r.name, exact: true }).click();
     await page.waitForURL(new RegExp(`/clients/${r.code}$`));
     await page.getByRole('heading', { level: 1, name: r.name }).waitFor();
@@ -181,6 +189,7 @@ journey('portfolio: every client row shows what its client file shows as the lat
   const all = data.sections.flatMap((s) => s.rows);
   await page.goto(`${BASE}/portfolio`);
   await page.locator('[data-ready]').waitFor();
+  await showAllClients(page);
   const shown = {};
   for (const r of all) shown[r.code] = (await page.locator(`tr[data-borrower="${r.code}"] [data-measure-cell]`).innerText()).trim();
   let mismatches = 0;

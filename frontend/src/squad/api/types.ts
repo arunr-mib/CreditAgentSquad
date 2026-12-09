@@ -170,7 +170,11 @@ export interface MeasurePoint { period_end: string; fact: FactSummary | null; no
 export interface MeasureSeries { kind: 'rml' | 'headroom'; label: string; points: MeasurePoint[] }
 export interface FundingEventRow { id: string; kind: string; amount: string; expected_close: string; status: string; evidence_document_ids: string[] }
 
-export interface PortfolioRow { borrower_id: string; code: string; name: string; analyst: string | null; mine: boolean; open: number; measure: MeasureSeries }
+export interface PortfolioRow {
+  borrower_id: string; code: string; name: string; analyst: string | null; mine: boolean; open: number; measure: MeasureSeries;
+  /** the most severe open case, served with its words; null when nothing is open */
+  status?: 'critical' | 'high' | 'medium' | 'low' | null; status_words?: string | null;
+}
 export interface PortfolioSection { template_id: 'vc-1' | 'ci-1'; title: string; measure_label: string; rows: PortfolioRow[] }
 export interface Habit { id: string; text: string; by: string; at: string }
 export interface LessonRow extends Habit { topic: string; tag: string | null; work_item_id: string | null }

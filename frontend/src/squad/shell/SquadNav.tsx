@@ -45,6 +45,12 @@ export function SquadNav({ collapsed, onToggle, needs, showApprovals, openClient
         <Presentation size={18} aria-hidden />
         <span className="sq-navlabel">Review room</span>
       </Link>
+      {oversight ? (
+        <Link to="/oversight" className="sq-navlink" title="Oversight" aria-current={pathname.startsWith('/oversight') ? 'page' : undefined}>
+          <Landmark size={18} aria-hidden />
+          <span className="sq-navlabel">Oversight</span>
+        </Link>
+      ) : null}
       {openClients.length > 0 && collapsed ? (
         <button type="button" className="sq-navlink sq-navbtn" onClick={onToggle} title="Clients with open cases"
           aria-label={`Clients with open cases: ${openClients.length}`}>
@@ -63,12 +69,6 @@ export function SquadNav({ collapsed, onToggle, needs, showApprovals, openClient
             </Link>
           ))}
         </nav>
-      ) : null}
-      {oversight ? (
-        <Link to="/oversight" className="sq-navlink" title="Oversight" aria-current={pathname.startsWith('/oversight') ? 'page' : undefined}>
-          <Landmark size={18} aria-hidden />
-          <span className="sq-navlabel">Oversight</span>
-        </Link>
       ) : null}
       <div className="sq-navfoot">
         <span className="sq-avatar" title={userName}>{initials}</span>

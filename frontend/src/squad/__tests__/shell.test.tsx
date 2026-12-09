@@ -61,6 +61,15 @@ describe('SquadNav', () => {
     expect(await screen.findByRole('link', { name: 'Review room' })).toHaveAttribute('href', '/review-room');
   });
 
+  it('places Oversight with the places, before the list of clients (look audit, spec §3)', async () => {
+    mountNav({ oversight: true, openClients: [{ borrower_id: 'b1', code: 'DMR', name: 'Datamarrow Inc', open: 2 }] as never });
+    const oversight = await screen.findByRole('link', { name: 'Oversight' });
+    const clients = screen.getByRole('navigation', { name: 'Clients with open cases' });
+    expect(oversight.compareDocumentPosition(clients) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const review = screen.getByRole('link', { name: 'Review room' });
+    expect(review.compareDocumentPosition(oversight) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('lists oversight only for the roles that have it', async () => {
     const { unmount } = mountNav({ oversight: false });
     await screen.findByRole('link', { name: /my portfolio/i });

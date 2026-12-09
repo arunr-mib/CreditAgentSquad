@@ -194,3 +194,22 @@ def test_a_seeded_item_note_says_why_it_is_held_and_never_says_stand_in():
     for item_type in [*SEEDED_ITEMS, "something.else"]:
         words = _seeded_note({}, {"type": item_type}, "spreading")
         assert words and "stand-in" not in words.lower() and "live run" not in words.lower(), item_type
+
+
+# My Portfolio (audit 31): the most consequential open status first, served in words; then the measure, lowest first.
+def test_the_portfolio_lists_the_most_consequential_status_first_with_its_words(db, world):
+    from app.squad.portfolio import build_portfolio
+
+    from .test_portfolio import _venture
+
+    low = _venture(db, "LOW", "Lowmeadow Bio, Inc.", "3.0")
+    _venture(db, "MID", "Midfield Labs, Inc.", "9.0")
+    crit = _venture(db, "CRT", "Crestline Robotics, Inc.", "30.0")
+    raise_item(db, borrower_id=crit.id, item_type="covenant.breach", title="t", severity="critical",
+               question="How should the bank respond?", allowed_decisions=["waiver_requested"])
+    raise_item(db, borrower_id=low.id, item_type="test.portfolio", title="t", severity="low",
+               question="Is this fine?", allowed_decisions=["yes"])
+    venture = next(s for s in build_portfolio(db, world["analyst"])["sections"] if s["template_id"] == "vc-1")
+    rows = [r for r in venture["rows"] if r["code"] in {"LOW", "MID", "CRT"}]
+    assert [r["code"] for r in rows] == ["CRT", "LOW", "MID"]
+    assert [(r["status"], r["status_words"]) for r in rows] == [("critical", "Critical"), ("low", "Low"), (None, None)]

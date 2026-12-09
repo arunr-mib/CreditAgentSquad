@@ -160,7 +160,7 @@ describe('Measure', () => {
     const { container } = render(<TrendBars points={points} label="Runway (months)" />);
     const bars = container.querySelectorAll('.sq-bar');
     expect(bars).toHaveLength(2);
-    expect(bars[1]).toHaveClass('sq-bar-none');
+    expect(bars[1]).toHaveClass('sq-bar-dash');
     expect((bars[1] as HTMLElement).style.height).toBe('');
     expect(container.querySelector('.sq-bars')?.textContent).toBe('');
   });

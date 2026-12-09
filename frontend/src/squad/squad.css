@@ -168,7 +168,8 @@
 .sq-mono { font-family: 'JetBrains Mono Variable', monospace; font-size: var(--sq-text-12); }
 .sq-bars { display: inline-flex; align-items: flex-end; gap: 3px; height: 28px; vertical-align: middle; }
 .sq-bar { width: 8px; background: var(--sq-ink3); border-radius: 0; }
-.sq-bar-none { height: 100%; background: transparent; border: 1px dashed var(--sq-line-strong); }
+.sq-bar-dash { height: 2px; background: var(--sq-line-strong); } /* unmeasured: a dash on the baseline, never a bar */
+.sq-small { font-size: var(--sq-text-12); }
 .sq-bar-low { height: 4px; background: var(--sq-bad); }
 .sq-tag-breach { border-color: var(--sq-bad); color: var(--sq-bad); font-weight: 600; }
 .sq-tag-attention { border-color: var(--sq-warn); color: var(--sq-warn); font-weight: 600; }
