@@ -3,11 +3,11 @@ by the read model, so the browser neither sorts by its own rule nor counts. "Nee
 (`rules.needs`); every other group is where an item already lands in the briefing."""
 from datetime import UTC, datetime, timedelta
 
+from app.agents.covenant import ITEM_TYPES as COVENANT_AGENT_ITEMS
 from app.core import clock
 from app.domain.routing import route_work_item
 from app.domain.work_items import raise_item
 from app.squad.briefing import build_briefing
-from app.agents.covenant import ITEM_TYPES as COVENANT_AGENT_ITEMS
 from app.squad.cases import build_approvals, build_case
 from app.squad.threads import build_thread
 
