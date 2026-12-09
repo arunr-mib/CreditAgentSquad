@@ -73,12 +73,14 @@ describe('ReviewRoom in Squad', () => {
 });
 
 describe('the Review room in the Squad look (look audit, Review room)', () => {
-  it('has the Squad page header, a neutral title placeholder and no notes sentence', async () => {
+  // final review m12: the placeholder is a hint, not a value that reads as filled in (this pinned 'Portfolio review')
+  it('has the Squad page header, a hint for a title, says why Create is disabled, and no notes sentence', async () => {
     const { container } = mount(['view', 'manage_actions'], '/review-room');
     expect(await screen.findByRole('heading', { level: 1, name: 'Review room' })).toHaveClass('sq-h1');
     expect(container.textContent).not.toMatch(/CREDIT SQUAD/);
     expect(container.textContent).not.toMatch(/Textual notes/);
-    expect(screen.getByLabelText('Title')).toHaveAttribute('placeholder', 'Portfolio review');
+    expect(screen.getByLabelText('Title')).toHaveAttribute('placeholder', 'Name the meeting');
+    expect(screen.getByRole('button', { name: 'Create the meeting' })).toHaveAccessibleDescription('Give the meeting a title, a date and a period to create it.');
   });
 
   it('shows dates as 8 Dec 2026, never mm/dd/yyyy, starting the meeting date at the workspace date', async () => {

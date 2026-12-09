@@ -135,7 +135,7 @@ function NewMeeting({ periods }: { periods: string[] }) {
     <Card>
       <CardHeader as="h2" title="New review meeting" meta="Every review sheet for the period that has no meeting yet is attached" />
       <form onSubmit={submit} className="space-y-3 border-t border-hairline px-4 pt-3 pb-4">
-        <Input label="Title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder={word('screen', 'review_title_placeholder')} />
+        <Input label="Title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder={word('screen', 'review_title_hint')} />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <DateField label="Meeting date" value={date} onChange={setDate} />
           <Select label="Period reviewed" value={period} onValueChange={setPeriod} options={periods.map((value) => ({ value, label: periodOption(value) }))} />
@@ -145,9 +145,15 @@ function NewMeeting({ periods }: { periods: string[] }) {
             The server said: “{errorMessage(create.error)}”
           </Notice>
         ) : null}
-        <Button type="submit" variant="primary" disabled={create.isPending || !title.trim() || !date || !period}>
-          {create.isPending ? 'Creating' : 'Create the meeting'}
-        </Button>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="submit" variant="primary" disabled={create.isPending || !title.trim() || !date || !period} aria-describedby={!create.isPending && (!title.trim() || !date || !period) ? 'review-create-needs' : undefined}>
+            {create.isPending ? 'Creating' : 'Create the meeting'}
+          </Button>
+          {/* a disabled button says why (final review m12) */}
+          {!create.isPending && (!title.trim() || !date || !period) ? (
+            <span id="review-create-needs" className="text-caption text-ink-600">{word('screen', 'review_create_needs')}</span>
+          ) : null}
+        </div>
       </form>
     </Card>
   );

@@ -76,4 +76,18 @@ describe('the look chosen in the workspace', () => {
     expect(localStorage.getItem(LAST_LOOK_KEY)).toBe('warm');
     expect(localStorage.getItem('squad.look.u1')).toBe('warm');
   });
+
+  // final review m8: the commercial and industrial clients' analyst holds breaches only he can send (send first)
+  it('offers Theo Lindqvist, the analyst who sends the commercial and industrial breaches', () => {
+    render(signedOut(<SignIn />));
+    const theo = within(screen.getByRole('list')).getByRole('button', { name: /Theo Lindqvist/ });
+    expect(theo).toHaveTextContent('Credit Analyst');
+  });
+
+  // final review m13: the role is not said twice when the title already says it
+  it('does not repeat a role the title already says', () => {
+    render(signedOut(<SignIn />));
+    const theo = within(screen.getByRole('list')).getByRole('button', { name: /Theo Lindqvist/ });
+    expect(within(theo).getAllByText(/credit analyst/i)).toHaveLength(1);
+  });
 });

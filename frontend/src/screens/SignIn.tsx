@@ -97,7 +97,8 @@ export function SignIn() {
                     <span className="sq-signin-name">{user.name}</span>
                     <span className="sq-signin-what">
                       <span className="sq-muted">{user.title}</span>
-                      <span className="sq-faint sq-small">{roleLabel(user.role)}</span>
+                      {/* the role only when the title does not already say it (final review m13) */}
+                      {roleLabel(user.role).toLowerCase() !== user.title.toLowerCase() ? <span className="sq-faint sq-small">{roleLabel(user.role)}</span> : null}
                     </span>
                     <span className="sq-signin-use" aria-hidden>{word('screen', 'signin_use')}</span>
                   </button>

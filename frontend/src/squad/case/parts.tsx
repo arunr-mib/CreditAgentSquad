@@ -200,7 +200,8 @@ export function Evidence({ item, code, headingLevel: Heading, omitKeyFigures = f
           <ul className="mt-1.5 border-t border-hairline">
             {withheld.map((entry, index) => (
               <li key={`${entry.section ?? 'section'}-${index}`} className="border-b border-hairline py-1.5 text-body">
-                <span className="font-medium text-ink">{word('commentary_sections', entry.section ?? 'summary')}</span>
+                {/* a withheld entry with no section is "A section", never labelled as the summary (final review m5) */}
+                <span className="font-medium text-ink">{(entry.section ? word('commentary_sections', entry.section) : '') || word('screen', 'section_unnamed')}</span>
                 {entry.withheld_by ? <span className="text-ink-600"> · withheld by the {entry.withheld_by}</span> : null}
                 {entry.reason ? <span className="block text-ink-600">{entry.reason}</span> : null}
               </li>
@@ -228,7 +229,7 @@ export function Evidence({ item, code, headingLevel: Heading, omitKeyFigures = f
             {lines.map((line) => (
               <tr key={line.line} className="border-b border-hairline last:border-b-0">
                 <th scope="row" className="py-1 text-left font-regular text-ink-700">
-                  {line.label ?? ''}
+                  {line.label || word('screen', 'line_unnamed')}
                 </th>
                 <td className="py-1 text-right">
                   <SourcedFigure
