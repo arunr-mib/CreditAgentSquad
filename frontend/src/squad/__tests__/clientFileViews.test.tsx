@@ -110,7 +110,7 @@ describe('History (look audit 29)', () => {
       ev(1, '2026-12-08T08:00:00Z', 'System', 'Cycle opened'),
     ];
     mount(<History borrower={borrower} />);
-    const days = await screen.findAllByRole('heading', { level: 3 });
+    const days = await screen.findAllByRole('heading', { level: 2 }); // the next level under the client's h1 (axe heading-order)
     expect(days.map((d) => d.textContent)).toEqual(['9 Dec 2026', '8 Dec 2026']);
     const first = within(screen.getByRole('region', { name: '9 Dec 2026' })).getAllByRole('listitem');
     expect(first.map((li) => li.querySelector('.sq-eventactor')?.textContent ?? null)).toEqual(['Priya Raman · ', 'System · ', null]);

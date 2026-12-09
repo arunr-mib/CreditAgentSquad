@@ -364,7 +364,7 @@ export function History({ borrower }: Props) {
         <div className="sq-history" aria-label="History">
           {days.map((d) => (
             <section key={d.day} aria-label={formatDate(d.day)}>
-              <h3 className="sq-dayhead">{formatDate(d.day)}</h3>
+              <h2 className="sq-dayhead">{formatDate(d.day)}</h2>
               <ol className="sq-plainlist sq-events">
                 {d.events.map((e, i) => {
                   const actor = e.actor_label ?? e.actor_name ?? e.actor_type;
