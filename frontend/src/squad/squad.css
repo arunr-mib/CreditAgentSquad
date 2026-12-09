@@ -258,3 +258,66 @@ ul.sq-sr { list-style: none; margin: 0; padding: 0; }
 .sq-needsword { color: var(--sq-ink); font-weight: 600; font-size: var(--sq-text-13); white-space: nowrap; }
 .sq-dot-none { background: transparent; }
 .sq-oneline { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Look batch 3: the client file. A view's heading with its served count and its one action; filters as pressed chips
+   with the server's counts; rows that are the link (hover tint and a chevron), titles in regular ink. */
+.sq-viewhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 10px; }
+.sq-viewtitle { margin: 0; }
+.sq-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin: 0 0 12px; }
+.sq-chips { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.sq-chiplabel { font-size: var(--sq-text-13); color: var(--sq-ink2); margin-right: 2px; }
+.sq-chip { height: 28px; padding: 0 10px; border-radius: var(--sq-radius-control); border: 1px solid var(--sq-line-strong); background: var(--sq-surface); color: var(--sq-ink); font: inherit; font-size: var(--sq-text-13); cursor: pointer; white-space: nowrap; }
+.sq-chip:hover { background: var(--sq-sunk); }
+.sq-chip[aria-pressed='true'] { background: var(--sq-ink); border-color: var(--sq-ink); color: var(--sq-on-ink); }
+.sq-chip:focus-visible, .sq-rowbtn:focus-visible, .sq-select:focus-visible { outline: 2px solid var(--sq-ink); outline-offset: 2px; }
+.sq-chipcount { font-variant-numeric: tabular-nums; opacity: 1; color: inherit; margin-left: 2px; }
+.sq-select { height: 28px; font-size: var(--sq-text-13); padding: 0 6px; }
+.sq-grouprow th { padding-top: 16px; font-size: var(--sq-text-13); font-weight: 600; color: var(--sq-ink2); border-bottom: 1px solid var(--sq-line-strong); }
+.sq-rowlink { cursor: pointer; }
+.sq-rowlink:hover { background: var(--sq-sunk); }
+.sq-rowbtn { background: none; border: 0; padding: 0; font: inherit; color: var(--sq-ink); font-weight: 400; text-align: left; cursor: pointer; }
+.sq-rowlink:hover .sq-rowbtn { text-decoration: underline; text-underline-offset: 3px; }
+.sq-table th[scope='row'] { font-weight: 400; }
+.sq-chev { width: 24px; color: var(--sq-ink3); text-align: right; }
+/* Overview: two columns, each card as tall as its content (look audit 20); the Run button is an ink button with its
+   note under it, never squeezed beside it (audit 30). */
+.sq-overview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.sq-overview .sq-h2 { margin-top: 0; }
+.sq-span { grid-column: 1 / -1; }
+@media (max-width: 760px) { .sq-overview { grid-template-columns: minmax(0, 1fr); } }
+.sq-notonfile { margin: 4px 2px 0; font-size: var(--sq-text-13); }
+.sq-cycleline { margin: 0; }
+.sq-runstage { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--sq-line); }
+.sq-runnote { margin: 0; font-size: var(--sq-text-13); color: var(--sq-ink2); }
+.sq-measurenow { display: block; font-size: var(--sq-text-20); font-weight: 600; }
+.sq-trend { display: flex; align-items: flex-end; gap: 12px; margin-top: 10px; font-size: var(--sq-text-13); }
+.sq-trendend { display: inline-flex; flex-direction: column; gap: 2px; white-space: nowrap; }
+.sq-trendlast { align-items: flex-end; }
+.sq-trenddate { font-size: var(--sq-text-12); }
+/* Spreads: totals stand out; the header stays while the rows scroll (audit 21). Covenants: exceptions in colour, a
+   quiet check for compliant (audit 22). Loans: a term list (audit 25). History: by day (audit 29). */
+.sq-nowrap { white-space: nowrap; }
+.sq-tablewrap-tall { max-height: calc(100vh - 220px); overflow: auto; }
+.sq-sticky th { position: sticky; top: 0; z-index: 1; background: var(--sq-ground); }
+.sq-total th[scope='row'], .sq-total td { font-weight: 600; border-top: 1px solid var(--sq-line-strong); }
+.sq-attention { color: var(--sq-warn); font-weight: 600; }
+.sq-okmark { display: inline-flex; align-items: center; color: var(--sq-ink3); }
+.sq-terms { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; margin: 0; font-variant-numeric: tabular-nums; }
+.sq-terms > div { display: contents; }
+.sq-terms dt { color: var(--sq-ink2); }
+.sq-terms dd { margin: 0; text-align: right; }
+.sq-termlist { align-items: flex-end; }
+.sq-h3 { font-size: var(--sq-text-13); font-weight: 600; color: var(--sq-ink2); margin: 14px 0 4px; }
+.sq-inlinecheck { margin: 0 0 12px; font-size: var(--sq-text-13); color: var(--sq-ink2); }
+.sq-dayhead { font-size: var(--sq-text-13); font-weight: 600; color: var(--sq-ink2); margin: 16px 0 6px; padding-bottom: 4px; border-bottom: 1px solid var(--sq-line); }
+.sq-history > section:first-child .sq-dayhead { margin-top: 0; }
+.sq-event { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 10px; align-items: baseline; }
+.sq-event .sq-time { margin-left: 0; }
+.sq-eventactor { font-weight: 600; }
+.sq-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 16px 0; }
+.sq-emptytitle { margin: 0; font-size: var(--sq-text-17); font-weight: 600; color: var(--sq-ink); }
+.sq-empty > p { margin: 0; }
+/* the client file's signals: a dot only where severity calls for action, as on home (batch 2 review M1) */
+.sq-signals .sq-dotmark.sq-sev-medium, .sq-signals .sq-dotmark.sq-sev-low { background: transparent; border: none; }
+.sq-table td.sq-chev { vertical-align: middle; }
+.sq-chev svg { display: block; margin-left: auto; }

@@ -253,6 +253,7 @@ EVENT_WORDS = {
 # document filters. Served with the tables so the browser keeps no copy of its own (CLAUDE.md, labels from the server).
 SCREEN_WORDS = {
     "not_on_file": "Not on file yet",
+    "date_not_recorded": "No date recorded",
     "overview_exposure": "exposure figures",
     "overview_signals": "open signals",
     "overview_track_record": "an agent track record",

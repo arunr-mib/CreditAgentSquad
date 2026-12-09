@@ -537,6 +537,9 @@ export interface LedgerEvent {
   action_label?: string;
   /** Who acted, in words (a person's name, an agent's name, "System"). */
   actor_label?: string;
+  /** A client's history only: what happened, said once ("Case raised"), and the UTC day it was recorded. */
+  event_label?: string;
+  day?: string;
 }
 
 export interface LedgerVerification {

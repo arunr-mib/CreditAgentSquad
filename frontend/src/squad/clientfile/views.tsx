@@ -1,22 +1,20 @@
 // frontend/src/squad/clientfile/views.tsx
-import { Link, useRouterState, useSearch } from '@tanstack/react-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from '@tanstack/react-router';
+import { Check } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import {
-  useActions, useBorrowerCovenants, useBorrowerOverview, useBorrowerTerms, useDocuments, useFactsById,
+  useActions, useBorrowerCovenants, useBorrowerOverview, useBorrowerTerms, useFactsById,
   useReviewSheet, useReviewSheets, useSignals, useSpread, useTimeline,
 } from '@/api/hooks';
-import type { BorrowerRow, FactSummary } from '@/api/schema';
-import { word } from '@/api/words';
-import { useAuth } from '@/auth/context';
+import type { BorrowerRow, FactSummary, LedgerEvent } from '@/api/schema';
+import type { MeasurePoint, MeasureSeries } from '../api/types';
+import { asWords, word } from '@/api/words';
 import { formatDate } from '@/design';
 import { outcomeOf } from '@/domain/labels';
 import { RunStage } from '@/squad/clientfile/RunStage';
-import { UploadDocument } from '@/squad/clientfile/UploadDocument';
 import { Commentary } from '@/squad/clientfile/review/Commentary';
-import { useSource } from '@/source/context';
 import { Absent, FactFigure, SourcedFigure } from '@/source/figures';
 import { useDocumentTypeWords, useFundingEvents, useLessons, useMeasure, useTrackRecord } from '../api/hooks';
-import { DocType } from '../DocType';
 import { SignalList } from './SignalList';
 import { Time } from '../thread/Time';
 import { BorrowingBase } from './BorrowingBase';
@@ -31,6 +29,8 @@ function Failed({ what }: { what: string }) {
   return <p role="alert">{what} could not be loaded. Try again in a moment.</p>;
 }
 
+/** The client file's overview (look audit 20): two columns, each card as tall as its content. A card with nothing in it
+ * is not drawn; what is missing is said once, in one line at the end, in the server's words. */
 export function Overview({ borrower }: Props) {
   const overview = useBorrowerOverview(borrower.id);
   const measure = useMeasure(borrower.id);
@@ -40,66 +40,97 @@ export function Overview({ borrower }: Props) {
   if (overview.isPending) return <Loading what="the overview" />;
   if (overview.error || !overview.data) return <Failed what="The overview" />;
   const { exposure, cycle } = overview.data;
+  const hasExposure = Object.keys(exposure).length > 0;
+  const signalRows = signals.data ?? [];
+  const trackRows = track.data ?? [];
+  const lessonRows = lessons.data ?? [];
+  // only what has loaded and is empty is said to be missing; a list still loading is neither drawn nor listed
+  const missing = [
+    !hasExposure ? 'overview_exposure' : null,
+    signals.data && signalRows.length === 0 ? 'overview_signals' : null,
+    track.data && trackRows.length === 0 ? 'overview_track_record' : null,
+    lessons.data && lessonRows.length === 0 ? 'overview_lessons' : null,
+  ].filter((k): k is string => k !== null);
   return (
-    <div className="sq-filegrid">
-      <section className="sq-card" aria-label="Exposure">
-        <h2 className="sq-h2">Exposure</h2>
-        {Object.keys(exposure).length === 0 ? <p className="sq-muted">No exposure figure is stored for this client.</p> : (
+    <div className="sq-overview">
+      <section className="sq-card" aria-label="This cycle">
+        <h2 className="sq-h2">This cycle</h2>
+        {cycle ? (
+          <>
+            <p className="sq-cycleline">Period ended {formatDate(cycle.period_end)} · {cycle.status === 'closed' ? 'closed' : `at ${(cycle.stage_label ?? cycle.stage).toLowerCase()}`}</p>
+            {cycle.status !== 'closed' ? <RunStage cycle={cycle} code={borrower.code} /> : null}
+          </>
+        ) : <p className="sq-muted">No cycle has been opened for this client yet.</p>}
+      </section>
+      <section className="sq-card" aria-label={measure.data?.label ?? 'Measure'} data-measure>
+        <h2 className="sq-h2">{measure.data?.label ?? 'Measure'}</h2>
+        {measure.data ? <MeasureCard series={measure.data} /> : <Loading what="the measure" />}
+      </section>
+      {hasExposure ? (
+        <section className="sq-card" aria-label="Exposure">
+          <h2 className="sq-h2">Exposure</h2>
           <dl className="sq-defs">
             {Object.entries(exposure).map(([key, fact]) => (
               <div key={key}><dt>{fact?.label ?? key}</dt><dd>{fact ? <FactFigure fact={fact} /> : <Absent />}</dd></div>
             ))}
           </dl>
-        )}
-      </section>
-      <section className="sq-card" aria-label={measure.data?.label ?? 'Measure'} data-measure>
-        <h2 className="sq-h2">{measure.data?.label ?? 'Measure'}</h2>
-        {measure.data ? (
-          <>
-            <span data-measure-now><MeasureNow series={measure.data} /></span>
-            <TrendBars points={measure.data.points} label={measure.data.label} />
-          </>
-        ) : <Loading what="the measure" />}
-      </section>
-      <section className="sq-card" aria-label="This cycle">
-        <h2 className="sq-h2">This cycle</h2>
-        {cycle ? (
-          <>
-            <p>Period ended {formatDate(cycle.period_end)} · {cycle.status === 'closed' ? 'closed' : `at ${(cycle.stage_label ?? cycle.stage).toLowerCase()}`}</p>
-            {cycle.status !== 'closed' ? <RunStage cycle={cycle} code={borrower.code} /> : null}
-          </>
-        ) : <p className="sq-muted">No cycle has been opened for this client yet.</p>}
-      </section>
-      <section className="sq-card" aria-label="Signals">
-        <h2 className="sq-h2">Signals</h2>
-        {(signals.data ?? []).length === 0 ? <p className="sq-muted">No open signal.</p> : (
-          <SignalList signals={signals.data ?? []} />
-        )}
-      </section>
-      <section className="sq-card" aria-label="Track record">
-        <h2 className="sq-h2">Track record</h2>
-        {(track.data ?? []).length === 0 ? <p className="sq-muted">No figure has been read for this client yet.</p> : (
-          <table className="sq-table">
-            <thead><tr><th scope="col">Task</th><th scope="col" className="sq-num">Checked</th><th scope="col" className="sq-num">Right</th><th scope="col" className="sq-num">Corrected</th><th scope="col" className="sq-num">Not yet reviewed</th><th scope="col">Last correction</th></tr></thead>
-            <tbody>
-              {(track.data ?? []).map((t) => (
-                <tr key={`${t.agent_name}|${t.task}`}>
-                  <th scope="row">{t.agent_label} · {t.task_label} <span className="sq-faint">since {formatDate(t.since)}</span></th>
-                  <td className="sq-num">{t.checked}</td><td className="sq-num">{t.right}</td><td className="sq-num">{t.corrected}</td><td className="sq-num">{t.unreviewed}</td>
-                  <td>{t.last_correction_at ? formatDate(t.last_correction_at) : <span className="sq-faint">None</span>}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </section>
-      <section className="sq-card" aria-label="What Squad remembers">
-        <h2 className="sq-h2">What Squad remembers</h2>
-        {(lessons.data ?? []).length === 0 ? <p className="sq-muted">Nothing has been taught for this client yet.</p> : (
-          <ul className="sq-plainlist">{(lessons.data ?? []).map((l) => <li key={l.id}>{l.text} <span className="sq-faint">· {l.by}, <Time ts={l.at} /></span></li>)}</ul>
-        )}
-      </section>
+        </section>
+      ) : null}
+      {signalRows.length > 0 ? (
+        <section className="sq-card" aria-label="Signals">
+          <h2 className="sq-h2">Signals</h2>
+          <SignalList signals={signalRows} />
+        </section>
+      ) : null}
+      {trackRows.length > 0 ? (
+        <section className="sq-card sq-span" aria-label="Track record">
+          <h2 className="sq-h2">Track record</h2>
+          <div className="sq-tablewrap">
+            <table className="sq-table">
+              <thead><tr><th scope="col">Task</th><th scope="col" className="sq-num">Checked</th><th scope="col" className="sq-num">Right</th><th scope="col" className="sq-num">Corrected</th><th scope="col" className="sq-num">Not yet reviewed</th><th scope="col">Last correction</th></tr></thead>
+              <tbody>
+                {trackRows.map((t) => (
+                  <tr key={`${t.agent_name}|${t.task}`}>
+                    <th scope="row">{t.agent_label} · {t.task_label} <span className="sq-faint">since {formatDate(t.since)}</span></th>
+                    <td className="sq-num">{t.checked}</td><td className="sq-num">{t.right}</td><td className="sq-num">{t.corrected}</td><td className="sq-num">{t.unreviewed}</td>
+                    <td>{t.last_correction_at ? formatDate(t.last_correction_at) : <span className="sq-faint" aria-label="No correction yet">–</span>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ) : null}
+      {lessonRows.length > 0 ? (
+        <section className="sq-card" aria-label="What Squad remembers">
+          <h2 className="sq-h2">What Squad remembers</h2>
+          <ul className="sq-plainlist">{lessonRows.map((l) => <li key={l.id}>{l.text} <span className="sq-faint">· {l.by}, <Time ts={l.at} /></span></li>)}</ul>
+        </section>
+      ) : null}
+      {missing.length > 0 ? (
+        <p className="sq-faint sq-span sq-notonfile" data-not-on-file="">{word('screen', 'not_on_file')}: {missing.map((k) => word('screen', k)).join(', ')}.</p>
+      ) : null}
     </div>
+  );
+}
+
+/** The measure now (its stored figure with its source), then the trend bars between the first and the last period's
+ * stored figures, each with its source and its date, so the plot has a scale and no number of its own. */
+function MeasureCard({ series }: { series: MeasureSeries }) {
+  const first = series.points[0];
+  const last = series.points.at(-1);
+  const end = (p: MeasurePoint | undefined) => (!p ? null : p.fact ? <FactFigure fact={p.fact} /> : <span className="sq-faint">{p.note ?? 'Not measured'}</span>);
+  return (
+    <>
+      <span data-measure-now className="sq-measurenow"><MeasureNow series={series} /></span>
+      {series.points.length > 1 ? (
+        <div className="sq-trend">
+          <span className="sq-trendend">{end(first)}<span className="sq-faint sq-trenddate">{first ? formatDate(first.period_end) : null}</span></span>
+          <TrendBars points={series.points} label={series.label} />
+          <span className="sq-trendend sq-trendlast">{end(last)}<span className="sq-faint sq-trenddate">{last ? formatDate(last.period_end) : null}</span></span>
+        </div>
+      ) : null}
+    </>
   );
 }
 
@@ -113,13 +144,14 @@ export function Spreads({ borrower }: Props) {
   const lines = spread.data.lines.filter((l) => periods.some((p) => l.cells[p.period_end]));
   if (lines.length === 0) return <p className="sq-muted">Nothing has been spread for this client yet.</p>;
   return (
-    <div className="sq-tablewrap">
+    <div className="sq-tablewrap sq-tablewrap-tall">
       <table className="sq-table" aria-label="Spread">
-        <thead><tr><th scope="col">Line</th>{periods.map((p) => <th key={p.period_end} scope="col" className="sq-num">{formatDate(p.period_end)}{p.months ? ` · ${p.months} mo` : ''}</th>)}</tr></thead>
+        <thead className="sq-sticky"><tr><th scope="col">Line</th>{periods.map((p) => <th key={p.period_end} scope="col" className="sq-num sq-nowrap">{formatDate(p.period_end)}{p.months ? ` · ${p.months} mo` : ''}</th>)}</tr></thead>
         <tbody>
           {lines.map((l) => (
-            <tr key={l.key}>
-              <th scope="row">{l.label}</th>
+            // a total or subtotal (the server's `computed` line) stands out: semibold over a rule; line items are regular
+            <tr key={l.key} className={l.computed ? 'sq-total' : undefined}>
+              <th scope="row" className="sq-nowrap">{l.label}</th>
               {periods.map((p) => {
                 const cell = l.cells[p.period_end];
                 const fact: FactSummary | undefined = cell ? facts.data?.[cell.fact_id] : undefined;
@@ -131,6 +163,17 @@ export function Spreads({ borrower }: Props) {
       </table>
     </div>
   );
+}
+
+/** A covenant outcome in the server's words, coloured by meaning (look audit 22): a breach is a red capsule; a variance
+ * needs attention, so it is amber text; compliant in the earlier periods is a quiet check, its word for a screen reader,
+ * so the exceptions stand out of the wall of "Compliant". */
+function Outcome({ outcome, quiet = false }: { outcome: string; quiet?: boolean }) {
+  const label = outcomeOf(outcome).label;
+  if (outcome === 'breach' || outcome === 'breach_reported_compliant') return <span className="sq-tag sq-tag-breach">{label}</span>;
+  if (outcome === 'compliant_variance') return <span className="sq-attention">{label}</span>;
+  if (outcome === 'compliant' && quiet) return <span className="sq-okmark" title={label}><Check size={14} aria-hidden /><span className="sq-sr">{label}</span></span>;
+  return <>{label}</>;
 }
 
 export function Covenants({ borrower }: Props) {
@@ -157,7 +200,7 @@ export function Covenants({ borrower }: Props) {
                 <td className="sq-num">{t.reported_fact_id && facts[t.reported_fact_id] ? <FactFigure fact={facts[t.reported_fact_id]} align="column" /> : <Absent align="column" reason="Not reported" />}</td>
                 <td className="sq-num">{t.threshold_fact_id && facts[t.threshold_fact_id] ? <FactFigure fact={facts[t.threshold_fact_id]} align="column" /> : <Absent align="column" />}</td>
                 <td className="sq-num">{t.headroom_fact_id && facts[t.headroom_fact_id] ? <FactFigure fact={facts[t.headroom_fact_id]} align="column" /> : <Absent align="column" />}</td>
-                <td>{['breach', 'breach_reported_compliant'].includes(t.outcome) ? <span className="sq-tag sq-tag-breach">{outcomeOf(t.outcome).label}</span> : outcomeOf(t.outcome).label}</td>
+                <td><Outcome outcome={t.outcome} /></td>
               </tr>
             );
           })}
@@ -171,14 +214,14 @@ export function Covenants({ borrower }: Props) {
           <>
             <h2 className="sq-h2">Earlier periods</h2>
             <table className="sq-table" aria-label="Earlier periods">
-              <thead><tr><th scope="col">Covenant</th>{periods.map((p) => <th key={p} scope="col">{formatDate(p)}</th>)}</tr></thead>
+              <thead><tr><th scope="col">Covenant</th>{periods.map((p) => <th key={p} scope="col" className="sq-nowrap">{formatDate(p)}</th>)}</tr></thead>
               <tbody>
                 {names.map((name) => (
                   <tr key={name}>
                     <th scope="row">{name}</th>
                     {periods.map((p) => {
                       const t = tests.find((x) => x.covenant_name === name && x.period_end === p);
-                      return <td key={p}>{t ? outcomeOf(t.outcome).label : <span className="sq-faint">Not tested</span>}</td>;
+                      return <td key={p}>{t ? <Outcome outcome={t.outcome} quiet /> : <span className="sq-faint">Not tested</span>}</td>;
                     })}
                   </tr>
                 ))}
@@ -187,49 +230,6 @@ export function Covenants({ borrower }: Props) {
           </>
         );
       })()}
-    </div>
-  );
-}
-
-export function Documents({ borrower }: Props) {
-  const documents = useDocuments(borrower.id);
-  const { can } = useAuth();
-  const source = useSource();
-  const search = useSearch({ strict: false }) as { document?: string; page?: number; quote?: string };
-  const opened = useRef<string | undefined>(undefined);
-  const nav = useRouterState({ select: (s) => (s.location.state as { visit?: number }).visit }); // the drawer's link stamps each visit, so a second click on the same address opens it again
-  const [uploading, setUploading] = useState(false);
-  const rows = useMemo(() => documents.data ?? [], [documents.data]);
-  useEffect(() => {
-    const doc = rows.find((d) => d.id === search.document);
-    const visit = `${doc?.id}|${nav}`;
-    if (!doc || opened.current === visit) return;
-    opened.current = visit;
-    source.open({ type: 'document', documentId: doc.id, page: search.page ?? 1, quote: search.quote ?? null, title: doc.title, borrowerCode: borrower.code });
-  }, [rows, search.document, search.page, search.quote, source, borrower.code, nav]);
-  if (documents.isPending) return <Loading what="the documents" />;
-  if (documents.error) return <Failed what="The documents" />;
-  const missing = Boolean(search.document) && !rows.some((d) => d.id === search.document);
-  return (
-    <div>
-      {missing ? <p role="alert">That document is not on file for this client.</p> : null}
-      {can('upload_document') ? <button type="button" className="sq-btn" onClick={() => setUploading((u) => !u)} aria-expanded={uploading}>File a document</button> : null}
-      {uploading && can('upload_document') ? <UploadDocument borrowerId={borrower.id} code={borrower.code} onClose={() => setUploading(false)} /> : null}
-      {rows.length === 0 ? <p className="sq-muted">No document is on file for this client.</p> : (
-        <div className="sq-tablewrap"><table className="sq-table" aria-label="Documents">
-          <thead><tr><th scope="col">Document</th><th scope="col">Type</th><th scope="col">Period</th><th scope="col">Received</th></tr></thead>
-          <tbody>
-            {rows.map((d) => (
-              <tr key={d.id}>
-                <th scope="row"><button type="button" className="sq-link" aria-label={`Open ${d.title}`} onClick={() => source.open({ type: 'document', documentId: d.id, page: 1, title: d.title, borrowerCode: borrower.code })}>{d.title}</button>{d.status === 'rejected' ? <span className="sq-faint"> · set aside</span> : null}</th>
-                <td><DocType type={d.doc_type} /></td>
-                <td>{d.period_end ? formatDate(d.period_end) : <span className="sq-faint">None</span>}</td>
-                <td>{d.received_date ? formatDate(d.received_date) : <span className="sq-faint">Not recorded</span>}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table></div>
-      )}
     </div>
   );
 }
@@ -250,10 +250,10 @@ export function Funding({ borrower }: Props) {
             <th scope="row">{fundingKind(e.kind)}</th>
             <td className="sq-num">
               <SourcedFigure value={e.amount} unit="usd" kind="manual" label={`${fundingKind(e.kind)} amount`} align="column"
-                source={{ type: 'record', kind: 'manual', title: 'Funding event', value: e.amount, rows: [['Kind', fundingKind(e.kind)], ['Expected close', formatDate(e.expected_close)], ['Status', e.status]], note: 'Recorded by a person on the funding event; not read from a document.' }} />
+                source={{ type: 'record', kind: 'manual', title: 'Funding event', value: e.amount, rows: [['Kind', fundingKind(e.kind)], ['Expected close', formatDate(e.expected_close)], ['Status', word('funding_statuses', e.status)]], note: 'Recorded by a person on the funding event; not read from a document.' }} />
             </td>
             <td>{formatDate(e.expected_close)}</td>
-            <td>{e.status === 'slipped' ? <span className="sq-tag sq-tag-attention">Slipped</span> : e.status}</td>
+            <td>{e.status === 'slipped' ? <span className="sq-tag sq-tag-attention">{word('funding_statuses', e.status)}</span> : word('funding_statuses', e.status)}</td>
           </tr>
         ))}
       </tbody>
@@ -261,27 +261,49 @@ export function Funding({ borrower }: Props) {
   );
 }
 
+/** Each loan as a term list (look audit 25): label left, value right, tabular figures, each figure with its source;
+ * the terms in force, then any earlier versions, one line each. Codes read in the server's words. */
 export function Loans({ borrower }: Props) {
   const terms = useBorrowerTerms(borrower.id);
   if (terms.isPending) return <Loading what="the loans" />;
   if (terms.error || !terms.data) return <Failed what="The loans" />;
+  const sw = (key: string) => word('screen', key);
   return (
-    <div className="sq-filegrid">
-      {terms.data.map((loan) => (
-        <section key={loan.id} className="sq-card" aria-label={loan.name}>
-          <h2 className="sq-h2">{loan.name}</h2>
-          <p>
-            Commitment{' '}
-            <SourcedFigure value={loan.commitment} unit="usd" kind="system" label={`${loan.name} commitment`}
-              source={{ type: 'record', kind: 'system', title: loan.name, value: loan.commitment, rows: [['Loan', loan.code], ['Type', loan.facility_type.replace('_', ' ')]], note: 'From the loan record.' }} />
-          </p>
-          <ul className="sq-plainlist">
-            {loan.terms_versions.map((v) => (
-              <li key={v.id}>Terms v{v.version} · {v.in_force ? 'in force' : v.status}{v.approved_by_name ? ` · approved by ${v.approved_by_name}` : ''} · {v.covenants.map((c) => c.name).join(', ')}</li>
-            ))}
-          </ul>
-        </section>
-      ))}
+    <div className="sq-overview">
+      {terms.data.map((loan) => {
+        const inForce = loan.terms_versions.find((v) => v.in_force);
+        const earlier = loan.terms_versions.filter((v) => v !== inForce);
+        const type = word('facility_types', loan.facility_type);
+        return (
+          <section key={loan.id} className="sq-card" aria-label={loan.name}>
+            <h2 className="sq-h2">{loan.name}</h2>
+            <dl className="sq-terms">
+              <div><dt>{sw('loan_commitment')}</dt><dd>
+                <SourcedFigure value={loan.commitment} unit="usd" kind="system" label={`${loan.name} commitment`}
+                  source={{ type: 'record', kind: 'system', title: loan.name, value: loan.commitment, rows: [['Loan', loan.code], ['Type', type]], note: 'From the loan record.' }} />
+              </dd></div>
+              <div><dt>{sw('loan_type')}</dt><dd>{type}</dd></div>
+              <div><dt>{sw('loan_code')}</dt><dd><span className="sq-mono">{loan.code}</span></dd></div>
+              <div><dt>{sw('loan_terms')}</dt><dd>{inForce ? `v${inForce.version}` : <span className="sq-faint">{sw('loan_no_terms')}</span>}</dd></div>
+              {inForce ? <div><dt>{sw('loan_effective')}</dt><dd>{formatDate(inForce.effective_from)}</dd></div> : null}
+              {inForce?.approved_by_name ? <div><dt>{sw('loan_approved_by')}</dt><dd>{inForce.approved_by_name}</dd></div> : null}
+              {inForce && inForce.covenants.length > 0 ? (
+                <div><dt>{sw('loan_covenants')}</dt><dd><ul className="sq-plainlist sq-termlist">{inForce.covenants.map((c) => <li key={c.id}>{c.name}</li>)}</ul></dd></div>
+              ) : null}
+            </dl>
+            {earlier.length > 0 ? (
+              <>
+                <h3 className="sq-h3">{sw('loan_earlier')}</h3>
+                <ul className="sq-plainlist sq-faint">
+                  {earlier.map((v) => (
+                    <li key={v.id}>v{v.version} · {word('terms_statuses', v.status)} · {formatDate(v.effective_from)}{v.approved_by_name ? ` · ${v.approved_by_name}` : ''}</li>
+                  ))}
+                </ul>
+              </>
+            ) : null}
+          </section>
+        );
+      })}
       <BorrowingBase borrower={borrower} />
     </div>
   );
@@ -296,38 +318,74 @@ export function Reviews({ borrower }: Props) {
   if (sheets.error || !sheets.data) return <Failed what="The reviews" />;
   return (
     <div>
-      {sheets.data.length === 0 ? <p className="sq-muted">No review sheet has been prepared. One is built when the cycle reaches review preparation.</p> : (
+      {sheets.data.length === 0 ? (
+        <div className="sq-empty">
+          <p className="sq-emptytitle">{word('screen', 'reviews_empty_title')}</p>
+          <p className="sq-muted">{word('screen', 'reviews_empty_why')}</p>
+          <Link to="/review-room" className="sq-link">{word('screen', 'reviews_empty_action')}</Link>
+        </div>
+      ) : (
         <ul className="sq-plainlist" aria-label="Review sheets">
           {sheets.data.map((s) => (
-            <li key={s.id}><button type="button" className="sq-link" aria-expanded={open === s.id} onClick={() => setOpen(open === s.id ? null : s.id)}>Review for the period ended {formatDate(s.period_end)}</button> · <span className="sq-faint">{s.status === 'draft' ? 'draft, not yet approved' : s.status}</span> · <Link to="/review-room" search={{ sheet: s.id }} className="sq-link">Open in the review room</Link></li>
+            <li key={s.id}><button type="button" className="sq-link" aria-expanded={open === s.id} onClick={() => setOpen(open === s.id ? null : s.id)}>Review for the period ended {formatDate(s.period_end)}</button> · <span className="sq-faint">{s.status === 'draft' ? 'draft, not yet approved' : asWords(s.status)}</span> · <Link to="/review-room" search={{ sheet: s.id }} className="sq-link">Open in the review room</Link></li>
           ))}
         </ul>
       )}
       {open && sheet.data ? <Commentary sheet={sheet.data} /> : null}
       <h2 className="sq-h2">Actions</h2>
-      {(actions.data ?? []).length === 0 ? <p className="sq-muted">No action has been raised for this client.</p> : (
+      {(actions.data ?? []).length === 0 ? <p className="sq-muted">{word('screen', 'actions_empty')}</p> : (
         <ul className="sq-plainlist">{(actions.data ?? []).map((a) => <li key={a.id}>{a.title} · <span className="sq-faint">{a.owner_name ?? 'No owner'}{a.due_date ? ` · due ${formatDate(a.due_date)}` : ''}</span></li>)}</ul>
       )}
     </div>
   );
 }
 
+/** A client's history (look audit 29): grouped by day under a date heading, newest first; who acted is said only when
+ * it changes; each event in the server's words; the routine-events switch is a plain control above the list. */
 export function History({ borrower }: Props) {
   const [routine, setRoutine] = useState(false);
   const timeline = useTimeline(borrower.id, routine);
+  const days = useMemo(() => {
+    const out: Array<{ day: string; events: LedgerEvent[] }> = [];
+    for (const e of timeline.data ?? []) {
+      const day = e.day ?? e.ts.slice(0, 10);
+      const last = out.at(-1);
+      if (last && last.day === day) last.events.push(e);
+      else out.push({ day, events: [e] });
+    }
+    return out;
+  }, [timeline.data]);
   return (
     <>
-      <label className="sq-option"><input type="checkbox" checked={routine} onChange={(e) => setRoutine(e.target.checked)} /> <span>Include routine events (received, overdue, stage changes)</span></label>
+      <label className="sq-check-label sq-inlinecheck"><input type="checkbox" checked={routine} onChange={(e) => setRoutine(e.target.checked)} /> <span>{word('screen', 'history_quiet')}</span></label>
       {timeline.isPending ? <Loading what="the history" /> : timeline.error || !timeline.data ? <Failed what="The history" /> : timeline.data.length === 0 ? (
         <p className="sq-muted">Nothing has been recorded for this client yet.</p>
       ) : (
-        <ol className="sq-plainlist" aria-label="History">
-          {timeline.data.map((e) => (
-            <li key={e.seq}><Time ts={e.ts} /> · <b>{e.actor_label ?? e.actor_name ?? e.actor_type}</b> · {e.action_label ?? e.action}{e.summary ? ` · ${e.summary}` : ''}</li>
+        <div className="sq-history" aria-label="History">
+          {days.map((d) => (
+            <section key={d.day} aria-label={formatDate(d.day)}>
+              <h3 className="sq-dayhead">{formatDate(d.day)}</h3>
+              <ol className="sq-plainlist sq-events">
+                {d.events.map((e, i) => {
+                  const actor = e.actor_label ?? e.actor_name ?? e.actor_type;
+                  const prev = i > 0 ? d.events[i - 1] : undefined;
+                  const same = prev !== undefined && (prev.actor_label ?? prev.actor_name ?? prev.actor_type) === actor;
+                  return (
+                    <li key={e.seq} className="sq-event">
+                      <Time ts={e.ts} />
+                      <span className="sq-eventbody">
+                        {same ? <span className="sq-sr">{actor} · </span> : <span className="sq-eventactor">{actor} · </span>}
+                        <span className="sq-eventlabel">{e.event_label ?? e.action_label ?? e.action}</span>
+                        {e.summary ? <span className="sq-muted"> · {e.summary}</span> : null}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
           ))}
-        </ol>
+        </div>
       )}
     </>
   );
 }
-

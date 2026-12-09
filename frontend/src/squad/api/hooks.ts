@@ -3,7 +3,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { get, post, type Query } from '@/api/client';
 import type { AgentRunRow, AgentSpec, LedgerEvent } from '@/api/schema';
 import type { GuardrailNote } from '@/api/types';
-import type { ApprovalRow, Briefing, CaseView, FundingEventRow, LessonRow, MeasureSeries, NeedInput, PortfolioSection, Thread, TrackRecordRow, Trail } from './types';
+import type { ApprovalRow, Briefing, CaseView, DocumentShelf, FundingEventRow, LessonRow, MeasureSeries, NeedInput, PortfolioSection, Thread, TrackRecordRow, Trail } from './types';
 
 export interface ClientRun {
   id: string; agent_label: string; task_label: string; status_label: string; created_at: string; error_words: string | null;
@@ -75,6 +75,8 @@ export const useDocumentTypeWords = () =>
   useQuery({ queryKey: ['words', 'document-types'], queryFn: () => get<{ types: Record<string, string>; unclassified: string; notes: Record<string, string>; needable: string[] }>('/words/document-types'), staleTime: Infinity });
 export const useSignalWordsTable = () =>
   useQuery({ queryKey: ['words', 'signals'], queryFn: () => get<{ rules: Record<string, string> }>('/words/signals'), staleTime: Infinity });
+export const useDocumentShelf = (borrowerId?: string) =>
+  useQuery({ queryKey: ['borrower', borrowerId, 'document-shelf'], queryFn: () => get<DocumentShelf>(`/borrowers/${borrowerId}/document-shelf`), enabled: Boolean(borrowerId) });
 export const useFundingEvents = (borrowerId?: string) =>
   useQuery({ queryKey: ['funding', borrowerId], queryFn: () => get<FundingEventRow[]>(`/borrowers/${borrowerId}/funding-events`), enabled: Boolean(borrowerId) });
 

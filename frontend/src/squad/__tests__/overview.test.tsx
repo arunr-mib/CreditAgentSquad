@@ -42,7 +42,8 @@ describe('Overview: track record and what Squad remembers', () => {
     expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Task', 'Checked', 'Right', 'Corrected', 'Not yet reviewed', 'Last correction']);
     const [first, second] = within(table).getAllByRole('row').slice(1);
     expect(within(first!).getAllByRole('cell').map((c) => c.textContent)).toEqual(['10', '6', '1', '3', expect.stringMatching(/2 Nov 2026/)]);
-    expect(within(second!).getAllByRole('cell').map((c) => c.textContent)).toEqual(['4', '4', '0', '0', 'None']);
+    // batch 3 (W28): no correction is an en dash, not the word "None"
+    expect(within(second!).getAllByRole('cell').map((c) => c.textContent)).toEqual(['4', '4', '0', '0', '–']);
   });
 
   it('names the agent in the served words, never the stored id, and says since when', () => {
@@ -65,5 +66,14 @@ describe('Overview: track record and what Squad remembers', () => {
   it('shows a signal with the explanation the agent wrote, rendered by code', () => {
     mount();
     expect(screen.getByText('The October package is late.')).toBeInTheDocument();
+  });
+
+  it('draws no empty card: what is missing is said once, at the end, in the server’s words (look audit 20)', () => {
+    mount();
+    expect(screen.queryByRole('region', { name: 'Exposure' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/No exposure figure is stored/)).not.toBeInTheDocument();
+    expect(document.querySelector('[data-not-on-file]')).toHaveTextContent('Not on file yet: exposure figures.');
+    expect(document.querySelector('.sq-filegrid')).toBeNull();
+    expect(document.querySelector('.sq-overview')).not.toBeNull();
   });
 });

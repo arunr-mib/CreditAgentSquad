@@ -57,10 +57,13 @@ describe('running a stage by hand', () => {
     expect(show(cycle('closed', [['intake', 'done']], 'closed'), ['run_agents'], { model_connected: true, reason: '' }).container).toBeEmptyDOMElement();
   });
 
-  it('is switched off, with the reason, where no model is connected', async () => {
+  it('offers no button where no model is connected, only the reason on one full-width line', async () => {
+    // look batch 3 (audit 30): was a disabled button with the sentence squeezed beside it; now the shared agents-off
+    // line, and nothing dead in the tab order
     show(SPREADING_NEXT, ['run_agents'], { model_connected: false, reason: 'Agents are off on this site: no model is connected. Squad cannot answer questions or run a stage here.' });
     expect(await screen.findByText('Agents are off on this site: no model is connected. Squad cannot answer questions or run a stage here.')).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Run Spreading now' })).toBeDisabled();
+    expect(screen.getByRole('note')).toHaveAttribute('data-agents-off');
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
   it('names the stage it will run and says the run is billable and recorded', async () => {

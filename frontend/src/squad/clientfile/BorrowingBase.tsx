@@ -51,10 +51,10 @@ export function BorrowingBase({ borrower }: { borrower: BorrowerRow }) {
   const [chosen, setChosen] = useState<string | null>(null);
   if (reviews.isPending) return <p role="status" className="sq-muted">Reading the borrowing base.</p>;
   if (reviews.error || !reviews.data) return <p role="alert">The borrowing base could not be loaded. Try again in a moment.</p>;
-  if (reviews.data.length === 0) return <p className="sq-muted">No borrowing base review: this client’s line has no borrowing base, or no certificate has been reviewed yet.</p>;
+  if (reviews.data.length === 0) return <p className="sq-faint sq-span sq-notonfile">No borrowing base review: this client’s line has no borrowing base, or no certificate has been reviewed yet.</p>;
   const selected = reviews.data.find((r) => r.id === chosen) ?? reviews.data[0]!;
   return (
-    <section className="sq-card" aria-label="Borrowing base">
+    <section className="sq-card sq-span" aria-label="Borrowing base">
       <h2 className="sq-h2">Borrowing base · {formatDate(selected.period_end)}</h2>
       {reviews.data.length > 1 ? (
         <div className="sq-field">

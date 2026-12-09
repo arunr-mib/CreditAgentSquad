@@ -177,6 +177,7 @@
   "screen": {
     "actions_empty": "No action has been raised for this client.",
     "compliant": "Compliant",
+    "date_not_recorded": "No date recorded",
     "documents_all": "All",
     "documents_all_periods": "All periods",
     "documents_clear": "Show every document",

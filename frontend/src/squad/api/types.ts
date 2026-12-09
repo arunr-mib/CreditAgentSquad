@@ -172,3 +172,14 @@ export interface PortfolioRow { borrower_id: string; code: string; name: string;
 export interface PortfolioSection { template_id: 'vc-1' | 'ci-1'; title: string; measure_label: string; rows: PortfolioRow[] }
 export interface Habit { id: string; text: string; by: string; at: string }
 export interface LessonRow extends Habit { topic: string; tag: string | null; work_item_id: string | null }
+
+/** The client file's Documents view, served with its counts (`GET /borrowers/{id}/document-shelf`). */
+export interface ShelfDocument {
+  id: string; title: string; short_title: string; doc_type: string | null; kind: string; standing: 'on_file' | 'held';
+  status: string; period_end: string | null; received_date: string | null; page_count: number | null;
+}
+export interface ShelfFacet { id: string; label: string; count: number }
+export interface DocumentShelf {
+  total: number; kinds: ShelfFacet[]; standings: ShelfFacet[]; periods: Array<{ period_end: string | null; count: number }>;
+  documents: ShelfDocument[];
+}

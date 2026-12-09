@@ -6,13 +6,14 @@ import { useAuth } from '@/auth/context';
 import { Button } from '@/design';
 import { stageLabel, stageStatusLabel } from '@/domain/labels';
 import { Notice } from '@/screens/parts';
+import { AgentsOff } from '../shell/AgentsOff';
 
 type Cycle = NonNullable<BorrowerOverview['cycle']>;
 
 /**
  * Lets a person who may run agents move the cycle one stage, now. The stage calls its agent and
  * its code checks in the request; what it did is then listed under Agent activity. Where no model
- * is connected the button is off and says why, so a stage is never failed by pressing it.
+ * is connected there is no button: one line says why (the shared agents-off line), so nothing dead is offered.
  */
 export function RunStage({ cycle, code }: { cycle: Cycle; code?: string }) {
   const { can } = useAuth();
@@ -27,24 +28,25 @@ export function RunStage({ cycle, code }: { cycle: Cycle; code?: string }) {
   const connected = status.data?.model_connected ?? false;
   const result = run.data;
 
+  // agents off (no model on this site): no dead button and no squeezed sentence; one full-width line in the server's
+  // words, the same line the thread and home show (look audit 30, W28 "the agents-off sentence by Run")
+  if (status.data && !connected && status.data.reason) {
+    return <div data-run-stage className="sq-runstage"><AgentsOff reason={status.data.reason} /></div>;
+  }
   return (
-    <div data-run-stage className="mt-3 border-t border-hairline pt-3">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <Button variant="primary" size="sm" disabled={!connected || !label || waitingForPerson || run.isPending} onClick={() => run.mutate()}>
-          {run.isPending ? `Running ${label ?? 'the stage'}` : label ? `Run ${label} now` : 'Nothing to run'}
-        </Button>
-        <p className="min-w-0 flex-1 text-caption text-pretty text-ink-700">
-          {run.isPending
-            ? 'The agent is reading and code is checking its answer. This can take a minute or two; stay on this page.'
-            : waitingForPerson
-              ? `${stageLabel(cycle.stage)} is waiting for a person. The next stage can run once its open items are decided.`
-              : !status.data
-                ? 'Checking whether a model is connected.'
-                : !connected
-                  ? status.data.reason || 'Agents are off on this site.'
-                  : `Runs one stage with its agent (model ${status.data.model}) and stops. Each run is billable and is recorded in the ledger in your name.`}
-        </p>
-      </div>
+    <div data-run-stage className="sq-runstage">
+      <Button variant="primary" disabled={!connected || !label || waitingForPerson || run.isPending} onClick={() => run.mutate()}>
+        {run.isPending ? `Running ${label ?? 'the stage'}` : label ? `Run ${label} now` : 'Nothing to run'}
+      </Button>
+      <p className="sq-runnote">
+        {run.isPending
+          ? 'The agent is reading and code is checking its answer. This can take a minute or two; stay on this page.'
+          : waitingForPerson
+            ? `${stageLabel(cycle.stage)} is waiting for a person. The next stage can run once its open items are decided.`
+            : !status.data
+              ? 'Checking whether a model is connected.'
+              : `Runs one stage with its agent (model ${status.data.model}) and stops. Each run is billable and is recorded in the ledger in your name.`}
+      </p>
       {run.error ? (
         <Notice tone="attention" title="The stage was not run" className="mt-3">
           The server said: “{errorMessage(run.error)}”

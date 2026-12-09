@@ -5,7 +5,8 @@ import { useBorrowerByCode } from '@/api/hooks';
 import { clientFile, threadHref, type ClientFileView } from '../links';
 import { Packages } from './Packages';
 import { Runs } from './Runs';
-import { Covenants, Documents, Funding, History, Loans, Overview, Reviews, Spreads } from './views';
+import { Documents } from './Documents';
+import { Covenants, Funding, History, Loans, Overview, Reviews, Spreads } from './views';
 
 const VIEWS: Array<[ClientFileView, string]> = [
   ['overview', 'Overview'], ['spreads', 'Spreads'], ['covenants', 'Covenants'], ['documents', 'Documents'],

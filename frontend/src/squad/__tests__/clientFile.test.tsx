@@ -4,11 +4,14 @@ import { act, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as ApiHooks from '../api/hooks';
 import type * as Views from '../clientfile/views';
-import type { MeasurePoint } from '../api/types';
+import type { DocumentShelf, MeasurePoint, ShelfDocument } from '../api/types';
 import { ClientFile } from '../clientfile/ClientFile';
 import { MeasureNow, TrendBars } from '../clientfile/Measure';
 
-const state = vi.hoisted(() => ({ open: vi.fn(), lookupError: false, docs: [{ id: 'd1', title: 'MRR report, October 2026', doc_type: 'mrr_report', page_count: 1, period_end: '2026-10-31', received_date: '2026-11-12', status: 'indexed' }, { id: 'd2', title: 'Odd one', doc_type: 'new_kind', page_count: 1, period_end: null, received_date: null, status: 'indexed' }] as unknown[] }));
+const state = vi.hoisted(() => ({ open: vi.fn(), lookupError: false, docs: [
+  { id: 'd1', title: 'MRR report, October 2026', short_title: 'MRR report', doc_type: 'mrr_report', kind: 'statements', standing: 'on_file', page_count: 1, period_end: '2026-10-31', received_date: '2026-11-12', status: 'indexed' },
+  { id: 'd2', title: 'Odd one', short_title: 'Odd one', doc_type: 'new_kind', kind: 'other', standing: 'held', page_count: 1, period_end: null, received_date: null, status: 'indexed' },
+] as unknown[] }));
 vi.mock('@/api/hooks', () => ({
   useBorrowerByCode: (code: string) => state.lookupError ? ({ borrower: undefined, notFound: false, error: new Error('down'), refetch: vi.fn() }) : ({ borrower: code === 'QFL' ? { id: 'b1', code: 'QFL', name: 'Quillfeather Labs, Inc.', template_id: 'vc-1' } : undefined, notFound: code !== 'QFL', error: null }),
   useDocuments: () => ({ data: state.docs, isPending: false, error: null }),
@@ -19,7 +22,18 @@ vi.mock('../api/hooks', async () => ({
   ...(await vi.importActual<typeof ApiHooks>('../api/hooks')),
   // a wording no local table could produce: the test fails if the client file stops reading the served table
   useDocumentTypeWords: () => ({ data: { types: { mrr_report: 'MRR report (served)' }, unclassified: 'Not yet classified (served)', notes: {} } }),
+  // batch 3: the Documents view reads the served shelf (kinds, standings, periods and their counts), not the bare list
+  useDocumentShelf: () => ({ data: shelfOf(state.docs as ShelfDocument[]), isPending: false, error: null }),
 }));
+function shelfOf(docs: ShelfDocument[]): DocumentShelf {
+  return {
+    total: docs.length,
+    kinds: [{ id: 'statements', label: 'Statements', count: 1 }, { id: 'other', label: 'Other', count: 1 }],
+    standings: [{ id: 'on_file', label: 'On file', count: 1 }, { id: 'held', label: 'Held for a person', count: 1 }],
+    periods: [{ period_end: '2026-10-31', count: 1 }, { period_end: null, count: 1 }],
+    documents: docs,
+  };
+}
 vi.mock('../clientfile/views', async () => {
   const actual = await vi.importActual<typeof Views>('../clientfile/views');
   return { ...actual, Overview: () => <p>overview</p> };
@@ -101,6 +115,39 @@ describe('ClientFile, opening the same document again', () => {
     expect(state.open).toHaveBeenCalledTimes(1);
     await act(async () => { await router.navigate({ to: '/clients/$code/file/$view', params: { code: 'QFL', view: 'documents' }, search: { document: 'd1', page: 1 } as never, state: { visit: 2 } as never }); });
     await vi.waitFor(() => expect(state.open).toHaveBeenCalledTimes(2));
+  });
+});
+
+describe('Documents (look batch 3, W28)', () => {
+  it('heads the list with the served count and groups it by period, newest first, then no period', async () => {
+    mount('/clients/QFL/file/documents');
+    expect(await screen.findByRole('heading', { name: /Documents · 2/ })).toBeInTheDocument();
+    const groups = screen.getAllByRole('rowheader').filter((h) => h.closest('.sq-grouprow')).map((h) => h.textContent);
+    expect(groups).toEqual(['Period ended 31 Oct 2026', 'No period']);
+    // the title does not repeat the period its heading names; no "None" anywhere
+    expect(screen.getByRole('button', { name: 'Open MRR report, October 2026' })).toHaveTextContent(/^MRR report$/);
+    expect(screen.queryByText('None')).not.toBeInTheDocument();
+    expect(screen.queryByText('Not recorded')).not.toBeInTheDocument();
+  });
+
+  it('filters by kind and standing with the server’s counts, and offers a way back to every document', async () => {
+    mount('/clients/QFL/file/documents');
+    const kind = await screen.findByRole('group', { name: 'Kind' });
+    expect(within(kind).getByRole('button', { name: 'Statements 1' })).toHaveAttribute('aria-pressed', 'false');
+    expect(within(kind).getByRole('button', { name: 'All 2' })).toHaveAttribute('aria-pressed', 'true');
+    within(kind).getByRole('button', { name: 'Other 1' }).click();
+    await vi.waitFor(() => expect(screen.queryByRole('button', { name: 'Open MRR report, October 2026' })).not.toBeInTheDocument());
+    expect(screen.getByRole('button', { name: 'Open Odd one' })).toBeInTheDocument();
+    within(screen.getByRole('group', { name: 'Standing' })).getByRole('button', { name: 'On file 1' }).click();
+    expect(await screen.findByText('No document matches these filters.')).toBeInTheDocument();
+    screen.getByRole('button', { name: 'Show every document' }).click();
+    expect(await screen.findByRole('button', { name: 'Open MRR report, October 2026' })).toBeInTheDocument();
+  });
+
+  it('opens a document from its row', async () => {
+    mount('/clients/QFL/file/documents');
+    (await screen.findByText('Odd one')).closest('tr')!.click();
+    expect(state.open).toHaveBeenCalledWith(expect.objectContaining({ type: 'document', documentId: 'd2' }));
   });
 });
 

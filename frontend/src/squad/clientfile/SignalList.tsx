@@ -1,11 +1,11 @@
 import type { SignalRow } from '@/api/schema';
 import { formatDate } from '@/design';
+import { asWords } from '@/api/words';
 import { AgentBody } from '@/source/AgentBody';
 import { useSignalWords } from '../DocType';
 
 type Row = Pick<SignalRow, 'id' | 'rule_id' | 'severity' | 'period_end' | 'explanation'> & { basis?: Record<string, unknown> };
 
-const plain = (id: string) => id.replace(/[_-]/g, ' ');
 
 /** Open signals, one line per rule and the covenant or requirement it is about, however many periods fired it: the
  * latest period's words are shown, and every period is one click away. Counts are of the rows the server returned. */
@@ -18,7 +18,7 @@ export function SignalList({ signals }: { signals: Row[] }) {
     groups.set(key, [...(groups.get(key) ?? []), s]);
   }
   return (
-    <ul className="sq-plainlist">
+    <ul className="sq-plainlist sq-signals">
       {[...groups.entries()].map(([key, unsorted]) => {
         const rows = [...unsorted].sort((a, b) => b.period_end.localeCompare(a.period_end));
         const latest = rows[0];
@@ -28,7 +28,7 @@ export function SignalList({ signals }: { signals: Row[] }) {
         return (
           <li key={key}>
             <span className={`sq-dotmark sq-sev-${latest.severity}`} aria-hidden /> <span>{words(latest.rule_id)}</span>
-            {subject ? <span className="sq-muted"> · {plain(subject)}</span> : null}
+            {subject ? <span className="sq-muted"> · {asWords(subject.replace(/-/g, '_'))}</span> : null}
             {' · '}
             <span className="sq-faint">
               {rows.length === 1 ? formatDate(latest.period_end) : `${rows.length} periods, ${formatDate(oldest.period_end)} to ${formatDate(latest.period_end)}`}
