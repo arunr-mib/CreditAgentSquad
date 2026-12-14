@@ -1,6 +1,6 @@
 # Handoff
 
-Current state of the build, for whoever (person or agent) continues it. Updated 2026-12-09.
+Current state of the build, for whoever (person or agent) continues it. Updated 2026-12-14.
 
 ## v2 "Credit Squad" (from 20 November 2026)
 
@@ -18,7 +18,7 @@ The owner chose to rebuild around the Squad experience (`docs/specs/2026-11-20-s
 
 ## Look-and-feel pass and "send first" (8 to 9 December 2026; no model call; not deployed)
 
-- **What it is.** The pass the owner's walk left open (W28). Audit and requirements: `docs/product/look-and-feel-audit-2026-12-08.md`. Owner decisions: `docs/owner-questions.md`, "Look-and-feel pass" and "Send first". All of it is on `slice-1/monitoring-cycle` (8a32383..8660378), pushed. **Not deployed: `credit-squad.vercel.app` still runs the old rule and the old screens. Not in `main`.**
+- **What it is.** The pass the owner's walk left open (W28). Audit and requirements: `docs/product/look-and-feel-audit-2026-12-08.md`. Owner decisions: `docs/owner-questions.md`, "Look-and-feel pass" and "Send first". All of it is on `slice-1/monitoring-cycle` (8a32383..8660378), pushed. **Deployed to hosted v2 on 14 December (below). Not in `main`.**
 - **Three batches.** Foundation (tokens, Night and Warm paper only, ink controls, Inter); the five most-seen screens (home, thread with the "Open on this client" strip and months folded, case and key figures, evidence drawer, Approvals); the rest (client file with a Documents filter and grouping, History by day, My Portfolio, Review room, Oversight, sign-in, every W28 placeholder).
 - **Send first.** A credit officer cannot decide an approver-permission case before the client's analyst has sent it with a view. One predicate: `workflow.awaits_sending` in `backend/app/domain/workflow.py`. Routed ledger events carry `payload.send`; older unmarked routes count as sent. A client with no analyst stays open to the officer directly. A case whose holder no longer has the client is taken over, never stuck.
 - **Approval age.** Counted in calendar days from the workspace date stamped on the event when the case was sent (or raised, when it came straight to the officer) to `clock.today(db)`. Older events without the stamp fall back to their ledger date.
@@ -27,7 +27,6 @@ The owner chose to rebuild around the Squad experience (`docs/specs/2026-11-20-s
   - Final reviewer's own run at 2ec93fb: pytest 2056 passed, 2 skipped; vitest 776; ruff, typecheck and lint clean.
   - Last implementer's report at 8660378: pytest 2068 passed, 2 skipped; vitest 785; `e2e:squad` 29 of 29; `e2e:repair` 6 of 6; a11y and contrast pass.
 - **Not verified.**
-  - Nothing on the hosted site: `e2e:smoke` was not run against the new screens (`e2e/hosted-smoke.mjs` was edited to expect the new agents-off note).
   - Any screen after a live agent run: guardrail notes and Oversight's agent-activity steps are covered by unit tests only.
   - The last small round (2fa0f4e, 8660378) had no independent review.
   - Screenshots are local only (git-ignored): `docs/product/screens/audit-2026-12-08/`.
@@ -40,8 +39,11 @@ The owner chose to rebuild around the Squad experience (`docs/specs/2026-11-20-s
   - Every addback gets one generic label in the calculation breakdown (not reachable in the seed).
   - `workflow.fail_stage` imports from `app.squad.words` (domain reaching into squad).
   - Cool slate, Lavender mist and Sage looks come back once they pass a contrast scan.
+- **Deployed to hosted v2 on 14 December 2026 (owner's yes, same day).** `deploy-v2.sh` at 2264d24, code only: no migration, no reload. `e2e:smoke` 50 of 50 against `https://credit-squad.vercel.app`. `frozen_check.py compare` before and after: unchanged. Briefing timings (five calls each): Priya 0.39 to 0.50 s, Tomas 0.48 to 0.65 s, Helen 0.92 to 1.15 s.
+  - **The hosted book is a used one.** `v2_setup.py check` reports the demo question answered, the demo draft sent and no breach waiting to be routed. Its seeded case notes still carry the old "Stand-in for the item..." text, and its older sends carry no workspace date, so their age falls back to the ledger date. A reload (save people's ledger events, drop `squad2`, load) fixes all three; it needs the owner's yes.
+  - Not looked at by a person on the hosted site; `HANDOFF=1` smoke not run (it writes).
 - **Open owner questions:** `docs/owner-questions.md`, "Open after the look-and-feel pass".
-- **Next:** the owner's answers; then, on the owner's word, deploy to hosted v2 with `scripts/hosted/deploy-v2.sh` and run the hosted smoke; then the second walk.
+- **Next:** the owner's answers; a reload of the hosted book on the owner's word; then the second walk.
 
 ## The owner's walk and its fixes (24 November 2026; no model call)
 
